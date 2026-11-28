@@ -1,0 +1,81 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { GTA6_CYCLE, GTA6_SPEED, gta6Distance, gta6View, gta6Point, gta6Sections, gta6Tunnel, gta6RoadX, gta6RoadSlope, GTA6_INTERVALS } from '../stems/player/visuals/gta6Route';
+import { drawGta6, resetGta6 } from '../stems/player/visuals/gta6';
+import type { StemVoice } from '../stems/player/visuals/stemScene';
+
+test('chase projection keeps the car on the road center across bends and aspect ratios', () => {
+  for (const [w,h] of [[1100,210],[1100,340],[1200,900],[320,640]]) for (const t of [0,3,19,38,77,142,90000]) {
+    const v=gta6View(w,h),d=gta6Distance(t),p=gta6Point(v,d,v.carZ,0);
+    assert.equal(p.x,w/2); assert.ok(Math.abs(p.y-h*.8)<1e-9);
+    let half=Infinity;
+    for(const z of [v.near,v.carZ,20,80,240,v.far].sort((a,b)=>a-b)) {
+      const left=gta6Point(v,d,z,-1),right=gta6Point(v,d,z,1);
+      assert.ok(Object.values(left).every(Number.isFinite));
+      assert.ok(right.x-left.x>0 && (right.x-left.x)/2<=half+1e-9);
+      half=(right.x-left.x)/2;
+    }
+  }
+});
+
+test('route is bounded, periodic and smooth, with exact tunnel/open boundaries', () => {
+  assert.equal(gta6Distance(NaN),gta6Distance(0)); assert.equal(gta6Distance(-1),gta6Distance(0));
+  for(const t of [0,10,1e6,Number.MAX_VALUE]) assert.ok(gta6Distance(t)>=0&&gta6Distance(t)<GTA6_CYCLE);
+  for(const x of [0,1,300,GTA6_CYCLE-.01]) {
+    assert.ok(Math.abs(gta6RoadX(x)-gta6RoadX(x+GTA6_CYCLE))<1e-9);
+    assert.ok(Math.abs(gta6RoadSlope(x)-(gta6RoadX(x+.001)-gta6RoadX(x-.001))/.002)<1e-7);
+  }
+  assert.ok(gta6Tunnel(gta6Distance(0)));
+  assert.ok(GTA6_INTERVALS.some(s=>!s.tunnel)); assert.ok(new Set(GTA6_INTERVALS.map(s=>s.end-s.start)).size>3);
+  for(let i=0;i<GTA6_INTERVALS.length;i++) {
+    const s=GTA6_INTERVALS[i]; assert.equal(gta6Tunnel((s.start+s.end)/2),s.tunnel);
+    if(i) assert.equal(s.start,GTA6_INTERVALS[i-1].end);
+    const d=(s.end-200+GTA6_CYCLE)%GTA6_CYCLE,v=gta6View(1100,340), sections=gta6Sections(v,d);
+    assert.ok(sections.some(z=>Math.abs(z-200)<1e-8)); assert.ok(sections.length<200);
+  }
+  const v=gta6View(1100,340),a=gta6Point(v,GTA6_CYCLE-.00001,80,.5),b=gta6Point(v,.00001,80,.5);
+  assert.ok(Math.abs(a.x-b.x)<.001);
+  assert.ok(Math.abs(gta6Distance(12+GTA6_CYCLE/GTA6_SPEED)-gta6Distance(12))<1e-8);
+});
+
+function recordingCanvas(w=1100,h=340) {
+  let ops:unknown[][]=[];
+  const c=new Proxy({}, {
+    set(_t,k,value){ops.push([String(k),typeof value==='object'?'gradient':value]);return true;},
+    get(_t,k){return (...args:unknown[])=>{
+      args.forEach(a=>{if(typeof a==='number') assert.ok(Number.isFinite(a),`${String(k)} has finite coordinates`);});
+      ops.push([String(k),...args]);
+      if(String(k).includes('Gradient'))return {addColorStop(...values:unknown[]){ops.push(['stop',...values]);}};
+    };},
+  }) as CanvasRenderingContext2D;
+  return {canvas:{width:w,height:h,getContext:()=>c} as unknown as HTMLCanvasElement,
+    take(){const result=ops;ops=[];return result;}};
+}
+function voice(name:string,input=false):StemVoice {
+  return {name,input,audible:true,analyser:{fftSize:32,frequencyBinCount:16,context:{sampleRate:48000},
+    getFloatTimeDomainData(a:Float32Array){a.fill(.19);},getByteFrequencyData(a:Uint8Array){a.fill(140);}} as AnalyserNode};
+}
+
+test('canvas work is finite, bounded, balanced, deterministic after seeks and safe without a context',()=>{
+  drawGta6({getContext:()=>null} as unknown as HTMLCanvasElement,[],0,true);
+  for(const [w,h] of [[1100,210],[1100,340],[320,640]]) {
+    const r=recordingCanvas(w,h);
+    for(const t of [0,16,45,110,1e9,NaN]) {
+      drawGta6(r.canvas,[],t,true);const first=r.take();
+      assert.ok(first.length<30000,`${first.length} operations`);
+      assert.equal(first.filter(o=>o[0]==='save').length,first.filter(o=>o[0]==='restore').length);
+      drawGta6(r.canvas,[],t,false);assert.deepEqual(r.take(),first);
+      drawGta6(r.canvas,[],38,true);r.take();resetGta6(r.canvas);
+      drawGta6(r.canvas,[],t,false);assert.deepEqual(r.take(),first);
+    }
+  }
+});
+
+test('each solo stem and original changes lighting; mute immediately restores the silent scene',()=>{
+  const r=recordingCanvas();drawGta6(r.canvas,[],20,true);const silent=r.take();
+  for(const role of ['drums','bass','vocals','other','original']) {
+    resetGta6(r.canvas);const v=voice(role,role==='original');
+    drawGta6(r.canvas,[v],20,true);assert.notDeepEqual(r.take(),silent,role);
+    v.audible=false;drawGta6(r.canvas,[v],20,true);assert.deepEqual(r.take(),silent,`${role} mute clears reactive light`);
+  }
+});
