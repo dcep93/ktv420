@@ -5,10 +5,10 @@
   "exit_offset_samples": 5314001,
   "drift_samples": 0,
   "gameplay_in_seconds": 40,
-  "gameplay_out_seconds": 74,
+  "gameplay_out_seconds": 73.5,
   "remix_at_gameplay_in_seconds": 150.70835416666665,
-  "remix_at_gameplay_out_seconds": 184.70835416666665,
-  "clean_tail_end_seconds": 189.70835416666665,
+  "remix_at_gameplay_out_seconds": 184.20835416666665,
+  "clean_tail_end_seconds": 189.20835416666665,
   "opening_checks": [
     {
       "gameplay_seconds": 35,
@@ -194,28 +194,27 @@
     }
   ],
   "entrance_music_gain": 0.38684509428671565,
-  "exit_music_gain": 0.32383904669570984,
+  "exit_music_gain": 0.32519439752262375,
   "entrance_crossfade_seconds": 0.15,
   "exit_crossfade_seconds": 0.3,
   "ending_fade_seconds": 2.0,
-  "duration_seconds": 44.0,
+  "duration_seconds": 43.5,
   "pcm_peak": 0.4526844620704651,
   "timeline": {
     "warning_start": 0,
     "gameplay_start": 5.0,
-    "gameplay_end": 39.0,
+    "gameplay_end": 38.5,
     "skip_label": "0:39",
-    "demo_start": 44.0,
-    "expected_end": 164.0
+    "demo_start": 43.5,
+    "expected_end": 163.5
   },
   "output": "renders/full-intro/full-intro.mp4",
   "scope": "Full intro only; awaiting real demo and captions.",
   "render_validation": {
-    "duration_seconds": 44,
+    "duration_seconds": 43.5,
     "full_decode": "passed",
     "first_ten_seconds_pcm_identical": true,
     "pcm_peak": 0.4526844620704651,
-    "exit_splice_rms": 0.014568216167390347,
-    "final_20ms_rms": 4.0683357838133816e-06
+    "final_20ms_rms": 6.836466582171852e-06
   }
 }
