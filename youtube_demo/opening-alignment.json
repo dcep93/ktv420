@@ -1,0 +1,115 @@
+{
+  "scope": "Verified opening only. The gameplay exit at 1:13 is not part of this check.",
+  "matching_source_url": "https://www.youtube.com/watch?v=c5osebFflSw",
+  "matching_source_title": "Carly Rae Jepsen - Run Away With Me (Overmono-Pegassi Mix) GTA 6",
+  "original_standard_song_url": "https://www.youtube.com/watch?v=w7NVsXefLnA",
+  "conclusion": "The uploader-linked remix contains a consistent waveform match to the gameplay. Use this remix instead of the standard-song upload for the opening.",
+  "sample_rate": 48000,
+  "remix_minus_gameplay_samples": 5314001,
+  "remix_minus_gameplay_seconds": 110.70835416666667,
+  "gameplay_in_seconds": 40,
+  "remix_at_gameplay_in_seconds": 150.70835416666665,
+  "clean_lead_in_start_seconds": 145.70835416666668,
+  "warning_duration_seconds": 5,
+  "music_gain": 0.38684509428671565,
+  "music_gain_db": -8.249258124129078,
+  "crossfade_seconds": 0.15,
+  "duration_seconds": 10,
+  "verification": [
+    {
+      "gameplay_seconds": 35,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.5296447158132283
+    },
+    {
+      "gameplay_seconds": 35,
+      "channel": 1,
+      "offset_samples": 5314000,
+      "correlation": 0.5291522601658945
+    },
+    {
+      "gameplay_seconds": 37,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.484483992065925
+    },
+    {
+      "gameplay_seconds": 37,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.49302787500587747
+    },
+    {
+      "gameplay_seconds": 39,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.5376460213119262
+    },
+    {
+      "gameplay_seconds": 39,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.5642033260415192
+    },
+    {
+      "gameplay_seconds": 40,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.5887335592319458
+    },
+    {
+      "gameplay_seconds": 40,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.6205477941950098
+    },
+    {
+      "gameplay_seconds": 41,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.5185323437353627
+    },
+    {
+      "gameplay_seconds": 41,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.5377230409604308
+    },
+    {
+      "gameplay_seconds": 43,
+      "channel": 0,
+      "offset_samples": 5314000,
+      "correlation": 0.46714842958580705
+    },
+    {
+      "gameplay_seconds": 43,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.5013712242418724
+    },
+    {
+      "gameplay_seconds": 45,
+      "channel": 0,
+      "offset_samples": 5314000,
+      "correlation": 0.5036424349217596
+    },
+    {
+      "gameplay_seconds": 45,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.5222779502004091
+    }
+  ],
+  "limits": "Different game sound/dialogue/mix processing remains audible; this verifies musical timing, not identical total audio. Recording attribution follows the uploader title.",
+  "render_validation": {
+    "duration": 10,
+    "size": [
+      1920,
+      1080
+    ],
+    "decoded_peak": 0.350067675113678,
+    "minimum_25ms_rms_near_splice": 0.020340563729405403,
+    "decode": "passed"
+  }
+}

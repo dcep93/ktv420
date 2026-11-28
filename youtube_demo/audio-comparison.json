@@ -17,5 +17,6 @@
     "correlation": 0.9999999999999977
   },
   "earlier_candidate": "54.2085 seconds in the song at gameplay 40 seconds is NOT a verified match; the previous rough cut must not be represented as synchronized.",
-  "next_edit_constraint": "Do not render another alleged seamless source switch without a reliable music match or a listening-confirmed anchor. One uninterrupted music source can guarantee continuity but replaces gameplay voices/effects; it does not establish the original music-to-picture sync."
+  "next_edit_constraint": "Do not render another alleged seamless source switch without a reliable music match or a listening-confirmed anchor. One uninterrupted music source can guarantee continuity but replaces gameplay voices/effects; it does not establish the original music-to-picture sync.",
+  "resolution": "The uploader-linked remix c5osebFflSw provides a consistent opening match. See opening-alignment.json. The earlier inconclusive result applies to the standard-song upload only."
 }

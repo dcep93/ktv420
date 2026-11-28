@@ -1,21 +1,37 @@
 {
-  "output": {"width": 1920, "height": 1080, "fps": 30, "caption_band_height": 180},
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "caption_band_height": 180
+  },
   "warning": {
     "duration_seconds": 5,
     "fade_in_seconds": 0.8,
     "heading": "GAMEPLAY SPOILER",
-    "text": "GTA VI · Chapter 2",
+    "text": "GTA VI \u00b7 Chapter 2",
     "show_skip_time": true
   },
-  "gameplay": {"url": "https://www.youtube.com/watch?v=huf7ooB43m0", "source_in_seconds": 40, "source_out_seconds": 73},
-  "bridge": {"duration_seconds": 5, "text": "ktv420", "audio_fade_out_seconds": 2},
-  "music": {
-    "title": "Run Away With Me — Carly Rae Jepsen",
-    "clean_source_candidate": "https://604shop.com/products/run-away-with-me",
-    "audio_source_url": "https://www.youtube.com/watch?v=w7NVsXefLnA",
-    "audio_source_file": "media/run-away-with-me-w7NVsXefLnA.wav",
-    "clean_track_seconds_at_gameplay_in": null,
-    "status": "Audio extracted from the user-specified YouTube upload. Exact mix, dialogue-free status and gameplay alignment not yet verified. Rights not cleared."
+  "gameplay": {
+    "url": "https://www.youtube.com/watch?v=huf7ooB43m0",
+    "source_in_seconds": 40,
+    "source_out_seconds": 73
   },
-  "demo": {"expected_duration_seconds": 120, "caption_timestamps": "relative to start of demo"}
+  "bridge": {
+    "duration_seconds": 5,
+    "text": "ktv420",
+    "audio_fade_out_seconds": 2
+  },
+  "music": {
+    "title": "Run Away With Me \u2014 uploader-labelled Overmono-Pegassi Mix",
+    "clean_source_candidate": "https://604shop.com/products/run-away-with-me",
+    "audio_source_url": "https://www.youtube.com/watch?v=c5osebFflSw",
+    "audio_source_file": "media/remix-c5osebFflSw.wav",
+    "clean_track_seconds_at_gameplay_in": 150.70835416666665,
+    "status": "Opening verified across 14 stereo windows; see opening-alignment.json. Gameplay exit not yet checked. Rights not cleared."
+  },
+  "demo": {
+    "expected_duration_seconds": 120,
+    "caption_timestamps": "relative to start of demo"
+  }
 }

@@ -1,6 +1,23 @@
 KTV420 VIDEO — APPROVED DIRECTION AND PREPARATION
 2026-11-28
 
+CURRENT VERIFIED OPENING (supersedes tentative standard-song splices below)
+The uploader's linked Overmono-Pegassi Mix contains the matching musical passage:
+https://www.youtube.com/watch?v=c5osebFflSw
+Gameplay 00:40.000 corresponds to remix 02:30.708354.
+For a five-second warning, begin clean audio at remix 02:25.708354.
+14 independently checked stereo windows at gameplay 35,37,39,40,41,43,45 seconds
+agree on the offset within one 48kHz sample. See opening-alignment.json.
+This is the matching remix, not the originally supplied standard-song upload.
+The first-ten-second render is renders/matched-intro/intro-10s.mp4.
+Rebuild with .venv/bin/python match_intro.py. It reads warning duration/text from
+edit.json and includes only five seconds of gameplay after the warning.
+Music level is matched to its correlated component in gameplay, with a 150ms
+crossfade at the picture cut. Dialogue and engine sound remain in gameplay.
+The game exit splice is deliberately unset while the user focuses on the opening.
+Decode compressed audio from the start, then trim by integer PCM sample indices;
+fractional input seeks into these Opus files caused small alignment discrepancies.
+
 No voiceover. Music-only warning -> 33-second gameplay excerpt -> clean music
 continuation over ktv420 card, fading out -> user's approximately two-minute demo.
 Character dialogue and game sounds remain in the gameplay portion by default.

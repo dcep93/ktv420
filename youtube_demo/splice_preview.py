@@ -32,6 +32,8 @@ def smooth(value):
 def main():
     c = json.loads((ROOT/'edit.json').read_text())
     p = json.loads((ROOT/'splice-preview.json').read_text())
+    if p['song_at_gameplay_out_seconds'] is None:
+        raise ValueError('Only the opening is verified. Run match_intro.py; establish the exit anchor before rebuilding a full draft.')
     out = ROOT/'renders'/'splice'
     out.mkdir(parents=True, exist_ok=True)
     preview = copy.deepcopy(c)
