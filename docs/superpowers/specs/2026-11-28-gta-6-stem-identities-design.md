@@ -28,3 +28,13 @@ Keep the existing scene lifecycle and shared audio utilities. Add GTA 6-specific
 Inspect every stem solo and full mix minus each stem in both tunnel and city. Each solo should be compelling, and each mute should remove an unmistakable layer. Include quiet/strong amplitude and different Other frequency bands. Review actual pixels at compact, expanded, and narrow sizes; a test that only notices any drawing-command difference is insufficient evidence of visible importance. Preserve geometry/seek/occlusion tests and add meaningful signal-response/mute/pause tests. Check bounded drawing and local performance. Run the complete test suite, lint, and production build, then commit task-owned changes and push main for the existing hosting deployment.
 
 No new user controls, other vehicles, camera shakes, speed modulation, external artwork, or new rendering dependencies are required.
+
+## Completed verification
+
+Implemented in `354e47f`. Independent specification and code-quality reviews found no actionable issues. All 444 tests passed (104 extension/scripts and 340 application tests), including 16 focused GTA 6 tests. Repository-wide lint and the production/extension builds passed; Vite retained its bundle-size advisory.
+
+Browser review covered solo stems, full mix, each removed stem, silence, and Original fallback in matched tunnel and city views. Bass now occupies a broad cyan road area; vocals form substantial pink waveform ribbons; Other drives independently sized violet/gold panels, including supported roadside signs where buildings are sparse. Low/high frequency presets visibly change which panels rise. Compact 210px and narrow layouts retain a centered, readable car and distinct layers; entrance geometry remains clipped to the portal.
+
+The real Web Audio preview ran through the production renderer, including playback, seek, and pause. One expanded-preview sample reported mean 3.02 ms and p95 3.50 ms for drawing commands plus analysis over 120 frames. This is a local measurement, not a cross-device performance guarantee. The full-route operation-bound regression also passed. Seek tests cover clearing retained effects, and mute/pause tests cover zero contribution and frozen propagation.
+
+Matched comparison screenshots and verification logs are retained locally in the ignored `_codex_output` directory. Synthetic signals were used for controlled visual comparisons; reactions to individual songs will vary with their stem content and mixer levels.
