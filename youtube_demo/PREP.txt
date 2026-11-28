@@ -3,10 +3,10 @@ KTV420 VIDEO — APPROVED DIRECTION AND PREPARATION
 
 CURRENT FULL INTRO
 Run .venv/bin/python full_intro.py from this folder.
-Output: renders/full-intro/full-intro.mp4 (43 seconds with current settings).
-0:00-0:05 warning and clean remix; 0:05-0:38 gameplay 0:40-1:13;
-0:38-0:43 clean remix over ktv420 card, fading to silence/black.
-Gameplay 1:13 matches remix 3:03.708354. The clean tail runs to 3:08.708354.
+Output: renders/full-intro/full-intro.mp4 (44 seconds with current settings).
+0:00-0:05 warning and clean remix; 0:05-0:39 gameplay 0:40-1:14;
+0:39-0:44 clean remix over ktv420 card, fading to silence/black.
+Gameplay 1:14 matches remix 3:04.708354. The clean tail runs to 3:09.708354.
 Opening and exit share the exact 5,314,001-sample offset at 48kHz: zero drift.
 The accepted first ten seconds are preserved at PCM level. Opening crossfade is
 150ms; exit crossfade is 300ms and completes at the gameplay cut; final music

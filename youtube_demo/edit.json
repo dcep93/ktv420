@@ -15,7 +15,7 @@
   "gameplay": {
     "url": "https://www.youtube.com/watch?v=huf7ooB43m0",
     "source_in_seconds": 40,
-    "source_out_seconds": 73
+    "source_out_seconds": 74
   },
   "bridge": {
     "duration_seconds": 5,
@@ -29,7 +29,7 @@
     "audio_source_file": "media/remix-c5osebFflSw.wav",
     "clean_track_seconds_at_gameplay_in": 150.70835416666665,
     "status": "Opening and exit verified with zero measured sample drift; see full-intro-alignment.json. Rights not cleared.",
-    "clean_track_seconds_at_gameplay_out": 183.70835416666665
+    "clean_track_seconds_at_gameplay_out": 184.70835416666665
   },
   "demo": {
     "expected_duration_seconds": 120,
