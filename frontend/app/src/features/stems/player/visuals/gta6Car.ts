@@ -12,18 +12,8 @@ export function drawGta6Car(c:CanvasRenderingContext2D,v:Gta6View,distance:numbe
     c.beginPath();c.ellipse(x*s,y*s,rx*s,ry*s,0,0,Math.PI*2);c.fillStyle=fill;c.fill();
   };
   ellipse(0,.055,.65,.105,'rgba(0,0,8,.74)');
-  // Saturated core and a wide, softer pool illuminate the lane beyond the tires.
-  if(bass>0) {
-    const radius=s*(.95+bass*.9);
-    const pool=c.createRadialGradient(0,.1*s,s*.12,0,.1*s,radius);
-    pool.addColorStop(0,`rgba(35,240,255,${bass*.74})`);
-    pool.addColorStop(.55,`rgba(0,208,255,${bass*.48})`);
-    pool.addColorStop(1,'rgba(0,185,255,0)');
-    ellipse(0,.1,.95+bass*.9,.1+bass*.22,pool);
-    ellipse(0,.08,.68+bass*.22,.04+bass*.055,`rgba(75,245,255,${bass*.38})`);
-  }
-  // Wide cyan pool grows across the car's lane, with a sustained bass core.
-  for(let i=3;i>0;i--)ellipse(0,.055,.58+i*(.065+bass*.13),.025+i*(.025+bass*.035),`rgba(19,210,255,${(.025+bass*.3)/i})`);
+  // A small reflected pool stays beneath the chassis; bass changes brightness only.
+  for(let i=3;i>0;i--)ellipse(0,.055,.51+i*.035,.025+i*.018,`rgba(96,170,194,${(.018+bass*.065)/i})`);
   // Tire sidewalls and flared wheel arches stay symmetric around the centerline.
   shape([[-.52,-.27],[-.37,-.28],[-.35,.015],[-.52,.015],[-.56,-.06]],'#050611');
   shape([[.52,-.27],[.37,-.28],[.35,.015],[.52,.015],[.56,-.06]],'#050611');
@@ -55,6 +45,6 @@ export function drawGta6Car(c:CanvasRenderingContext2D,v:Gta6View,distance:numbe
   shape([[-.055,-.217],[.055,-.217],[.042,-.201],[-.042,-.201]],'#d2e2e9');
   shape([[-.21,-.105],[.21,-.105],[.16,-.047],[-.16,-.047]],'#020710');
   for(const x of [-.12,0,.12])shape([[x-.012,-.1],[x+.012,-.1],[x+.017,-.028],[x-.017,-.028]],'#314457');
-  shape([[-.43,-.022],[.43,-.022],[.41,-.01],[-.41,-.01]],`rgba(71,220,255,${.3+bass*.7})`);
+  shape([[-.43,-.022],[.43,-.022],[.41,-.01],[-.41,-.01]],`rgba(71,220,255,${.14+bass*.16})`);
   c.restore();
 }

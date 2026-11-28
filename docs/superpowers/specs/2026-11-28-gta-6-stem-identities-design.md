@@ -1,5 +1,15 @@
 # GTA 6: distinct musical identities
 
+## Superseding visual correction — 2026-11-28
+
+The user rejected the first implementation as too visually noisy and asked us to honor the original YouTube gameplay reference. The original grounded driving direction takes precedence over the oversized identities below. Reference frames at approximately 0:59 and 1:38 show concrete tunnels, white practical fixtures, open asphalt, and a purple/orange sunset. Preserve this visual hierarchy: car and road first, architecture second, reactive lighting third.
+
+Remove waveform ribbons, equalizer panels/billboards, broad road pulses, and the expanding cyan pool. Keep music response in existing scenery: drums on practical fixtures/signs, bass in narrow asphalt/chassis reflections, vocals in city windows and a restrained concrete light wash, and Other in architectural trim and low tunnel wall lighting. Geometry does not grow with music. The sunset stays steady. Preserve centered single-car travel at 64 units/second, route, clipping, immediate mute, and seek behavior.
+
+Implementation follows that correction directly: remove the added overlay painters, reduce reflection/halo strength, restore white tunnel lamps, and move the sky back toward the reference sunset. Verify full mix at maximum input, tunnel/city/entrance views, compact height, existing geometry/mute/seek tests, lint, and production build. The historical implementation/verification below records the rejected version, not the current visual target.
+
+Correction verified: all 444 tests, repository lint, and production/extension builds passed. Browser screenshots at maximum input confirmed open asphalt and unobstructed architecture in tunnel/city views, plus correct compact entrance rendering. Updated the previous overlay-specific tests to retain rendering bounds and verify that the replacement concrete lighting inherits portal clipping. Revised previews are saved locally as `_codex_output/gta6-grounded-city.jpg` and `_codex_output/gta6-grounded-tunnel.jpg`.
+
 Approved with `yesi` on 2026-11-28. The user reports that only drums are noticeable and wants every stem to be distinct, visibly important, and fun. The selected approach makes the environment perform the music through large shapes and characteristic motion, rather than only increasing brightness.
 
 ## Visual contract

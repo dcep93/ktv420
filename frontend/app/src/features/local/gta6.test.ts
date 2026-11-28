@@ -110,7 +110,7 @@ test('an approaching curved tunnel is visible only through its projected entranc
   drawGta6(r.canvas,[],0,true);assert.ok(!r.take().some(o=>o[0]==='clip'),'inside a tunnel, walls surround the camera without an entrance clip');
 });
 
-test('large role geometry stays bounded at compact and tall sizes, including full mix',()=>{
+test('environment lighting stays bounded at compact and tall sizes, including full mix',()=>{
   for(const [w,h] of [[1100,210],[1100,340],[320,640]])for(const t of [1,12.5,23,45]) {
     const r=recordingCanvas(w,h);
     for(const role of ['bass','vocals','other','original']) {
@@ -118,15 +118,12 @@ test('large role geometry stays bounded at compact and tall sizes, including ful
       const ops=r.take();
       assert.ok(ops.length<30000,`${role} at ${t}s ${w}x${h}: ${ops.length} operations`);
       assert.equal(ops.filter(o=>o[0]==='save').length,ops.filter(o=>o[0]==='restore').length);
-      const colors=ops.filter(o=>o[0]==='fillStyle').map(o=>String(o[1]));
-      if(role==='bass')assert.ok(colors.some(color=>color.startsWith('rgba(10,215,255,')), 'broad cyan shoulders');
-      if(role==='vocals')assert.ok(colors.some(color=>color.startsWith('rgba(255,104,199,')), 'thick pink waveform');
-      if(role==='other')assert.ok(colors.some(color=>color.startsWith('rgba(171,100,255,')), 'large violet equalizer panels');
+
     }
   }
 });
 
-test('reactive tunnel wall geometry inherits entrance clipping',()=>{
+test('reactive concrete lighting inherits entrance clipping',()=>{
   const t=(GTA6_INTERVALS[2].start-88-gta6Distance(0))/GTA6_SPEED;
   const r=recordingCanvas(1422,690);
   drawGta6(r.canvas,[voice('original',true)],t,true);
@@ -137,7 +134,7 @@ test('reactive tunnel wall geometry inherits entrance clipping',()=>{
     if(op==='restore'){clipped=stack.pop()!;insideTunnel=false;}
     if(op==='clip'){clipped=true;insideTunnel=true;}
     if(op==='fillStyle')style=String(args[0]);
-    if(op==='fill'&&insideTunnel&&['rgba(171,100,255,','rgba(255,104,199,'].some(color=>style.startsWith(color))) {
+    if(op==='fill'&&insideTunnel&&['rgba(162,143,192,','rgba(124,190,218,'].some(color=>style.startsWith(color))) {
       assert.ok(clipped);reactiveWalls++;
     }
   }

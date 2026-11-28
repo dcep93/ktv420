@@ -23,7 +23,7 @@ export function drawGta6(canvas:HTMLCanvasElement,voices:StemVoice[],time:number
     for(const side of [-1,1]) {
       const x=w*.5+side*carScale*.9;
       const reflection=c.createLinearGradient(x,cy,x,h*.99);
-      reflection.addColorStop(0,`rgba(255,40,96,${.18+lights.bass*.14})`);reflection.addColorStop(1,'rgba(255,40,96,0)');
+      reflection.addColorStop(0,`rgba(255,40,96,${.12+lights.bass*.06})`);reflection.addColorStop(1,'rgba(255,40,96,0)');
       c.fillStyle=reflection;c.beginPath();c.moveTo(x-carScale*.2,cy);c.lineTo(x+carScale*.2,cy);
       c.lineTo(x+carScale*.42,h*.99);c.lineTo(x-carScale*.42,h*.99);c.closePath();c.fill();
     }
