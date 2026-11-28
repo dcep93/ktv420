@@ -1,6 +1,21 @@
 KTV420 VIDEO — APPROVED DIRECTION AND PREPARATION
 2026-11-28
 
+CURRENT FULL INTRO
+Run .venv/bin/python full_intro.py from this folder.
+Output: renders/full-intro/full-intro.mp4 (43 seconds with current settings).
+0:00-0:05 warning and clean remix; 0:05-0:38 gameplay 0:40-1:13;
+0:38-0:43 clean remix over ktv420 card, fading to silence/black.
+Gameplay 1:13 matches remix 3:03.708354. The clean tail runs to 3:08.708354.
+Opening and exit share the exact 5,314,001-sample offset at 48kHz: zero drift.
+The accepted first ten seconds are preserved at PCM level. Opening crossfade is
+150ms; exit crossfade is 300ms and completes at the gameplay cut; final music
+fade lasts two seconds. All timing derives from edit.json.
+See full-intro-alignment.json for both sets of checks and render validation.
+This is the intro only; the real demo and timestamped captions remain pending.
+The older splice_preview.py/lorem ipsum assembly is historical, not the current
+render path. Its exit remains unset intentionally; use full_intro.py instead.
+
 CURRENT VERIFIED OPENING (supersedes tentative standard-song splices below)
 The uploader's linked Overmono-Pegassi Mix contains the matching musical passage:
 https://www.youtube.com/watch?v=c5osebFflSw
@@ -14,7 +29,8 @@ Rebuild with .venv/bin/python match_intro.py. It reads warning duration/text fro
 edit.json and includes only five seconds of gameplay after the warning.
 Music level is matched to its correlated component in gameplay, with a 150ms
 crossfade at the picture cut. Dialogue and engine sound remain in gameplay.
-The game exit splice is deliberately unset while the user focuses on the opening.
+The game exit is now verified in full-intro-alignment.json; this opening-only
+renderer remains available for focused comparisons.
 Decode compressed audio from the start, then trim by integer PCM sample indices;
 fractional input seeks into these Opus files caused small alignment discrepancies.
 

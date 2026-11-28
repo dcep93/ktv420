@@ -28,10 +28,15 @@
     "audio_source_url": "https://www.youtube.com/watch?v=c5osebFflSw",
     "audio_source_file": "media/remix-c5osebFflSw.wav",
     "clean_track_seconds_at_gameplay_in": 150.70835416666665,
-    "status": "Opening verified across 14 stereo windows; see opening-alignment.json. Gameplay exit not yet checked. Rights not cleared."
+    "status": "Opening and exit verified with zero measured sample drift; see full-intro-alignment.json. Rights not cleared.",
+    "clean_track_seconds_at_gameplay_out": 183.70835416666665
   },
   "demo": {
     "expected_duration_seconds": 120,
     "caption_timestamps": "relative to start of demo"
+  },
+  "transitions": {
+    "entrance_audio_crossfade_seconds": 0.15,
+    "exit_audio_crossfade_seconds": 0.3
   }
 }

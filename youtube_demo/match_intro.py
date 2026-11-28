@@ -22,10 +22,10 @@ def decode(path):
     return np.frombuffer(raw, dtype='<f4').reshape(-1, 2)
 
 
-def verify(song, game):
+def verify(song, game, times=None, min_correlation=.35):
     candidates = []
     filt = butter(3, [400, 8000], btype='bandpass', fs=RATE, output='sos')
-    for t in [35, 37, 39, 40, 41, 43, 45]:
+    for t in (times if times is not None else [35, 37, 39, 40, 41, 43, 45]):
         for channel in [0, 1]:
             query = game[t*RATE:(t+2)*RATE, channel].astype(float)
             start = round((t+110.708375-.02)*RATE)
@@ -40,7 +40,7 @@ def verify(song, game):
             candidates.append({'gameplay_seconds': t, 'channel': channel,
                 'offset_samples': start+i-t*RATE, 'correlation': float(score[i])})
     offsets = [c['offset_samples'] for c in candidates]
-    if max(offsets)-min(offsets) > 2 or min(c['correlation'] for c in candidates) < .35:
+    if max(offsets)-min(offsets) > 2 or min(c['correlation'] for c in candidates) < min_correlation:
         raise ValueError('Independent windows do not support a consistent match; do not render.')
     return int(round(float(np.median(offsets)))), candidates
 
