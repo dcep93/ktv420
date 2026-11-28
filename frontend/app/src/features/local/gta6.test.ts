@@ -79,3 +79,31 @@ test('each solo stem and original changes lighting; mute immediately restores th
     v.audible=false;drawGta6(r.canvas,[v],20,true);assert.deepEqual(r.take(),silent,`${role} mute clears reactive light`);
   }
 });
+
+test('an approaching curved tunnel is visible only through its projected entrance',()=>{
+  const r=recordingCanvas(1422,690),v=gta6View(1422,690),d=gta6Distance(46),entry=1720-d;
+  drawGta6(r.canvas,[],46,true);const ops=r.take();
+  assert.ok(ops.some(o=>o[0]==='clip'),'approaching tunnel needs entrance occlusion');
+  const expected=[[-1.12,0],[-1.12,10],[1.12,10],[1.12,0]].map(([s,y])=>{
+    const p=gta6Point(v,d,entry,s,y);return [p.x,p.y];
+  });
+  let clipped=false,style='',path:unknown[][]=[],walls=0,facades=0,unclippedRoad=0;
+  const stack:boolean[]=[];
+  for(const [op,...args] of ops) {
+    if(op==='save')stack.push(clipped);
+    if(op==='restore')clipped=stack.pop()!;
+    if(op==='beginPath')path=[];
+    if(op==='moveTo'||op==='lineTo')path.push(args);
+    if(op==='clip'){assert.deepEqual(path,expected,'clip follows the actual portal opening');clipped=true;}
+    if(op==='fillStyle')style=String(args[0]);
+    if(op==='fill'&&['#252b40','#22283c','#151b2d','#1a2033'].includes(style)) {
+      assert.ok(clipped,'every distant tunnel wall/ceiling is occluded by the entrance');walls++;
+    }
+    if(op==='fill'&&['#283047','#202a40','#343249'].includes(style)) {
+      assert.equal(clipped,false,'entrance facade remains solid outside the opening');facades++;
+    }
+    if(op==='fill'&&style==='#131726'&&!clipped)unclippedRoad++;
+  }
+  assert.ok(walls>0&&facades===3&&unclippedRoad>0);
+  drawGta6(r.canvas,[],0,true);assert.ok(!r.take().some(o=>o[0]==='clip'),'inside a tunnel, walls surround the camera without an entrance clip');
+});

@@ -1,4 +1,4 @@
-import { gta6Point, gta6RoadSlope, gta6Sections, gta6Tunnel, type Gta6Point, type Gta6View } from './gta6Route';
+import { GTA6_CYCLE, GTA6_INTERVALS, gta6Point, gta6RoadSlope, gta6Sections, gta6Tunnel, type Gta6Point, type Gta6View } from './gta6Route';
 import { seed } from './stemScene';
 
 export type Gta6Lights={bass:number;drums:number;vocals:number;other:number};
@@ -110,6 +110,19 @@ export function drawGta6Road(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gt
     const p=(z:number,side:number,height=0)=>gta6Point(v,d,z,side,height);
     const strip=(a:number,b:number,fill:string,height=0)=>polygon(c,[p(near,a,height),p(far,a,height),p(far,b,height),p(near,b,height)],fill);
     const grid=Math.floor(world/12),fade=1-near/v.far;
+    const section=GTA6_INTERVALS.find(s=>world%GTA6_CYCLE>=s.start&&world%GTA6_CYCLE<s.end)!;
+    const entry=Math.floor(world/GTA6_CYCLE)*GTA6_CYCLE+section.start-d;
+    const throughEntrance=tunnel&&entry>v.near;
+    if(throughEntrance) {
+      // A bend can project distant interior walls beyond the entrance silhouette.
+      // Those surfaces are only visible through the real opening, while the city
+      // outside and the solid front facade retain their normal painter ordering.
+      c.save();c.beginPath();
+      for(const [j,[side,height]] of [[-1.12,0],[-1.12,10],[1.12,10],[1.12,0]].entries()) {
+        const point=p(entry,side,height);if(j)c.lineTo(point.x,point.y);else c.moveTo(point.x,point.y);
+      }
+      c.closePath();c.clip();
+    }
     strip(-3,3,tunnel?'#101625':'#131726');
     strip(-1.12,1.12,grid%2?'#151c2c':'#182031');
     strip(-1,1,grid%2?'#101727':'#121a29');
@@ -146,6 +159,7 @@ export function drawGta6Road(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gt
       polygon(c,[p(near,side*1.13),p(far,side*1.13),p(far,side*1.13,.55),p(near,side*1.13,.55)],'#2b3147');
       stroke(c,[p(far,side*1.13,.56),p(near,side*1.13,.56)],rgba('127,152,194',.4+l.other*.25),Math.max(.5,v.focal/near*.06));
     }
+    if(throughEntrance)c.restore();
     // Entrance geometry sits in the same far-to-near ordering as everything else.
     if(gta6Tunnel(d+near+.001)&&!gta6Tunnel(d+near-.001))portal(c,v,d,near,l);
   }
