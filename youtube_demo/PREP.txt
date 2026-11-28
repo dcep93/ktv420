@@ -1,0 +1,77 @@
+KTV420 VIDEO — APPROVED DIRECTION AND PREPARATION
+2026-11-28
+
+No voiceover. Music-only warning -> 33-second gameplay excerpt -> clean music
+continuation over ktv420 card, fading out -> user's approximately two-minute demo.
+Character dialogue and game sounds remain in the gameplay portion by default.
+
+Warning duration is configurable, initially five seconds. Duration includes its
+fade-in; a longer warning pushes every later segment. Text, heading and fade-in
+duration are independently configurable. Skip time points to the end of gameplay.
+No plot-spoiler claim is made until the whole excerpt has been reviewed.
+
+Demo captions use a separate 180-pixel bottom band in a 1920x1080 output.
+The entire source picture is fitted into the upper 1920x900, preserving aspect
+ratio with padding and no crop. Caption font scales to fit up to three lines;
+overlong text fails instead of being clipped. Font size and layout can be revised.
+Caption times are relative to demo start and never need to change with intro edits.
+Production captions.json is empty until the user supplies the script.
+
+PREPARATION PLAN
+1. Create editable timing/text configuration and derive the timeline.
+2. Render a warning card with fade-in and a separate caption-band compositor.
+3. Render a silent placeholder assembly to check pacing and layout.
+4. Verify warning duration changes update skip time and demo offset; inspect
+   rendered frames and check that the demo compositor preserves supplied audio.
+5. Once media arrives: inspect streams, confirm the song version, align its
+   musical position to gameplay 0:40, match level/tone and audition both seams.
+6. Add the actual captions, export a local rough cut, revise, then export final.
+
+AVAILABLE COMMANDS (run from this directory)
+python3 render.py plan
+python3 render.py warning
+python3 render.py preview
+python3 render.py demo --input /absolute/path/demo.mov --captions captions.json
+python3 render.py --config alternate-edit.json plan
+
+Working directory: /Users/danielcepeda/repos/ktv420/youtube_demo
+Requires Python 3, Pillow, FFmpeg and FFprobe (already available on this Mac).
+Outputs go in renders/. Local source media goes in media/. Both are excluded from
+Git; the editable project configuration and renderer are version controlled.
+The renderer performs no downloads, uploads or account changes.
+Warning/video prep is silent. The demo command preserves source audio timing and
+encodes it to stereo AAC; it refuses a source without audio unless --allow-silent.
+It does not normalize dynamic changes in the demonstration. Output uses SDR H.264;
+record in SDR so a separate HDR-to-SDR grade is not needed.
+
+MUSIC / MEDIA STATUS
+- Audio extracted from the user-specified YouTube upload w7NVsXefLnA into media/.
+  Original Opus/WebM is retained, with a 24-bit PCM WAV editing copy. WAV decoding
+  adds no new lossy encoding but cannot restore quality lost by YouTube compression.
+  The exact mix, dialogue-free status and match to the gameplay still need review.
+  Official WAV candidate remains in edit.json if a different source is needed.
+- Source gameplay media suitable for editing, with provenance/permission considered.
+- User's recorded demo and timestamped captions.
+The clean-track offset is deliberately unset: the correct song position is not
+the same thing as the YouTube timestamp. If warning duration is longer than the
+available clean music before that position, we need an editorial decision about
+the lead-in rather than silently looping or restarting the song.
+Do not claim seamless audio until actual source files have been compared/auditioned.
+This prep does not clear rights, render the final music edit or publish the video.
+
+RECORDING CHECK
+This Mac reports macOS 26.3.1. Apple's Include System Audio option is documented
+for macOS 27+, so built-in Screenshot/QuickTime with Microphone=None is not the
+right default for recording app music here. OBS supports native macOS screen and
+application audio capture on macOS 13+. Disable mic and capture the app audio once
+(avoid duplicate audio sources). Make a 10-second test and play it back first.
+Record at native resolution or at least 1080p, SDR, with a few seconds of handles.
+Keep notifications and unrelated private windows out of the captured region.
+https://support.apple.com/en-us/102618
+https://obsproject.com/kb/macos-desktop-audio-capture-guide
+
+SHARING
+Keep the rough cut local while editing. Friends-only sharing is not a copyright
+exception. A purchased audio file is not a synchronization license. No copyrighted
+song/stem download bundle is part of this video project. Review intended sharing
+before publication; a platform copyright check is not legal clearance.

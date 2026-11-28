@@ -1,0 +1,23 @@
+{
+  "id": "w7NVsXefLnA",
+  "title": "(FULL SONG) Run Away With Me - Carly Rae Jepsen  x GTA 6 Gameplay Mission Sunset Race in Vice City",
+  "channel": "Daily Lookbook",
+  "webpage_url": "https://www.youtube.com/watch?v=w7NVsXefLnA",
+  "duration": 252,
+  "format_id": "251",
+  "acodec": "opus",
+  "asr": 48000,
+  "audio_channels": 2,
+  "extracted_on": "2026-11-28",
+  "files": {
+    "run-away-with-me-w7NVsXefLnA.webm": {
+      "bytes": 4060176,
+      "sha256": "2eb9760c75c4a0e57c68f85ab4a73a69e23e3c76b9fcf346f3fd9f6548100570"
+    },
+    "run-away-with-me-w7NVsXefLnA.wav": {
+      "bytes": 72490944,
+      "sha256": "c07ed78e644601a5ffa1a1d4bdbbf68edc752fd7f51771e151d1f4fb374cf1b9"
+    }
+  },
+  "verification": "Full WAV decode passed; 48kHz stereo PCM. Dialogue-free status and alignment have not been verified."
+}
