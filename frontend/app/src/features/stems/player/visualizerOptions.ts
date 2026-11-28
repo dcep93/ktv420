@@ -20,6 +20,7 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
   ] },
   { label: "Scenes", options: [
     { value: "highway", label: "Highway", hint: "The mix drives a neon desert" },
+    { value: "gta-6", label: "GTA 6", hint: "A neon drive through tunnels and the city" },
     { value: "beach", label: "Beach", hint: "Sunlit surf and a changing sky" },
     { value: "stem-weather", label: "Stem Weather", hint: "The whole mix" },
     { value: "night-city", label: "Night City", hint: "The mix lights a skyline" },

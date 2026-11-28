@@ -84,6 +84,7 @@ export type VisualizerType =
   | "prismatic-turbine"
   | "kaleidoscope"
   | "highway"
+  | "gta-6"
   | "delay-pedal";
 
 export type PlayerProps = {
