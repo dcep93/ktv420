@@ -1,5 +1,5 @@
 export const GTA6_CYCLE = 4800;
-export const GTA6_SPEED = 32;
+export const GTA6_SPEED = 64;
 export const GTA6_INTERVALS = [
   {start:0,end:640,tunnel:true}, {start:640,end:1720,tunnel:false},
   {start:1720,end:2160,tunnel:true}, {start:2160,end:3620,tunnel:false},

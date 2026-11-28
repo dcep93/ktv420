@@ -81,8 +81,10 @@ test('each solo stem and original changes lighting; mute immediately restores th
 });
 
 test('an approaching curved tunnel is visible only through its projected entrance',()=>{
-  const r=recordingCanvas(1422,690),v=gta6View(1422,690),d=gta6Distance(46),entry=1720-d;
-  drawGta6(r.canvas,[],46,true);const ops=r.take();
+  // Inspect the same position, 88 units before the second tunnel, at any drive speed.
+  const tunnelStart=GTA6_INTERVALS[2].start,time=(tunnelStart-88-gta6Distance(0))/GTA6_SPEED;
+  const r=recordingCanvas(1422,690),v=gta6View(1422,690),d=gta6Distance(time),entry=tunnelStart-d;
+  drawGta6(r.canvas,[],time,true);const ops=r.take();
   assert.ok(ops.some(o=>o[0]==='clip'),'approaching tunnel needs entrance occlusion');
   const expected=[[-1.12,0],[-1.12,10],[1.12,10],[1.12,0]].map(([s,y])=>{
     const p=gta6Point(v,d,entry,s,y);return [p.x,p.y];
