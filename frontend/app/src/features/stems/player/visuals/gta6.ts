@@ -4,30 +4,34 @@ import { createGta6AudioState, updateGta6Audio } from './gta6Audio';
 import { gta6Distance, gta6Time, gta6View } from './gta6Route';
 import { drawGta6Sky, drawGta6Road } from './gta6Environment';
 import { drawGta6Car } from './gta6Car';
+import { drawGtaPartySky, drawGtaPartyRoad } from './gtaPartyEnvironment';
+import { drawGtaPartyCar } from './gtaPartyCar';
 
-const states=new WeakMap<HTMLCanvasElement,ReturnType<typeof createGta6AudioState>>();
+const states=new WeakMap<HTMLCanvasElement,{audio:ReturnType<typeof createGta6AudioState>;party:boolean}>();
 export function resetGta6(canvas:HTMLCanvasElement) { states.delete(canvas); }
 
-export function drawGta6(canvas:HTMLCanvasElement,voices:StemVoice[],time:number,playing:boolean) {
+export function drawGta6(canvas:HTMLCanvasElement,voices:StemVoice[],time:number,playing:boolean,party=false) {
   const surface=beginVisualizer(canvas);if(!surface)return;
   const {context:c,width:w,height:h}=surface;
   try {
-    let audio=states.get(canvas);
-    if(!audio){audio=createGta6AudioState();states.set(canvas,audio);}
+    let state=states.get(canvas);
+    if(!state||state.party!==party){state={audio:createGta6AudioState(),party};states.set(canvas,state);}
+    const {audio}=state;
     const t=gta6Time(time),v=gta6View(w,h),d=gta6Distance(t);
     updateGta6Audio(audio,voices,t,playing);
     const lights=audio.levels;
-    drawGta6Sky(c,v,d,lights);drawGta6Road(c,v,d,lights,audio);
+    if(party){drawGtaPartySky(c,v,d,lights);drawGtaPartyRoad(c,v,d,lights,audio);}
+    else{drawGta6Sky(c,v,d,lights);drawGta6Road(c,v,d,lights,audio);}
     // Tail-light pools follow the asphalt below the single centered car.
     const carScale=v.focal/v.carZ,cy=h*.8;
     for(const side of [-1,1]) {
       const x=w*.5+side*carScale*.9;
       const reflection=c.createLinearGradient(x,cy,x,h*.99);
-      reflection.addColorStop(0,`rgba(255,40,96,${.12+lights.bass*.06})`);reflection.addColorStop(1,'rgba(255,40,96,0)');
+      reflection.addColorStop(0,`rgba(255,40,96,${party?.18+lights.bass*.14:.12+lights.bass*.06})`);reflection.addColorStop(1,'rgba(255,40,96,0)');
       c.fillStyle=reflection;c.beginPath();c.moveTo(x-carScale*.2,cy);c.lineTo(x+carScale*.2,cy);
       c.lineTo(x+carScale*.42,h*.99);c.lineTo(x-carScale*.42,h*.99);c.closePath();c.fill();
     }
-    drawGta6Car(c,v,d,lights.bass,lights.drums);
+    (party?drawGtaPartyCar:drawGta6Car)(c,v,d,lights.bass,lights.drums);
     const vignette=c.createLinearGradient(0,0,w,0);
     vignette.addColorStop(0,'rgba(3,4,15,.42)');vignette.addColorStop(.22,'rgba(3,4,15,0)');
     vignette.addColorStop(.78,'rgba(3,4,15,0)');vignette.addColorStop(1,'rgba(3,4,15,.42)');

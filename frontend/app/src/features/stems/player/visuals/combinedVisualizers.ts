@@ -18,6 +18,7 @@ export const combinedVisualizers = {
   glassworks: { label: 'Glassworks' },
   highway: { label: 'Highway' },
   'gta-6': { label: 'GTA 6' },
+  'gta-party': { label: 'GTA Party' },
   'stem-weather': { label: 'Stem Weather' },
   'night-city': { label: 'Night City' },
   'stem-garden': { label: 'Stem Garden' },
@@ -30,7 +31,7 @@ export function isCombinedVisualizer(type: VisualizerType): type is CombinedVisu
 export function drawCombinedVisualizer(type: CombinedVisualizerType, canvas: HTMLCanvasElement, voices: StemVoice[], time: number, playing: boolean, artwork?: PlateArtwork) {
   if (type === 'stem-weather') drawStemWeather(canvas, voices, time, playing);
   else if (type === 'highway') drawHighway(canvas, voices, time, playing);
-  else if (type === 'gta-6') drawGta6(canvas, voices, time, playing);
+  else if (type === 'gta-6' || type === 'gta-party') drawGta6(canvas, voices, time, playing, type === 'gta-party');
   else if (type === 'signal-loom' || type === 'ink-tank' || type === 'resonance-plate' || type === 'glassworks' || type === 'beach' || type === 'aquarium' || type === 'rock-show' || type === 'disco-ball') drawArtScene(type, canvas, voices, time, playing, artwork);
   else drawStemScene(type, canvas, voices, time, playing);
 }

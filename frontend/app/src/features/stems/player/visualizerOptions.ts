@@ -20,7 +20,8 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
   ] },
   { label: "Scenes", options: [
     { value: "highway", label: "Highway", hint: "The mix drives a neon desert" },
-    { value: "gta-6", label: "GTA 6", hint: "A neon drive through tunnels and the city" },
+    { value: "gta-6", label: "GTA 6", hint: "A sunset drive through tunnels and the city" },
+    { value: "gta-party", label: "GTA Party", hint: "Waveform ribbons, neon panels, and pulsing roads" },
     { value: "beach", label: "Beach", hint: "Sunlit surf and a changing sky" },
     { value: "stem-weather", label: "Stem Weather", hint: "The whole mix" },
     { value: "night-city", label: "Night City", hint: "The mix lights a skyline" },
@@ -32,7 +33,6 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
     { value: "disco-ball", label: "Disco Ball", hint: "Turning mirrors and scattered light" },
     { value: "glassworks", label: "Glassworks", hint: "The mix lights stained glass" },
     { value: "resonance-plate", label: "Resonance Plate", hint: "Frequency becomes sand" },
-    { value: "signal-loom", label: "Signal Loom", hint: "The mix weaves light" },
   ] },
   { label: "Patterns", options: [
     { value: "kaleidoscope", label: "Kaleidoscope", hint: "Mirrored Lenses" },
@@ -55,5 +55,5 @@ export const visualizerOptions = visualizerGroups.flatMap(group => group.options
 
 // Retired picker entries still render faithfully in saved replays.
 export function supportsVisualizer(value: string): value is VisualizerType {
-  return value === "delay-pedal" || visualizerOptions.some(option => option.value === value);
+  return value === "delay-pedal" || value === "signal-loom" || visualizerOptions.some(option => option.value === value);
 }

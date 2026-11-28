@@ -3,6 +3,35 @@ import assert from 'node:assert/strict';
 import { GTA6_CYCLE, GTA6_SPEED, gta6Distance, gta6View, gta6Point, gta6Sections, gta6Tunnel, gta6RoadX, gta6RoadSlope, GTA6_INTERVALS } from '../stems/player/visuals/gta6Route';
 import { drawGta6, resetGta6 } from '../stems/player/visuals/gta6';
 import type { StemVoice } from '../stems/player/visuals/stemScene';
+import { drawCombinedVisualizer } from '../stems/player/visuals/combinedVisualizers';
+import { visualizerOptions } from '../stems/player/visualizerOptions';
+
+test('GTA Party immediately follows GTA 6 and Signal Loom is retired from the picker',()=>{
+  const index=visualizerOptions.findIndex(option=>option.value==='gta-6');
+  assert.ok(index>=0);
+  assert.equal(visualizerOptions[index+1].value,'gta-party');
+  assert.equal(visualizerOptions[index+1].label,'GTA Party');
+  assert.ok(!visualizerOptions.some(option=>option.value==='signal-loom'));
+});
+
+test('GTA Party restores loud layers without changing GTA 6 or retaining state across switches',()=>{
+  for(const t of [1,12.5,23]) {
+    const r=recordingCanvas(), voices=[voice('original',true)];
+    drawCombinedVisualizer('gta-6',r.canvas,voices,t,true);const quiet=r.take();
+    drawCombinedVisualizer('gta-party',r.canvas,voices,t,true);const party=r.take();
+    assert.notDeepEqual(party,quiet);
+    const colors=party.filter(o=>o[0]==='fillStyle').map(o=>String(o[1]));
+    for(const rgb of ['10,215,255','255,104,199','171,100,255']) {
+      assert.ok(colors.some(color=>color.startsWith(`rgba(${rgb},`)),'party restores each large musical layer');
+    }
+    assert.ok(party.length<30000);
+    assert.equal(party.filter(o=>o[0]==='save').length,party.filter(o=>o[0]==='restore').length);
+    drawCombinedVisualizer('gta-6',r.canvas,voices,t,true);assert.deepEqual(r.take(),quiet);
+    voices[0].audible=false;
+    drawCombinedVisualizer('gta-party',r.canvas,voices,t,false);const muted=r.take();
+    resetGta6(r.canvas);drawCombinedVisualizer('gta-party',r.canvas,[],t,false);assert.deepEqual(r.take(),muted);
+  }
+});
 
 test('chase projection keeps the car on the road center across bends and aspect ratios', () => {
   for (const [w,h] of [[1100,210],[1100,340],[1200,900],[320,640]]) for (const t of [0,3,19,38,77,142,90000]) {

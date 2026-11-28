@@ -1,5 +1,11 @@
 # GTA 6: distinct musical identities
 
+## Separate GTA Party choice — 2026-11-28
+
+At the user's request, preserve the louder rendering from `354e47f` as **GTA Party** (`gta-party`), immediately after GTA 6 in the picker and keyboard order. GTA 6 retains its grounded correction. Restore the loud environment, car lighting, and effect painters as a separate paint variant, sharing route projection, speed, audio analysis, frame lifecycle, and seek/reset handling. Switching variants clears retained audio state. Remove Signal Loom from selectable options while retaining support for previously saved replays, following the existing retirement policy.
+
+Verification: 446 tests passed, along with lint and the production/extension builds. Tests cover picker ordering/removal, recorded snapshot compatibility, restored party layers, rendering bounds, mute, and switching back to the unchanged GTA 6 rendering. The production Web Audio preview confirmed the restored effects and the quieter scene after switching back.
+
 ## Superseding visual correction — 2026-11-28
 
 The user rejected the first implementation as too visually noisy and asked us to honor the original YouTube gameplay reference. The original grounded driving direction takes precedence over the oversized identities below. Reference frames at approximately 0:59 and 1:38 show concrete tunnels, white practical fixtures, open asphalt, and a purple/orange sunset. Preserve this visual hierarchy: car and road first, architecture second, reactive lighting third.

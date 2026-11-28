@@ -83,10 +83,11 @@ for (const mode of modes) test(`${mode} stays bounded, supports every solo and c
   }
 });
 
-test('every combined scene is selectable and remains valid in recorded snapshots', () => {
+test('active combined scenes are selectable and retired scenes remain valid in recorded snapshots', () => {
   for (const [value, scene] of Object.entries(combinedVisualizers)) {
     const option = visualizerOptions.find(option => option.value === value);
-    assert.ok(option); assert.equal(option.label, scene.label); assert.ok(isCombinedVisualizer(option.value));
+    if(value==='signal-loom')assert.equal(option,undefined);
+    else{assert.ok(option); assert.equal(option.label, scene.label); assert.ok(isCombinedVisualizer(option.value));}
     assert.ok(validSnapshot({ visualizer: value, tempo: 1, pitch: 0, spotlight: null,
       stems: [{ name: 'vocals.mp3', input: false, volume: 1, mute: false, deafen: false, effect: 'wah', value: 0 }] }));
   }

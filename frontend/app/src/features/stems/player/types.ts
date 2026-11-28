@@ -85,6 +85,7 @@ export type VisualizerType =
   | "kaleidoscope"
   | "highway"
   | "gta-6"
+  | "gta-party"
   | "delay-pedal";
 
 export type PlayerProps = {
