@@ -34,6 +34,32 @@ python3 render.py preview
 python3 render.py demo --input /absolute/path/demo.mov --captions captions.json
 python3 render.py --config alternate-edit.json plan
 
+ACTUAL GAMEPLAY / LOREM IPSUM LISTENING DRAFTS
+Install the isolated editing dependencies if needed:
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python splice_preview.py
+
+splice-preview.json controls the provisional song anchors, audio crossfades,
+picture fades and lorem ipsum text without changing the main edit settings.
+The main warning duration and fade-in still come from edit.json.
+Outputs in renders/splice/:
+- gameplay-audio-splice.mp4: clean song -> actual gameplay audio -> clean song.
+- continuous-song.mp4: one continuous song track under the gameplay picture,
+  replacing game voices/effects; this is an explicitly different comparison.
+Both include an eight-second silent mock demo with lorem ipsum below the picture.
+
+Audio matching found a shared waveform passage around gameplay 00:50-01:06,
+with a plausible first-chorus offset near +14.1805s. Repeated musical passages,
+game sounds and apparent processing differences make boundary matching uncertain.
+The entrance uses a provisional 54.2085s song anchor at gameplay 40s; the exit
+uses 87.1805s at gameplay 73s. These are listening-draft choices, not verified
+sample-accurate synchronization. No promise of a seamless arrangement match.
+The draft uses 0.65s smooth audio crossfades, a 0.25s opening audio fade, and a
+2s ending fade. Gameplay picture fades are 0.35s, inside the selected clip;
+the 40-73 source selection and every segment's duration stay unchanged.
+The SDR gameplay rendition is used to avoid mixing HDR footage into an SDR edit.
+
 Working directory: /Users/danielcepeda/repos/ktv420/youtube_demo
 Requires Python 3, Pillow, FFmpeg and FFprobe (already available on this Mac).
 Outputs go in renders/. Local source media goes in media/. Both are excluded from
