@@ -1,0 +1,21 @@
+{
+  "scope": "First 10 seconds of planned video: warning 0-5, gameplay source 40-45 at output 5-10.",
+  "same_song_credit": "Both uploads identify Run Away With Me by Carly Rae Jepsen. This does not establish recording/mix identity.",
+  "identity_conclusion": "Inconclusive. No reliable same-recording time alignment found at gameplay 40-45. Cannot distinguish a different mix/arrangement from heavily altered or masked music using these checks.",
+  "tested": [
+    "Normalized waveform matching against the entire supplied song",
+    "Mid and side stereo signals; bands 100-500, 500-1800 and 1800-5000 Hz",
+    "Resampling speed ratios 0.9-1.1 in 0.002 increments on gameplay 40-43",
+    "Spectral landmark offset voting: no dominant consistent offset"
+  ],
+  "mid_500_1800_best_absolute_correlation_40_45": 0.062,
+  "side_500_1800_best_absolute_correlation_40_45": 0.065,
+  "speed_scan_best_absolute_correlation": 0.1311,
+  "self_control": {
+    "known_source_position": 60,
+    "recovered_position": 60.0,
+    "correlation": 0.9999999999999977
+  },
+  "earlier_candidate": "54.2085 seconds in the song at gameplay 40 seconds is NOT a verified match; the previous rough cut must not be represented as synchronized.",
+  "next_edit_constraint": "Do not render another alleged seamless source switch without a reliable music match or a listening-confirmed anchor. One uninterrupted music source can guarantee continuity but replaces gameplay voices/effects; it does not establish the original music-to-picture sync."
+}

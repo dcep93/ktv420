@@ -5,13 +5,21 @@
   "audio_crossfade_seconds": 0.65,
   "picture_fade_seconds": 0.35,
   "opening_audio_fade_seconds": 0.25,
-  "alignment_status": "Provisional first-chorus placement. Shared waveform passage around gameplay 00:50-01:06 supports about +14.1805s, but repeated choruses and game sounds prevent unique reliable matching at both boundaries. Listening review required.",
+  "alignment_status": "UNVERIFIED: boundary comparison does not support the previous tentative anchors. See audio-comparison.json. Prior rough cut is not synchronized.",
   "warning_heading": "GAMEPLAY SPOILER",
-  "warning_text": "Lorem ipsum dolor sit amet.\nGTA VI · Chapter 2",
+  "warning_text": "Lorem ipsum dolor sit amet.\nGTA VI \u00b7 Chapter 2",
   "bridge_text": "Lorem ipsum dolor sit amet.",
   "demo_placeholder_seconds": 8,
   "captions": [
-    {"start": 0, "end": 4, "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit."},
-    {"start": 4, "end": 8, "text": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."}
+    {
+      "start": 0,
+      "end": 4,
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit."
+    },
+    {
+      "start": 4,
+      "end": 8,
+      "text": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+    }
   ]
 }

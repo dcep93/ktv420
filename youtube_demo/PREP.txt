@@ -35,6 +35,9 @@ python3 render.py demo --input /absolute/path/demo.mov --captions captions.json
 python3 render.py --config alternate-edit.json plan
 
 ACTUAL GAMEPLAY / LOREM IPSUM LISTENING DRAFTS
+UPDATE: Focused source comparison did NOT verify the tentative entrance alignment.
+See audio-comparison.json. The older draft below is an experiment, not a synced
+edit. Low-frequency repetition was not sufficient evidence of recording identity.
 Install the isolated editing dependencies if needed:
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
