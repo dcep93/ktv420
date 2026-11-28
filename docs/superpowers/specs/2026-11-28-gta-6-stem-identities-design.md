@@ -1,0 +1,30 @@
+# GTA 6: distinct musical identities
+
+Approved with `yesi` on 2026-11-28. The user reports that only drums are noticeable and wants every stem to be distinct, visibly important, and fun. The selected approach makes the environment perform the music through large shapes and characteristic motion, rather than only increasing brightness.
+
+## Visual contract
+
+| Stem | Identity | Tunnel and city treatment |
+| --- | --- | --- |
+| Drums | White/amber flashes and short chases | Ceiling fixtures, streetlights, and signs respond sharply to hits. Keep these localized so they cannot wash out the other stems. |
+| Bass | Cyan expansion and road pulses | Broad underglow beneath the car, thick shoulder illumination, and wide pulses moving across/along the asphalt. Sustained notes hold a substantial glow. |
+| Vocals | Pink flowing waveform | A prominent ribbon on each roadside continues along the tunnel walls. Actual vocal samples shape the ribbons; phrases control their size and intensity. Matching window sweeps appear outside. |
+| Other | Violet/gold rising architecture | Large tunnel wall panels and building facades contain columns driven by multiple frequency bands. Different spectral content changes their relative heights rather than just coloring a generic oscillation. |
+
+Drums flash, bass expands, vocals ripple, and Other rises and falls. Each remains identifiable without relying solely on color. Every active stem has a significant visible effect in both tunnel and city scenes, including compact height. The road and centered single car remain legible with the full mix. Preserve travel at 64 units per playback second, existing route geometry, correct portal occlusion, picker/replay identity, and baseline readability when muted.
+
+## Audio behavior
+
+Use audible post-effect analysis so gain, mute, solo, and effects remain meaningful. Use separate attack/release responses and fixed nonlinear sensitivity curves to make quieter material visible without normalizing every signal to full intensity. Zero input must produce zero reactive contribution. Mute clears that stem's retained envelope, pulses, waveform, and band response immediately. Onsets should be derived from audio changes; sustained bass may support rhythmic travel illumination, but must not masquerade as detected beats.
+
+Vocal ribbons must visibly follow waveform shape with a bounded sample count and stable smoothing/alignment, not a decorative sine wave alone. Other uses several broad frequency ranges with independent envelopes. Original playback provides a composite fallback using available full-mix waveform, energy, and bands; it does not claim source separation. Seek/reset clears event history and avoids spawning an emission backlog. Paused road/time-based animation freezes; existing short light settling after transport/fader changes is allowed.
+
+## Implementation boundaries
+
+Keep the existing scene lifecycle and shared audio utilities. Add GTA 6-specific analysis/effect helpers where necessary rather than changing the appearance of other visualizers. Reuse analyser buffers; keep effect arrays bounded and avoid creating audio nodes. Draw new road, ribbon, and panel geometry inside the same world-depth pass and tunnel clipping as its supporting surface. Car underglow stays below the car. Reset all new state through `resetGta6`.
+
+## Acceptance and verification
+
+Inspect every stem solo and full mix minus each stem in both tunnel and city. Each solo should be compelling, and each mute should remove an unmistakable layer. Include quiet/strong amplitude and different Other frequency bands. Review actual pixels at compact, expanded, and narrow sizes; a test that only notices any drawing-command difference is insufficient evidence of visible importance. Preserve geometry/seek/occlusion tests and add meaningful signal-response/mute/pause tests. Check bounded drawing and local performance. Run the complete test suite, lint, and production build, then commit task-owned changes and push main for the existing hosting deployment.
+
+No new user controls, other vehicles, camera shakes, speed modulation, external artwork, or new rendering dependencies are required.
