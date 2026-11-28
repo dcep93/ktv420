@@ -109,3 +109,59 @@ test('an approaching curved tunnel is visible only through its projected entranc
   assert.ok(walls>0&&facades===3&&unclippedRoad>0);
   drawGta6(r.canvas,[],0,true);assert.ok(!r.take().some(o=>o[0]==='clip'),'inside a tunnel, walls surround the camera without an entrance clip');
 });
+
+test('large role geometry stays bounded at compact and tall sizes, including full mix',()=>{
+  for(const [w,h] of [[1100,210],[1100,340],[320,640]])for(const t of [1,12.5,23,45]) {
+    const r=recordingCanvas(w,h);
+    for(const role of ['bass','vocals','other','original']) {
+      resetGta6(r.canvas); drawGta6(r.canvas,[voice(role,role==='original')],t,true);
+      const ops=r.take();
+      assert.ok(ops.length<30000,`${role} at ${t}s ${w}x${h}: ${ops.length} operations`);
+      assert.equal(ops.filter(o=>o[0]==='save').length,ops.filter(o=>o[0]==='restore').length);
+      const colors=ops.filter(o=>o[0]==='fillStyle').map(o=>String(o[1]));
+      if(role==='bass')assert.ok(colors.some(color=>color.startsWith('rgba(10,215,255,')), 'broad cyan shoulders');
+      if(role==='vocals')assert.ok(colors.some(color=>color.startsWith('rgba(255,104,199,')), 'thick pink waveform');
+      if(role==='other')assert.ok(colors.some(color=>color.startsWith('rgba(171,100,255,')), 'large violet equalizer panels');
+    }
+  }
+});
+
+test('reactive tunnel wall geometry inherits entrance clipping',()=>{
+  const t=(GTA6_INTERVALS[2].start-88-gta6Distance(0))/GTA6_SPEED;
+  const r=recordingCanvas(1422,690);
+  drawGta6(r.canvas,[voice('original',true)],t,true);
+  let clipped=false,style='',insideTunnel=false,reactiveWalls=0;
+  const stack:boolean[]=[];
+  for(const [op,...args] of r.take()) {
+    if(op==='save')stack.push(clipped);
+    if(op==='restore'){clipped=stack.pop()!;insideTunnel=false;}
+    if(op==='clip'){clipped=true;insideTunnel=true;}
+    if(op==='fillStyle')style=String(args[0]);
+    if(op==='fill'&&insideTunnel&&['rgba(171,100,255,','rgba(255,104,199,'].some(color=>style.startsWith(color))) {
+      assert.ok(clipped);reactiveWalls++;
+    }
+  }
+  assert.ok(reactiveWalls>0);
+});
+
+test('simultaneous stem onsets remain within the drawing budget throughout the route',()=>{
+  let peak=0, location='';
+  for(const [w,h] of [[1100,210],[1100,340],[320,640]])for(let t=0;t<75;t+=2.5) {
+    const r=recordingCanvas(w,h);
+    drawGta6(r.canvas,[],t,true);r.take();
+    drawGta6(r.canvas,['drums','bass','vocals','other'].map(role=>voice(role)),t+.05,true);
+    const ops=r.take();
+    if(ops.length>peak){peak=ops.length;location=`${t}s ${w}x${h}`;}
+  }
+  assert.ok(peak<30000,`${location}: ${peak} operations`);
+});
+
+test('explicit reset clears hit history even for a small paused forward seek',()=>{
+  const r=recordingCanvas(),fresh=recordingCanvas(),voices=[voice('original',true)];
+  drawGta6(r.canvas,[],1,true);r.take();
+  drawGta6(r.canvas,voices,1.1,true);r.take();
+  resetGta6(r.canvas);
+  drawGta6(r.canvas,voices,1.3,false);
+  drawGta6(fresh.canvas,voices,1.3,false);
+  assert.deepEqual(r.take(),fresh.take());
+});

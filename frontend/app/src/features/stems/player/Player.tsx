@@ -7,6 +7,7 @@ import { resizeVisualizer, canvasVisible } from './visuals/canvas';
 import { createStereoTap, type StereoTap } from './visuals/analysis';
 import { drawSpectrogram, resetSpectrogram } from './visuals/spectrogram';
 import { drawStereoBloom } from './visuals/stereoBloom';
+import { resetGta6 } from './visuals/gta6';
 import { isCombinedVisualizer, drawCombinedVisualizer, resetCombinedVisualizer } from './visuals/combinedVisualizers';
 import { getLogarithmicVolumeGain } from './mixerGain';
 import { connectStemEffects } from './stemGraph';
@@ -1091,6 +1092,8 @@ export default function Player({
   const commitSeek = useCallback(
     async (targetTime: number) => {
       Object.values(canvasRefs.current).forEach(canvas => { if (canvas) resetSpectrogram(canvas); });
+      if (combinedCanvas.current) resetGta6(combinedCanvas.current);
+      visualRevision.current++;
       const clampedTime = Math.max(0, Math.min(targetTime, duration || 0));
 
       if (isPlaying) {
@@ -1428,7 +1431,16 @@ export default function Player({
       togglePlayback:handlePlayPause,
       play:async () => { stopAllSources(); await schedulePlayback(startOffsetRef.current); },
       pause:pausePlayback,
-      seek:async position => { Object.values(canvasRefs.current).forEach(canvas => { if (canvas) resetSpectrogram(canvas); }); const resume = isPlaying; stopAllSources(); startOffsetRef.current = Math.max(0,Math.min(duration,position)); setCurrentTime(startOffsetRef.current); if (resume) await schedulePlayback(startOffsetRef.current); },
+      seek:async position => {
+        Object.values(canvasRefs.current).forEach(canvas => { if (canvas) resetSpectrogram(canvas); });
+        if (combinedCanvas.current) resetGta6(combinedCanvas.current);
+        visualRevision.current++;
+        const resume = isPlaying;
+        stopAllSources();
+        startOffsetRef.current = Math.max(0,Math.min(duration,position));
+        setCurrentTime(startOffsetRef.current);
+        if (resume) await schedulePlayback(startOffsetRef.current);
+      },
       apply:value => {
         applyTempoPitch(value.tempo ?? 1, value.pitch ?? 0);
         if (!supportsVisualizer(value.visualizer) || value.stems.length !== tracks.length) throw new Error('Recording requires an unsupported mixer layout.');

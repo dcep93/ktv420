@@ -1,10 +1,11 @@
 import { beginVisualizer } from './canvas';
-import { createStemSceneState, updateStemScene, type StemVoice } from './stemScene';
+import type { StemVoice } from './stemScene';
+import { createGta6AudioState, updateGta6Audio } from './gta6Audio';
 import { gta6Distance, gta6Time, gta6View } from './gta6Route';
 import { drawGta6Sky, drawGta6Road } from './gta6Environment';
 import { drawGta6Car } from './gta6Car';
 
-const states=new WeakMap<HTMLCanvasElement,ReturnType<typeof createStemSceneState>>();
+const states=new WeakMap<HTMLCanvasElement,ReturnType<typeof createGta6AudioState>>();
 export function resetGta6(canvas:HTMLCanvasElement) { states.delete(canvas); }
 
 export function drawGta6(canvas:HTMLCanvasElement,voices:StemVoice[],time:number,playing:boolean) {
@@ -12,12 +13,11 @@ export function drawGta6(canvas:HTMLCanvasElement,voices:StemVoice[],time:number
   const {context:c,width:w,height:h}=surface;
   try {
     let audio=states.get(canvas);
-    if(!audio){audio=createStemSceneState();states.set(canvas,audio);}
+    if(!audio){audio=createGta6AudioState();states.set(canvas,audio);}
     const t=gta6Time(time),v=gta6View(w,h),d=gta6Distance(t);
-    const {levels,pulse}=updateStemScene(audio,voices,t,playing);
-    const lights={bass:Math.min(1,levels.bass+levels.original*.8),drums:Math.min(1,levels.drums+pulse*.4+levels.original*.65),
-      vocals:Math.min(1,levels.vocals+levels.original*.75),other:Math.min(1,levels.other+levels.original*.7)};
-    drawGta6Sky(c,v,d,lights);drawGta6Road(c,v,d,lights);
+    updateGta6Audio(audio,voices,t,playing);
+    const lights=audio.levels;
+    drawGta6Sky(c,v,d,lights);drawGta6Road(c,v,d,lights,audio);
     // Tail-light pools follow the asphalt below the single centered car.
     const carScale=v.focal/v.carZ,cy=h*.8;
     for(const side of [-1,1]) {

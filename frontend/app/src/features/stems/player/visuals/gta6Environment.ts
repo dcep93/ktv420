@@ -1,5 +1,7 @@
 import { GTA6_CYCLE, GTA6_INTERVALS, gta6Point, gta6RoadSlope, gta6Sections, gta6Tunnel, type Gta6Point, type Gta6View } from './gta6Route';
 import { seed } from './stemScene';
+import type { Gta6AudioFrame } from './gta6Audio';
+import { drawGta6BassRoad, drawGta6VocalRibbons, drawGta6WallPanels, drawGta6FacadePanels, gta6FixtureEnergy } from './gta6Effects';
 
 export type Gta6Lights={bass:number;drums:number;vocals:number;other:number};
 const rgba=(rgb:string,a:number)=>`rgba(${rgb},${Math.max(0,Math.min(1,a))})`;
@@ -26,6 +28,7 @@ export function drawGta6Sky(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gta
   // Seeded layered skyline: broad silhouettes, rooftop machinery and tiny windows.
   for(let layer=0;layer<3;layer++)for(let i=-3;i<47;i++) {
     const bw=w/38*(.65+seed(i+layer*90)*.6),x=i*w/38-drift*(.2+layer*.2);
+    if(x+bw<0||x>w)continue;
     const bh=h*(.04+seed(i+layer*110+51)*(.11+layer*.025)),y=horizon+h*.02-bh;
     c.fillStyle=['#30233f','#211d35','#16182d'][layer];c.fillRect(x,y,bw,bh+h*.07);
     if(seed(i+layer*21)>.67)c.fillRect(x+bw*.35,y-h*.013,bw*.22,h*.016);
@@ -41,10 +44,13 @@ export function drawGta6Sky(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gta
   c.fillStyle=ground;c.fillRect(0,horizon+h*.05,w,h);
 }
 
-function building(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,side:number,id:number,l:Gta6Lights) {
+function building(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,side:number,id:number,l:Gta6Lights,audio:Gta6AudioFrame) {
   const inner=side*(1.8+seed(id+13)*1.5),outer=inner+side*(.8+seed(id)*1.5),height=12+seed(id+71)*29;
   const p=(s:number,y:number,depth=z)=>gta6Point(v,d,depth,s,y);
   const far=z+22,base=p(inner,0),top=p(inner,height),edge=p(outer,height);
+  const farEdge=p(inner,height,far);
+  // Skip wholly offscreen facades before emitting their many small windows.
+  if(Math.max(base.x,edge.x,farEdge.x)<-2||Math.min(base.x,edge.x,farEdge.x)>v.w+2)return;
   polygon(c,[p(inner,0,far),p(inner,height,far),top,base],'#11162a');
   polygon(c,[base,top,edge,p(outer,0)],id%2?'#17182f':'#1c1c34');
   stroke(c,[top,edge,p(outer,0)],rgba('129,94,223',.25+l.other*.55),Math.max(.5,top.scale*.07));
@@ -54,9 +60,10 @@ function building(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,side:n
     const sweep=.5+.5*Math.cos(row*.55+d*Math.PI*11/2400+id);
     polygon(c,[p(s,y),p(s2,y),p(s2,y-height*.026),p(s,y-height*.026)],rgba(id%3?'139,188,236':'255,169,176',.15+seed(id+row+col)*.23+l.vocals*sweep*.55));
   }
+  drawGta6FacadePanels(c,v,d,z,inner,outer,height,audio);
   if(id%3===0) {
     const a=p(inner,height*.7),b=p(inner,height*.32);
-    stroke(c,[a,b],rgba('255,75,177',.5+l.drums*.45),Math.max(1,a.scale*.23));
+    stroke(c,[a,b],rgba('255,217,153',.35+l.drums*.65),Math.max(1,a.scale*.23));
     stroke(c,[{x:a.x+side*a.scale*.22,y:a.y,scale:a.scale},{x:b.x+side*b.scale*.22,y:b.y,scale:b.scale}],rgba('112,229,255',.25+l.other*.5),Math.max(.5,a.scale*.08));
   }
 }
@@ -64,10 +71,10 @@ function building(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,side:n
 function streetlight(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,side:number,l:Gta6Lights) {
   const p=(s:number,y:number)=>gta6Point(v,d,z,s,y),foot=p(side*1.32,0),top=p(side*1.32,8),tip=p(side*.92,8.1);
   stroke(c,[foot,top,tip],'#354158',Math.max(.7,foot.scale*.1));
-  stroke(c,[p(side*.94,8.08),p(side*1.12,8.08)],rgba('159,231,255',.56+l.drums*.44),Math.max(1,foot.scale*.1));
+  stroke(c,[p(side*.94,8.08),p(side*1.12,8.08)],rgba('255,231,190',.35+l.drums*.65),Math.max(1,foot.scale*.1));
   const radius=Math.max(1,foot.scale*(.3+l.drums*.32));
   const glow=c.createRadialGradient(tip.x,tip.y,0,tip.x,tip.y,radius*5);
-  glow.addColorStop(0,rgba('91,207,255',.12+l.drums*.2));glow.addColorStop(1,'rgba(91,207,255,0)');
+  glow.addColorStop(0,rgba('255,200,119',.08+l.drums*.48));glow.addColorStop(1,'rgba(255,200,119,0)');
   c.fillStyle=glow;c.fillRect(tip.x-radius*5,tip.y-radius*5,radius*10,radius*10);
   const a=gta6Point(v,d,z,side*.81),b=gta6Point(v,d,z+15,side*.86);
   polygon(c,[{...a,x:a.x-foot.scale*.22},{...a,x:a.x+foot.scale*.22},{...b,x:b.x+b.scale*.12},{...b,x:b.x-b.scale*.12}],rgba('86,183,227',.05+l.bass*.1+l.drums*.08));
@@ -81,7 +88,7 @@ function portal(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,l:Gta6Li
   polygon(c,[p(-1.12,10),p(-1.12,14),p(1.12,14),p(1.12,10)],'#343249');
   stroke(c,[p(-1.12,0),p(-1.12,10),p(1.12,10),p(1.12,0)],rgba('96,214,247',.45+l.other*.4),Math.max(.7,v.focal/z*.11));
   for(const side of [-1,1]) {
-    polygon(c,[p(side*.32,11),p(side*.32,11.55),p(side*.6,11.55),p(side*.6,11)],rgba('112,240,218',.5+l.drums*.45));
+    polygon(c,[p(side*.32,11),p(side*.32,11.55),p(side*.6,11.55),p(side*.6,11)],rgba('255,225,172',.5+l.drums*.45));
   }
 }
 
@@ -91,19 +98,19 @@ function destinationSign(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number
   for(const side of [-1,1]) {
     const left=side<0?-.95:.08,right=side<0?-.08:.95,top=p(left,9.35),bottom=p(right,7.85);
     polygon(c,[top,p(right,9.35),bottom,p(left,7.85)],'#123544');
-    stroke(c,[top,p(right,9.35),bottom,p(left,7.85),top],rgba('143,229,233',.45+l.drums*.5),Math.max(.5,scale*.045));
+    stroke(c,[top,p(right,9.35),bottom,p(left,7.85),top],rgba('255,224,174',.45+l.drums*.5),Math.max(.5,scale*.045));
     c.save();c.font=`600 ${Math.max(.5,scale*.29)}px sans-serif`;c.textAlign='center';c.textBaseline='middle';
-    c.fillStyle=rgba('201,248,244',.75+l.drums*.25);
+    c.fillStyle=rgba('255,243,218',.75+l.drums*.25);
     const label=p((left+right)/2,8.92);
     c.fillText(side<0?'DOWNTOWN':'OCEAN DRIVE',label.x,label.y,Math.abs(bottom.x-top.x)*.85);
     c.restore();
     const mid=(left+right)/2;
-    stroke(c,[p(mid,8.65),p(mid,8.03),p(mid-.05,8.32),p(mid,8.03),p(mid+.05,8.32)],rgba('178,246,241',.7+l.drums*.3),Math.max(.6,scale*.055));
-    stroke(c,[p(left,9.4),p(right,9.4)],rgba('124,230,255',.25+l.drums*.7),Math.max(.5,scale*.08));
+    stroke(c,[p(mid,8.65),p(mid,8.03),p(mid-.05,8.32),p(mid,8.03),p(mid+.05,8.32)],rgba('255,226,179',.7+l.drums*.3),Math.max(.6,scale*.055));
+    stroke(c,[p(left,9.4),p(right,9.4)],rgba('255,208,137',.25+l.drums*.7),Math.max(.5,scale*.08));
   }
 }
 
-export function drawGta6Road(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gta6Lights) {
+export function drawGta6Road(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gta6Lights,audio:Gta6AudioFrame) {
   const sections=gta6Sections(v,d);
   for(let i=sections.length-2;i>=0;i--) {
     const near=sections[i],far=sections[i+1],world=d+(near+far)/2,tunnel=gta6Tunnel(world);
@@ -134,6 +141,9 @@ export function drawGta6Road(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gt
       if(grid%2===0)strip(side*.333-.009,side*.333+.009,rgba('193,207,224',.25+fade*.2));
       if(grid%4===0)strip(side*.7,side*.76,rgba('96,165,219',.035+l.bass*.1));
     }
+    drawGta6BassRoad(c,v,d,near,far,audio);
+    const fixture=gta6FixtureEnergy(audio,near);
+    const fixtureLights={...l,drums:fixture};
     const mark=Math.abs((d+near)/12-Math.round((d+near)/12))<1e-6;
     const index=Math.round((d+near)/12);
     if(tunnel) {
@@ -145,20 +155,22 @@ export function drawGta6Road(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gt
       if(mark&&index%2===0) {
         stroke(c,[p(near,-1.12,0),p(near,-1.12,10),p(near,1.12,10),p(near,1.12,0)],'#4a4b62',Math.max(.6,v.focal/near*.22));
         for(const side of [-1,1]) {
-          polygon(c,[p(near,side*.54,9.96),p(near+5,side*.54,9.96),p(near+5,side*.64,9.96),p(near,side*.64,9.96)],rgba('161,230,255',.56+l.drums*.44));
-          polygon(c,[p(near,side*.47),p(near+8,side*.47),p(near+8,side*.62),p(near,side*.62)],rgba('109,207,255',.035+l.drums*.12+l.bass*.05));
+          polygon(c,[p(near,side*.54,9.96),p(near+5,side*.54,9.96),p(near+5,side*.64,9.96),p(near,side*.64,9.96)],rgba('255,224,167',.3+fixture*.7));
+          polygon(c,[p(near,side*.47),p(near+8,side*.47),p(near+8,side*.62),p(near,side*.62)],rgba('255,203,132',.025+fixture*.16));
         }
       }
     } else if(mark) {
-      if(index%8===0)for(const side of [-1,1])building(c,v,d,near,side,(index+side*17+800)%400,l);
-      if(index%4===0)for(const side of [-1,1])streetlight(c,v,d,near,side,l);
-      if(index%16===4)destinationSign(c,v,d,near,l);
+      if(index%8===0)for(const side of [-1,1])building(c,v,d,near,side,(index+side*17+800)%400,l,audio);
+      if(index%4===0)for(const side of [-1,1])streetlight(c,v,d,near,side,fixtureLights);
+      if(index%16===4)destinationSign(c,v,d,near,fixtureLights);
       // Low crash barriers continue the curve and catch city light.
     }
     if(!tunnel)for(const side of [-1,1]) {
       polygon(c,[p(near,side*1.13),p(far,side*1.13),p(far,side*1.13,.55),p(near,side*1.13,.55)],'#2b3147');
       stroke(c,[p(far,side*1.13,.56),p(near,side*1.13,.56)],rgba('127,152,194',.4+l.other*.25),Math.max(.5,v.focal/near*.06));
     }
+    drawGta6WallPanels(c,v,d,near,far,tunnel,audio);
+    drawGta6VocalRibbons(c,v,d,near,far,tunnel,audio);
     if(throughEntrance)c.restore();
     // Entrance geometry sits in the same far-to-near ordering as everything else.
     if(gta6Tunnel(d+near+.001)&&!gta6Tunnel(d+near-.001))portal(c,v,d,near,l);
