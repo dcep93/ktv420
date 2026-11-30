@@ -177,3 +177,15 @@ test('repeated attenuation inputs preserve the original record despite conversio
     );
   }
 });
+
+test('residue-only endpoint inputs set exact mute, unity and maximum without changing peers', () => {
+  for (const [stored, target] of [[1e-12, 0], [1 - 1e-13, 1], [1 + 1e-13, 1], [2 - 1e-13, 2]]) {
+    for (const locked of [false, true]) {
+      const initial = { bass: stored, original: .1234567890123456 };
+      const next = changeStemVolume(initial, { bass: locked }, ['bass', 'original'], 'bass', target);
+      assert.deepEqual(next, { ...initial, bass: target });
+      if (target === 0) assert.equal(getLogarithmicVolumeGain(next.bass), 0);
+      assert.equal(initial.bass, stored);
+    }
+  }
+});

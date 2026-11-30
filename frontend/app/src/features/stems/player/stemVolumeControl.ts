@@ -40,7 +40,13 @@ export function changeStemVolume(
   // Compare at linkedVolumes' 1e-12 precision to ignore conversion residue.
   // Its peer rounding must not rewrite stored values when no slider moved.
   const currentPosition = Math.round(positions[editedId] * 1e12) / 1e12;
-  if (nextPositions[editedId] === currentPosition) return volumes;
+  if (nextPositions[editedId] === currentPosition) {
+    // Still apply the exact edited value, particularly silence and unity.
+    const storedTarget = sliderToStoredVolume(nextPositions[editedId]);
+    return storedTarget === (volumes[editedId] ?? 1)
+      ? volumes
+      : { ...volumes, [editedId]: storedTarget };
+  }
   const result = { ...volumes };
   for (const id of ids) {
     if (nextPositions[id] !== positions[id]) result[id] = sliderToStoredVolume(nextPositions[id]);
