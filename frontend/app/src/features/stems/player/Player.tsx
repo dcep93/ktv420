@@ -922,7 +922,7 @@ export default function Player({
       entries.forEach(entry => {
         const canvas = entry.target as HTMLCanvasElement;
         if (entry.isIntersecting) {
-          if (!visible.has(canvas)) { resetSpectrogram(canvas); resetCombinedVisualizer(canvas); }
+          if (!visible.has(canvas)) { resetVisualizerState(canvas); resetSpectrogram(canvas); resetCombinedVisualizer(canvas); }
           visible.add(canvas);
         }
         else visible.delete(canvas);
@@ -931,7 +931,7 @@ export default function Player({
     });
     canvases.forEach(canvas => observer.observe(canvas));
     const visibilityChanged = () => {
-      if (!document.hidden) { canvases.forEach(canvas => { resetSpectrogram(canvas); resetCombinedVisualizer(canvas); }); visualRevision.current++; }
+      if (!document.hidden) { canvases.forEach(canvas => { resetVisualizerState(canvas); resetSpectrogram(canvas); resetCombinedVisualizer(canvas); }); visualRevision.current++; }
     };
     document.addEventListener('visibilitychange', visibilityChanged);
     let revision = -1, settleUntil = performance.now() + 1500, lastPosition = -1;
@@ -1091,7 +1091,7 @@ export default function Player({
 
   const commitSeek = useCallback(
     async (targetTime: number) => {
-      Object.values(canvasRefs.current).forEach(canvas => { if (canvas) resetSpectrogram(canvas); });
+      Object.values(canvasRefs.current).forEach(canvas => { if (canvas) { resetVisualizerState(canvas); resetSpectrogram(canvas); } });
       if (combinedCanvas.current) resetGta6(combinedCanvas.current);
       visualRevision.current++;
       const clampedTime = Math.max(0, Math.min(targetTime, duration || 0));
@@ -1432,7 +1432,7 @@ export default function Player({
       play:async () => { stopAllSources(); await schedulePlayback(startOffsetRef.current); },
       pause:pausePlayback,
       seek:async position => {
-        Object.values(canvasRefs.current).forEach(canvas => { if (canvas) resetSpectrogram(canvas); });
+        Object.values(canvasRefs.current).forEach(canvas => { if (canvas) { resetVisualizerState(canvas); resetSpectrogram(canvas); } });
         if (combinedCanvas.current) resetGta6(combinedCanvas.current);
         visualRevision.current++;
         const resume = isPlaying;

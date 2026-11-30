@@ -16,6 +16,7 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
     { value: "stereo-bloom", label: "Stereo Bloom", hint: "Left / right image" },
     { value: "nebula-trails", label: "Nebula Trails", hint: "Shimmering Path" },
     { value: "cascade-horizon", label: "Cascade Horizon", hint: "Layered Terrain" },
+    { value: "transient-trails", label: "Transient Trails", hint: "Rhythm & frequency-band attacks" },
     { value: "spectrogram", label: "Spectrogram", hint: "Frequency history" },
   ] },
   { label: "Scenes", options: [
@@ -35,6 +36,8 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
     { value: "resonance-plate", label: "Resonance Plate", hint: "Frequency becomes sand" },
   ] },
   { label: "Patterns", options: [
+    { value: "moire-silk", label: "Moiré Silk", hint: "Iridescent interference" },
+    { value: "contour-drift", label: "Contour Drift", hint: "Living topographic contours" },
     { value: "kaleidoscope", label: "Kaleidoscope", hint: "Mirrored Lenses" },
     { value: "hippie-mirage", label: "Hippie Mirage", hint: "Tie-Dye Bloom" },
     { value: "ember-mandala", label: "Ember Mandala", hint: "Radiant Petals" },

@@ -1,3 +1,5 @@
+import { drawVisualizer, resetVisualizerState } from "./src/features/stems/player/visualizers";
+import type { VisualizerType } from "./src/features/stems/player/types";
 import { drawPitchRibbon } from './src/features/stems/player/visuals/pitchRibbon';
 import { loadPlateArtwork, musicNoteArtwork } from './src/features/stems/player/visuals/plateArtwork';
 import './src/styles/theme.css';
@@ -10,7 +12,18 @@ import { createStereoTap } from './src/features/stems/player/visuals/analysis';
 const canvas = document.querySelector<HTMLCanvasElement>('#scene-canvas')!;
 const spectrogram = document.querySelector<HTMLCanvasElement>('#spectrogram')!, bloom = document.querySelector<HTMLCanvasElement>('#bloom')!;
 const pitchRibbon = document.querySelector<HTMLCanvasElement>('#pitch-ribbon')!;
-const canvases = [canvas, spectrogram, bloom, pitchRibbon];
+const patternIds: VisualizerType[] = ["transient-trails", "moire-silk", "contour-drift"];
+const patternCanvases = patternIds.map(id => document.getElementById(id) as HTMLCanvasElement);
+const patternSource = document.querySelector<HTMLSelectElement>("#pattern-source")!;
+patternSource.addEventListener("change", () => patternCanvases.forEach(resetVisualizerState));
+let patternsExpanded = false;
+document.querySelector("#pattern-size")!.addEventListener("click", () => {
+  patternsExpanded = !patternsExpanded;
+  patternCanvases.forEach(c => { c.style.height = patternsExpanded ? "360px" : "102px"; });
+  document.querySelector("#pattern-size")!.textContent = patternsExpanded ? "Compact patterns" : "Expand patterns";
+});
+const patternTimings: number[] = [];
+const canvases = [canvas, spectrogram, bloom, pitchRibbon, ...patternCanvases];
 const observer = new ResizeObserver(() => canvases.forEach(resizeVisualizer)); canvases.forEach(c => observer.observe(c));
 document.querySelector('#expand')!.addEventListener('click', () => {
   const expanded = canvas.parentElement!.classList.toggle('combined-visualizer--expanded');
@@ -77,7 +90,7 @@ document.querySelector('#start')!.addEventListener('click', async () => {
   const pause = document.querySelector<HTMLButtonElement>('#pause')!, seek = document.querySelector<HTMLButtonElement>('#seek')!;
   pause.disabled = seek.disabled = false;
   pause.addEventListener('click', async () => { if (context.state === 'running') { await context.suspend(); pause.textContent = 'Resume'; } else { await context.resume(); pause.textContent = 'Pause'; } });
-  seek.addEventListener('click', () => { offset += 10; resetCombinedVisualizer(canvas); });
+  seek.addEventListener('click', () => { offset += 10; resetCombinedVisualizer(canvas); patternCanvases.forEach(resetVisualizerState); });
   const render = () => {
     const time = context.currentTime + offset, playing = context.state === 'running', start = performance.now();
     drawCombinedVisualizer(scene, canvas, voices, time, playing, artwork);
@@ -85,6 +98,14 @@ document.querySelector('#start')!.addEventListener('click', async () => {
     if (timings.length === 120) {
       const mean = timings.reduce((a, b) => a + b, 0) / timings.length; timings.sort((a, b) => a - b);
       document.querySelector('#timing')!.textContent = `${combinedVisualizers[scene].label}: mean ${mean.toFixed(2)} ms · p95 ${timings[113].toFixed(2)} ms (120 frames, drawing commands + audio analysis)`; timings.length = 0;
+    }
+    const patternStart = performance.now();
+    patternCanvases.forEach((target, index) => drawVisualizer({ canvas: target, analyser: voices[Number(patternSource.value)].analyser, currentTime: time, duration: 1000, isPlaying: playing, sampleRate: context.sampleRate, visualizerType: patternIds[index] }));
+    patternTimings.push(performance.now() - patternStart);
+    if (patternTimings.length === 120) {
+      patternTimings.sort((a, b) => a - b);
+      document.querySelector("#pattern-timing")!.textContent = `Three new renderers: mean ${(patternTimings.reduce((a, b) => a + b, 0) / 120).toFixed(2)} ms · p95 ${patternTimings[113].toFixed(2)} ms`;
+      patternTimings.length = 0;
     }
     drawPitchRibbon({ canvas: pitchRibbon, analyser: voices[2].analyser, currentTime: time, duration: 1000, visualizerType: 'pitch-ribbon', sampleRate: context.sampleRate, isPlaying: playing });
     drawSpectrogram(spectrogram, voices[2].analyser, time, playing); drawStereoBloom(bloom, tap); requestAnimationFrame(render);

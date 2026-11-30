@@ -25,7 +25,7 @@ test('analysis buffers reuse storage per analyser and sample window', () => {
   assert.equal(frequencyBin(50000,44100,2048),1023);
 });
 test('new visualizer identities preserve existing replay choices and classify original separately', () => {
-  assert.equal(visualizerOptions.length,39);
+  assert.equal(visualizerOptions.length,42);
   assert.equal(new Set(visualizerOptions.map(v=>v.value)).size,visualizerOptions.length);
   assert.equal(weatherRole('drums.mp3',false),'drums');
   assert.equal(weatherRole('vocals.wav',false),'vocals');

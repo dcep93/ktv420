@@ -15,3 +15,11 @@ Use small renderer modules and shared per-canvas analysis state. Reuse analyser 
 Verification: meaningful synthetic frequency/onset and pause/reset tests, existing whole-catalog finite-geometry checks, full tests/lint/build, and browser preview using production renderers at compact and expanded sizes. Inspect silence, pause/resume, seek, independent sources and render cost. Commit task-owned changes and push main under workspace defaults.
 
 Alternatives considered: a chroma wheel overlaps Pitch Ribbon, while additional radial fractals overlap the existing mandalas. The approved trio adds rhythmic information, mesh interference and topographic geometry.
+
+## Verification completed
+
+- `npm test`: 104 extension/script tests and 365 application tests passed (469 total).
+- `npm run lint` and `npm run build`: passed, including website and extension builds. Vite reports the existing large main-bundle advisory.
+- Browser preview used the production renderer dispatch with synthetic Web Audio stems at 102 px and 360 px heights. Drums showed repeated three-band attacks; sustained bass stayed in the low lane; muted bass stopped adding marks; paused transport held artwork and explicit seek cleared history. No browser console errors.
+- Representative 120-frame samples for all three new renderers together: compact mean 1.61 ms / p95 2.20 ms; expanded mean 1.37 ms / p95 1.80 ms. These measure drawing commands plus analysis on this machine, not a cross-device frame-rate guarantee.
+- Existing finite-geometry audit covers the new renderers at 360×102 and 1400×800, including timeline jumps and canvas-state balance. FFT, pause, isolation and sustained-tone behavior have focused tests.

@@ -1,3 +1,6 @@
+import { drawTransientTrails, resetTransientTrails } from "./visuals/transientTrails";
+import { drawMoireSilk, resetMoireSilk } from "./visuals/moireSilk";
+import { drawContourDrift, resetContourDrift } from "./visuals/contourDrift";
 import type { PitchTimeline } from './visuals/pitchTimeline';
 import { drawPitchRibbon } from './visuals/pitchRibbon';
 import { drawKaleidoscope, resetKaleidoscope } from './visuals/kaleidoscope';
@@ -15,6 +18,9 @@ function isLowPowerMode(): boolean {
 }
 
 export function resetVisualizerState(canvas: HTMLCanvasElement) {
+  resetTransientTrails(canvas);
+  resetMoireSilk(canvas);
+  resetContourDrift(canvas);
   resetKaleidoscope(canvas);
   resetTimeRibbon(canvas);
 }
@@ -1367,6 +1373,9 @@ function drawLegacyVisualizer({
 
 /** Isolate canvas state and draw existing artwork in logical CSS pixels on Retina. */
 export function drawVisualizer(inputs: VisualizerInputs) {
+  if (inputs.visualizerType === "transient-trails") { drawTransientTrails(inputs); return; }
+  if (inputs.visualizerType === "moire-silk") { drawMoireSilk(inputs); return; }
+  if (inputs.visualizerType === "contour-drift") { drawContourDrift(inputs); return; }
   if (inputs.visualizerType === 'pitch-ribbon') { drawPitchRibbon(inputs); return; }
   if (inputs.visualizerType === 'kaleidoscope') { drawKaleidoscope(inputs); return; }
   if (inputs.visualizerType === 'time-ribbon' || inputs.visualizerType === 'super-time-ribbon') { drawTimeRibbon(inputs); return; }
