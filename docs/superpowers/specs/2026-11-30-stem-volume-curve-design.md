@@ -21,3 +21,11 @@ Test the example levels, monotonicity, endpoints, continuity at both joins, slid
 ## Self-review
 
 The representation boundary is explicit: slider positions exist only in controls and linking; stored values remain authoritative for audio, settings, recording and export. The near-silence tail resolves the existing encoding floor without altering old recordings or creating a dead zone. Scope is confined to individual volume control ergonomics.
+
+## Verification results
+
+The final implementation passed all 465 automated tests (104 extension/script tests and 361 application tests), ESLint, and both production Vite builds. The 19 new control tests cover the proposed gains, every slider step, reversible legacy mapping, linking and endpoint behavior. Review identified rounding residue in no-movement linked inputs; regressions now verify exact peer preservation while the edited track can still reach exact silence, unity and maximum.
+
+The existing silent real-Player fixture verified pointer and keyboard input, double-click reset, equal inverse displayed movement, locked-peer protection, muted Original participation without unmuting, exact zero at bounds, reversal after saturation, unlocking, snapshot save/replay and playback through natural ending. At 10% and 30% travel the stored values were respectively 0.5631437472899883 and 0.8613445314897772, which the unchanged gain function converts to 0.04 and 0.36. Snapshot replay restored both values exactly. Browser logs reported no errors or warnings.
+
+This verifies control behavior and numerical gain, not subjective listening on music. The shared master compressor and effects can influence perceived stem balance; their behavior is unchanged. The build retains its existing large-chunk advisory.
