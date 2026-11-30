@@ -149,3 +149,19 @@ test('unchanged, protected and stale numeric values are preserved exactly', () =
   for (const id of ['original', 'drums', 'vocals', 'stale'] as const) assert.equal(next[id], initial[id]);
   assert.deepEqual(changeStemVolume(initial, {}, ids, 'bass', 1), initial);
 });
+
+test('locked reset at unity preserves arbitrary peer values exactly when there is no display movement', () => {
+  const initial = { bass: 1, original: .1234567890123456 };
+  for (const target of [1, 1 + 1e-13, 1 - 1e-13]) {
+    assert.equal(changeStemVolume(initial, { bass: true }, ['bass', 'original'], 'bass', target), initial);
+  }
+});
+
+test('locked input beyond an already reached bound preserves arbitrary peer values exactly', () => {
+  for (const [position, targets] of [[0, [0, -1]], [2, [2, 3]]] as const) {
+    const initial = { bass: position, original: .1234567890123456, drums: .9876543210987654 };
+    for (const target of targets) {
+      assert.equal(changeStemVolume(initial, { bass: true }, ['bass', 'original', 'drums'], 'bass', target), initial);
+    }
+  }
+});
