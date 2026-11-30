@@ -165,3 +165,15 @@ test('locked input beyond an already reached bound preserves arbitrary peer valu
     }
   }
 });
+
+test('repeated attenuation inputs preserve the original record despite conversion residue', () => {
+  for (let step = 1; step <= 100; step++) {
+    const position = step / 100;
+    const initial = { bass: sliderToStoredVolume(position), original: .1234567890123456 };
+    assert.equal(
+      changeStemVolume(initial, { bass: true }, ['bass', 'original'], 'bass', position),
+      initial,
+      `repeated display input at ${position} must preserve all stored values exactly`,
+    );
+  }
+});

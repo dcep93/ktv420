@@ -37,9 +37,10 @@ export function changeStemVolume(
   if (!Number.isFinite(targetPosition) || !ids.includes(editedId)) return volumes;
   const positions = Object.fromEntries(ids.map(id => [id, storedVolumeToSlider(volumes[id] ?? 1)]));
   const nextPositions = linkedVolumes(positions, locks, ids, editedId, targetPosition);
-  // Use the helper's clamped, rounded target to detect zero movement. Otherwise
-  // its peer rounding could rewrite stored values even when no slider moved.
-  if (nextPositions[editedId] === positions[editedId]) return volumes;
+  // Compare at linkedVolumes' 1e-12 precision to ignore conversion residue.
+  // Its peer rounding must not rewrite stored values when no slider moved.
+  const currentPosition = Math.round(positions[editedId] * 1e12) / 1e12;
+  if (nextPositions[editedId] === currentPosition) return volumes;
   const result = { ...volumes };
   for (const id of ids) {
     if (nextPositions[id] !== positions[id]) result[id] = sliderToStoredVolume(nextPositions[id]);
