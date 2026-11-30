@@ -2,7 +2,7 @@ import { useSpacePlayback } from '../../local/useSpacePlayback';
 import { loadPlateArtwork, musicNoteArtwork } from './visuals/plateArtwork';
 import { CombinedVisualizerPanel } from './CombinedVisualizerPanel';
 import { settingsForTracks } from './mixerSettings';
-import { linkedVolumes } from './linkedVolumes';
+import { changeStemVolume } from './stemVolumeControl';
 import { resizeVisualizer, canvasVisible } from './visuals/canvas';
 import { createStereoTap, type StereoTap } from './visuals/analysis';
 import { drawSpectrogram, resetSpectrogram } from './visuals/spectrogram';
@@ -1292,9 +1292,9 @@ export default function Player({
     };
   }, [selectVisualizerType, visualizerType,replaying]);
 
-  const handleVolumeChange = (trackId: string, value: number) => {
+  const handleVolumeChange = (trackId: string, sliderPosition: number) => {
     const previous = volumesRef.current;
-    const next = linkedVolumes(previous, trackLockStatesRef.current, tracks.map(track => track.id), trackId, value);
+    const next = changeStemVolume(previous, trackLockStatesRef.current, tracks.map(track => track.id), trackId, sliderPosition);
     const changed = tracks.filter(track => (next[track.id] ?? 1) !== (previous[track.id] ?? 1));
     if (!changed.length) return;
     // Advance the source of truth before the next input event or recording snapshot.

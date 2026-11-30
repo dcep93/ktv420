@@ -2,12 +2,13 @@ import { type CSSProperties, type PointerEvent } from "react";
 
 import { type AudioEffectOption, type AudioEffectType, type EffectSettings, getEffectOption, effectAmountLabel, beatOptions } from "./audioEffects";
 import { type Track } from "./types";
+import { storedVolumeToSlider } from "./stemVolumeControl";
 
 type TrackRowProps = {
   track: Track;
   hideCanvas?: boolean;
   seekable?: boolean;
-  volume: number;
+  volume: number; // Legacy stored coordinate; converted only for display.
   isMuted: boolean;
   isLocked: boolean;
   effectType: AudioEffectType;
@@ -15,7 +16,7 @@ type TrackRowProps = {
   effectOptions: AudioEffectOption[];
   effectSettings: EffectSettings;
   onEffectSettingsChange: (trackId:string,settings:EffectSettings) => void;
-  onVolumeChange: (trackId: string, value: number) => void;
+  onVolumeChange: (trackId: string, sliderPosition: number) => void;
   onVolumeReset: (trackId: string) => void;
   onEffectValueChange: (trackId: string, value: number) => void;
   onEffectTypeChange: (trackId: string, value: AudioEffectType) => void;
@@ -126,7 +127,7 @@ export function TrackRow({
             min={0}
             max={2}
             step={0.01}
-            value={volume}
+            value={storedVolumeToSlider(volume)}
             onChange={(event) =>
               onVolumeChange(track.id, Number(event.target.value))
             }
