@@ -1,6 +1,6 @@
 FULL VIDEO DRAFT — 2026-12-10
 
-Current render: renders/full-draft/ktv420-draft-v4.mp4
+Current render: renders/full-draft/ktv420-draft-v5.mp4
 Thumbnail: renders/full-draft/thumbnail.png
 Edit settings: draft-edit.json
 Demo text and timing: captions.json (seconds relative to demo start)
@@ -11,7 +11,8 @@ Design / edit decisions
 - 1920x1080, 30 fps, black background and white text.
 - Identical 768px left / 1152px right columns in reflection and demo.
 - Full demo frame fitted into the right column; no cropping or text overlay.
-- Supplied text preserved; paragraphs grouped into seven demo slides.
+- Rough captions rewritten into seven slides: audio effects first, visuals
+  second, music preparation third. See CAPTION_DRAFT.txt for readable copy.
 - 32px text with 1.25 line spacing; clock has a reserved bottom margin.
 - Warning: supplied Chapter 1 wording, sentences on separate lines,
   12 seconds, 0.8-second fade-in.
@@ -44,21 +45,18 @@ Timeline (full video)
 1:16.4   Demo starts
 6:26.5   End
 
-Grouped demo caption start times
-0:00 Available / guess the song (28 seconds)
-0:28 Feature one / legality (24 seconds)
-0:52 Feature two / musician uses / effects (32.4 seconds)
-1:24.4 Feature three / Time Ribbon (26 seconds)
-1:50.4 Song reveal / Highway and GTA scenes (38 seconds)
-2:28.4 Hosting friends / Underwater / singing along (84 seconds)
-3:52.4 Inspirations / creativity and feedback (77.7 seconds)
+Rough demo caption start times
+0:00 Welcome / guess the song
+0:24 Feature one: independent stem controls
+1:00 Song reveal / Underwater comparison and use case
+1:52 Feature two: stem-responsive visuals
+2:38 Highway / thematic scenes / inspiration
+3:24 Feature three: MP3 or Spotify capture and stem preparation
+4:40 Try the app / specific feedback questions
 
-Later captions shift earlier by 21.6 seconds after the shortened second-feature
-slide. The closing slide holds through the unchanged end of the recording.
-
-These timings are editable first-pass estimates, not an assertion that every
-sentence is synchronized to the corresponding onscreen action. Review the
-chorus/reveal and visualizer changes first when adjusting caption timing.
+These timings are a rehearsal draft for the replacement recording, not a
+claim that the existing footage demonstrates each action at these times.
+Use CAPTION_DRAFT.txt to review the prose; captions.json controls the render.
 
 Validation plan
 - Verify opening/exit music offset against both channels, and check drift.
@@ -74,9 +72,9 @@ making a new edit. The earlier edit.json/full_intro.py workflow is retained
 for historical intro-only renders; draft-edit.json is authoritative for this
 full video. Permissions remain as previously discussed; this is a local draft.
 
-Revision 4: image fade begins at 50% (6.6 seconds into the slide), and the
-scene caption now says: I also had chat implement a more thematic scene.
+Revision 5: rewritten rough captions and revised feature order, using the
+existing full recording as a placeholder until the new take is supplied.
 
-Revision 4 checks passed: image stays absent until halfway, then fades in;
-updated sentence inspected in the encoded video; full decode passed;
-386.5-second duration and encoded audio match revision 3.
+Revision 5 checks passed: feature order/numbering, contiguous captions,
+text fit, readable draft matching render text, full video decode, and
+unchanged 386.5-second runtime/audio.

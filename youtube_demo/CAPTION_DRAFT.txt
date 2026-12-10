@@ -1,0 +1,49 @@
+ROUGH CAPTION DRAFT — EFFECTS → VISUALS → MUSIC PREPARATION
+
+Times are relative to the start of the demo recording.
+Draft 5 uses the existing recording as a placeholder for your new take.
+The intro, music, column layout, and countdown styling are retained.
+
+SLIDE 1 | 0:00.0–0:24.0
+Available at ktv420.web.app, my app extracts audio stems and allows isolated transformations as well as combination for visual effects.
+
+This track starts with just the bass and drums. Try to guess the song before I bring the other stems back in for the chorus.
+
+SLIDE 2 | 0:24.0–1:00.0
+The first feature lets you change each part of a song independently: bass, drums, other instruments, and vocals.
+
+You can isolate a bass line to learn it, mute the vocals for karaoke, or listen closely to the singer. Here, the other instruments and vocals are muted so you can hear just the rhythm section.
+
+SLIDE 3 | 1:00.0–1:52.0
+It's 'Higher' by Creed! Now I'll bring the other stems back and show a few effects.
+
+My favorite is 'Underwater' on the vocals, with everything else playing normally. I like it as background music when friends are over: the song is still recognizable, but there's more room for conversation or singing along.
+
+Listen to the normal vocals, then Underwater, then normal again. These effects are just a starting point—developers can add new ones.
+
+SLIDE 4 | 1:52.0–2:38.0
+The second feature turns the individual stems into visuals that respond to the music.
+
+Time Ribbon is the default. Super Time Ribbon adds some pizzazz. Watch what happens when I mute a stem or bring it back: the visualization responds to the mix.
+
+Like the audio effects, new visualizations can be created and added.
+
+SLIDE 5 | 2:38.0–3:24.0
+I created this Highway scene long before playing GTA 6. I also had chat implement a more thematic scene. There's a bit more flavor in GTA 6 Party, too.
+
+A lot of this was inspired by Windows Media Player visualizations and visits to the Sphere in Las Vegas. I wanted something immersive that I could play with at home.
+
+SLIDE 6 | 3:24.0–4:40.0
+The third feature is preparing the music. I can load an MP3 or capture audio from Spotify, then split the track into four stems: bass, drums, other, and vocals.
+
+Once those stems are ready, they're what drive the audio controls and visualizations you've just seen.
+
+Legality is certainly questionable here, but I'm just using this for personal use and to share with friends.
+
+SLIDE 7 | 4:40.0–5:10.1
+Try it at ktv420.web.app. There's a lot of room for new audio effects, visualizations, and better controls.
+
+Which effect would you actually use? What was confusing or missing?
+
+I'd love your feedback!
+
