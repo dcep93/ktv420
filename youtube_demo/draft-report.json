@@ -1,5 +1,5 @@
 {
-  "output": "renders/full-draft/ktv420-draft-v5.mp4",
+  "output": "renders/full-draft/ktv420-draft-v6.mp4",
   "duration": 386.5,
   "demo_source_duration": 310.078333,
   "demo_rendered_duration": 310.1,
@@ -227,53 +227,57 @@
     },
     {
       "start": 76.4,
-      "end": 100.4,
+      "end": 104.4,
       "fade_out": 0
     },
     {
-      "start": 100.4,
-      "end": 136.4,
+      "start": 104.4,
+      "end": 136.8,
       "fade_out": 0
     },
     {
-      "start": 136.4,
-      "end": 188.4,
+      "start": 136.8,
+      "end": 162.8,
       "fade_out": 0
     },
     {
-      "start": 188.4,
-      "end": 234.4,
+      "start": 162.8,
+      "end": 200.8,
       "fade_out": 0
     },
     {
-      "start": 234.4,
-      "end": 280.4,
+      "start": 200.8,
+      "end": 284.8,
       "fade_out": 0
     },
     {
-      "start": 280.4,
-      "end": 356.4,
+      "start": 284.8,
+      "end": 308.8,
       "fade_out": 0
     },
     {
-      "start": 356.4,
+      "start": 308.8,
       "end": 386.5,
       "fade_out": 0.8
     }
   ],
   "caption_timestamps": "Relative to demo start; initial editorial estimates.",
   "validation": {
-    "duration": 386.5,
-    "encoded_audio_identical_to_v4": true,
-    "feature_order": [
-      "Stem manipulation",
-      "Visualizations",
-      "Music import and stem separation"
+    "restored_from_commit": "7781197",
+    "source_slide_order": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      1,
+      6
     ],
-    "caption_slides": 7,
-    "readable_draft_matches_rendered_copy": true,
-    "caption_timing": "Provisional; original recording is a placeholder for the new take.",
+    "original_wording_preserved_except_three_feature_numbers": true,
+    "original_slide_durations_preserved": true,
+    "encoded_audio_identical_to_v4": true,
+    "duration": 386.5,
     "full_decode": "passed",
-    "visual_review": "First-feature encoded frame and music-preparation text layout inspected."
+    "restored_first_feature_visual_review": "passed"
   }
 }
