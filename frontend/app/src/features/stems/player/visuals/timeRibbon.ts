@@ -3,7 +3,7 @@ import type { VisualizerInputs } from '../visualizers';
 import { analysisBytes } from './analysis';
 import { beginVisualizer } from './canvas';
 
-import { ribbonX, ribbonRange, RIBBON_WINDOW as WINDOW } from './ribbonTimeline';
+import { rememberRibbonFrame, ribbonX, ribbonRange, RIBBON_WINDOW as WINDOW } from './ribbonTimeline';
 import { drawSuperRibbon, resetSuperRibbon } from './superTimeRibbon';
 export { ribbonX, ribbonRange } from './ribbonTimeline';
 type ColorState = { hue: number; time: number };
@@ -49,6 +49,7 @@ export function drawTimeRibbon({ canvas, analyser, currentTime, duration, isPlay
   const {context: c,width:w,height:h,background,text,font}=view;
   try {
     c.fillStyle=background;c.fillRect(0,0,w,h);
+    rememberRibbonFrame(canvas, currentTime);
     const baseY=Math.max(0,h-24), ribbonHeight=Math.max(1,h-40), start=currentTime-PAST_WINDOW_SECONDS;
     c.lineWidth=1;
     for(let second=Math.ceil(start);second<=start+WINDOW;second++){

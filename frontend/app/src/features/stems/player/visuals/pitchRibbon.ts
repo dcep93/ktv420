@@ -3,7 +3,7 @@ import { PAST_WINDOW_SECONDS } from '../types';
 import { beginVisualizer } from './canvas';
 import { PITCH_STEP } from './pitchTimeline';
 import type { PitchTimeline } from './pitchTimeline';
-import { ribbonRange, ribbonX, RIBBON_WINDOW } from './ribbonTimeline';
+import { rememberRibbonFrame, ribbonRange, ribbonX, RIBBON_WINDOW } from './ribbonTimeline';
 export { pitchCenter } from './pitchTimeline';
 export type PitchRange = { low: number; high: number };
 const ranges=new WeakMap<PitchTimeline,{revision:number;anchors:Map<number,PitchRange>}>();
@@ -45,6 +45,7 @@ export function drawPitchRibbon({canvas,currentTime,pitchTimeline:timeline,pitch
   const {context:c,width:w,height:h,background,text,font}=view;
   try {
     c.fillStyle=background;c.fillRect(0,0,w,h);
+    rememberRibbonFrame(canvas, currentTime);
     const margin=Math.min(16,h/8),plotHeight=h-margin*2,shift=pitchSemitones/12;
     const sourceRange=timeline?pitchRange(timeline,currentTime):{low:Math.log2(110),high:Math.log2(440)};
     // Keep the source reference while allowing the transposed contour to fit.

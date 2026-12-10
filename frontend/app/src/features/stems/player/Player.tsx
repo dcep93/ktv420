@@ -49,8 +49,6 @@ import { TrackRow } from "./TrackRow";
 import {
   AMPLITUDE_WINDOW_SECONDS,
   type CachedTrackFile,
-  FUTURE_WINDOW_SECONDS,
-  PAST_WINDOW_SECONDS,
   type PlayerProps,
   type RecordingEvent,
   type RecordingEventPayload,
@@ -61,6 +59,7 @@ import {
 import { visualizerOptions, supportsVisualizer } from "./visualizerOptions";
 import { PitchTimelineClient } from './visuals/pitchTimelineClient';
 import { drawVisualizer, resetVisualizerState } from "./visualizers";
+import { ribbonSeekTime } from "./visuals/ribbonTimeline";
 
 type SpotlightIntent =
   | {
@@ -1157,15 +1156,8 @@ export default function Player({
         return;
       }
 
-      const rect = event.currentTarget.getBoundingClientRect();
-      const position = rect.width
-        ? (event.clientX - rect.left) / rect.width
-        : 0;
-      const clamped = Math.min(1, Math.max(0, position));
-      const totalWindowSeconds = PAST_WINDOW_SECONDS + FUTURE_WINDOW_SECONDS;
-      const timeOffset = clamped * totalWindowSeconds - PAST_WINDOW_SECONDS;
-      const targetTime = currentTime + timeOffset;
-      pendingSeekRef.current = targetTime;
+      const targetTime = ribbonSeekTime(event.currentTarget, event.clientX, duration);
+      if (targetTime === null) return;
       void commitSeek(targetTime);
       emitRecordingEvent(
         "seek_commit",
@@ -1173,7 +1165,7 @@ export default function Player({
         targetTime
       );
     },
-    [commitSeek, currentTime, duration, emitRecordingEvent, visualizerType]
+    [commitSeek, duration, emitRecordingEvent, visualizerType]
   );
 
   const pausePlayback = useCallback(() => {
