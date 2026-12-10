@@ -185,7 +185,7 @@ export default function Player({
   const canvasRefs = useRef<Record<string, HTMLCanvasElement | null>>({});
   const drawAnimationFrameRef = useRef<number | null>(null);
   const timeAnimationFrameRef = useRef<number | null>(null);
-  const isDraggingSeekRef = useRef(false);
+  const seekPointerIdRef = useRef<number | null>(null);
   const pendingSeekRef = useRef<number | null>(null);
   const startAtCtxTimeRef = useRef(0);
   const startOffsetRef = useRef(0);
@@ -662,6 +662,8 @@ export default function Player({
     setTrackDeafenStates(initialDeafenStates);
     setAmplitudeEnvelopes({});
     setAmplitudeMaximums({});
+    seekPointerIdRef.current = null;
+    pendingSeekRef.current = null;
     startOffsetRef.current = 0;
     startAtCtxTimeRef.current = 0;
     pausedAtPerformanceTimeRef.current = null;
@@ -993,7 +995,7 @@ export default function Player({
   useEffect(() => {
     const updateTime = () => {
       const playbackTime = currentPresentationTime();
-      if (isDraggingSeekRef.current) {
+      if (seekPointerIdRef.current !== null) {
         const pendingTime = pendingSeekRef.current;
 
         if (pendingTime !== null) {
@@ -1110,9 +1112,9 @@ export default function Player({
   const handleSeekChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const newTime = Number(event.target.value);
     setCurrentTime(newTime);
-    pendingSeekRef.current = newTime;
-
-    if (!isDraggingSeekRef.current) {
+    if (seekPointerIdRef.current !== null) {
+      pendingSeekRef.current = newTime;
+    } else {
       void commitSeek(newTime);
       emitRecordingEvent(
         "seek_commit",
@@ -1122,13 +1124,19 @@ export default function Player({
     }
   };
 
-  const handleSeekStart = () => {
-    isDraggingSeekRef.current = true;
+  const handleSeekStart = (event: PointerEvent<HTMLInputElement>) => {
+    if (event.button !== 0 || !event.isPrimary || seekPointerIdRef.current !== null) return;
+    pendingSeekRef.current = null;
+    seekPointerIdRef.current = event.pointerId;
+    event.currentTarget.setPointerCapture(event.pointerId);
   };
 
-  const handleSeekEnd = () => {
-    isDraggingSeekRef.current = false;
+  const finishSeek = useCallback(() => {
+    // Release, capture loss and blur can all finish the same gesture.
+    if (seekPointerIdRef.current === null) return;
+    seekPointerIdRef.current = null;
     const pending = pendingSeekRef.current;
+    pendingSeekRef.current = null;
 
     if (pending !== null) {
       void commitSeek(pending);
@@ -1138,9 +1146,16 @@ export default function Player({
         pending
       );
     }
+  }, [commitSeek, emitRecordingEvent]);
 
-    pendingSeekRef.current = null;
+  const handleSeekEnd = (event: PointerEvent<HTMLInputElement>) => {
+    if (event.pointerId === seekPointerIdRef.current) finishSeek();
   };
+
+  useEffect(() => {
+    window.addEventListener("blur", finishSeek);
+    return () => window.removeEventListener("blur", finishSeek);
+  }, [finishSeek]);
 
   const handleCanvasSeek = useCallback(
     (event: PointerEvent<HTMLCanvasElement>) => {
@@ -1694,7 +1709,9 @@ export default function Player({
                   onPointerDown={handleSeekStart}
                   onPointerUp={handleSeekEnd}
                   onPointerCancel={handleSeekEnd}
-                  style={{ width: "100%", verticalAlign: "middle" }}
+                  onLostPointerCapture={handleSeekEnd}
+                  onBlur={finishSeek}
+                  style={{ width: "100%", verticalAlign: "middle", touchAction: "none" }}
                 />
                 <span style={{ whiteSpace: "nowrap", minWidth: "100px", fontSize: "0.85em" }}>
                   {formatPlaybackTime(currentTime)} / {formatPlaybackTime(duration)}

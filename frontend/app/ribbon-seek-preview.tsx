@@ -27,6 +27,68 @@ let controls: MixerControl | null = null;
 const seeks: RecordingEvent[] = [];
 const onControls = (value: MixerControl | null) => { controls = value; };
 const onEvent = (event: RecordingEvent) => { if (event.type === 'seek_commit') seeks.push(event); };
+const sliderProbe = {
+  get controls() { return controls; },
+  get seeks() { return seeks; },
+  paint,
+};
+Object.assign(window, { sliderProbe });
+async function checkSlider() {
+  const slider = document.querySelector<HTMLInputElement>('[aria-label="Playback position"]')!;
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+  const pointer = (type: string, pointerId = 1) => slider.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, pointerId, isPrimary: true, button: 0,
+  }));
+  const input = async (value: number) => {
+    setValue.call(slider, String(value));
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+  };
+  const check = (condition: boolean, message: string) => { if (!condition) throw new Error(message); };
+  const reset = async (playing = false) => {
+    controls!.pause(); await settle();
+    await controls!.seek(10); await settle();
+    if (playing) { await controls!.play(); await settle(); }
+    await paint();
+  };
+  // Synthetic events have no active browser pointer. Native capture/drag behavior
+  // is checked separately with actual browser mouse input using sliderProbe.
+  const capture = slider.setPointerCapture;
+  slider.setPointerCapture = () => {};
+  try {
+    for (const playing of [false, true]) {
+      for (const ending of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur', 'window-blur']) {
+        await reset(playing);
+        const count = seeks.length;
+        slider.focus(); pointer('pointerdown'); await input(39.3); await paint();
+        check(Number(slider.value) === 39.3, 'Animation must preserve the drag preview');
+        check(controls!.position() < 15, 'Dragging must defer the seek until completion');
+        pointer('pointerup', 2);
+        check(seeks.length === count, 'Another pointer must not finish the drag');
+        if (ending === 'blur') slider.blur();
+        else if (ending === 'window-blur') window.dispatchEvent(new Event('blur'));
+        else pointer(ending);
+        await settle(); await paint();
+        check(Math.abs(controls!.position() - 39.3) < 1, `${ending}: preview and playback must agree`);
+        check(controls!.playing() === playing, `${ending}: preserve playback state`);
+        check(seeks.length === count + 1, `${ending}: record one seek`);
+        pointer('pointerup'); pointer('lostpointercapture'); slider.blur();
+        check(seeks.length === count + 1, `${ending}: completion must be idempotent`);
+      }
+    }
+    await reset();
+    for (const target of [0, 60, 20.1]) {
+      await input(target); await paint();
+      check(controls!.position() === target, 'Non-pointer input must seek immediately, including boundaries');
+    }
+    await controls!.seek(30); await settle(); await paint();
+    const count = seeks.length;
+    pointer('pointerdown'); pointer('pointerup'); await paint();
+    check(controls!.position() === 30 && seeks.length === count, 'An unchanged drag must not replay an old input');
+  } finally {
+    slider.setPointerCapture = capture;
+  }
+}
 async function run() {
   const output = document.querySelector('output')!;
   output.textContent = 'Running…';
@@ -63,7 +125,9 @@ async function run() {
       await click(.5, 35);
       controls.pause(); await settle();
     }
-    output.textContent = `PASS: ${seeks.length} canvas seeks across all three ribbons; repeated clicks, repaint, playback and track boundaries.`;
+    const ribbonCount = seeks.length;
+    await checkSlider();
+    output.textContent = `PASS: ${ribbonCount} canvas seeks across all three ribbons; slider release, cancel, lost capture, focus loss, keyboard-style input and boundaries, paused and playing.`;
   } catch (error) { output.textContent = `FAIL: ${String(error)}`; }
 }
 createRoot(document.getElementById('root')!).render(<main style={{ padding: 24 }}>

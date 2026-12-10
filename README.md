@@ -56,7 +56,7 @@ This stages `dist/extension-candidate`, `dist/ktv420-extension.zip` and `site/pl
 - `/standalone-preview.html`: real browser ZIP/folder import/export and synthetic player fixtures, without an extension.
 - `/benchmark.html`: explicit WebGPU/WASM model verification with cold and warm timings.
 - `/capture-precision-preview.html`: real audio block/boundary checks with synthetic signals; it does not impersonate Spotify.
-- `/ribbon-seek-preview.html`: silent real-player checks for all three ribbon timelines with controlled redraws. Run checks verifies repeated clicks, playback and track boundaries against the visible frame; the old handler reproduced a 40-second seek on the unchanged 35-second point.
+- `/ribbon-seek-preview.html`: silent real-player checks for all three ribbon timelines and the top seek slider with controlled redraws. Run checks verifies repeated ribbon clicks against the visible frame, plus slider release/cancel, lost capture, element/window focus loss, duplicate completion, unrelated pointers, keyboard-style input and track boundaries while paused and playing. Pointer lifecycle checks use synthetic events; the dev-only `window.sliderProbe` exposes the real transport and recorded seeks for native browser drag checks.
 - Existing effect/visualizer preview pages exercise the unchanged mixer.
 
 See [architecture](docs/architecture.md) for databases, protocol and failure handling. Browser verification and outstanding hardware checks are recorded in [verification notes](docs/standalone-library-verification.md). Historical measurements under `docs/` describe their original revisions, not a new performance guarantee.
