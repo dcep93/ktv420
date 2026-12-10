@@ -1,0 +1,223 @@
+{
+  "output": "renders/full-draft/ktv420-draft-v1.mp4",
+  "duration": 402.6,
+  "demo_source_duration": 310.078333,
+  "demo_rendered_duration": 310.1,
+  "timeline": {
+    "warning": 0,
+    "gameplay": 12,
+    "reflection": 45.5,
+    "thumbnail": 89.5,
+    "demo": 92.5
+  },
+  "columns": {
+    "left": 768,
+    "right": 1152
+  },
+  "pcm_peak": 0.8499999642372131,
+  "demo_source_peak": 1.164415717124939,
+  "demo_gain_db": -2.733782662797546,
+  "offset_samples": 5314001,
+  "exit_offset_samples": 5314001,
+  "drift_samples": 0,
+  "entrance_gain": 0.38684509428671565,
+  "exit_gain": 0.32519439752262375,
+  "opening_checks": [
+    {
+      "gameplay_seconds": 35,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.5296447158132283
+    },
+    {
+      "gameplay_seconds": 35,
+      "channel": 1,
+      "offset_samples": 5314000,
+      "correlation": 0.5291522601658945
+    },
+    {
+      "gameplay_seconds": 37,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.484483992065925
+    },
+    {
+      "gameplay_seconds": 37,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.49302787500587747
+    },
+    {
+      "gameplay_seconds": 39,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.5376460213119262
+    },
+    {
+      "gameplay_seconds": 39,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.5642033260415192
+    },
+    {
+      "gameplay_seconds": 40,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.5887335592319458
+    },
+    {
+      "gameplay_seconds": 40,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.6205477941950098
+    },
+    {
+      "gameplay_seconds": 41,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.5185323437353627
+    },
+    {
+      "gameplay_seconds": 41,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.5377230409604308
+    },
+    {
+      "gameplay_seconds": 43,
+      "channel": 0,
+      "offset_samples": 5314000,
+      "correlation": 0.46714842958580705
+    },
+    {
+      "gameplay_seconds": 43,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.5013712242418724
+    },
+    {
+      "gameplay_seconds": 45,
+      "channel": 0,
+      "offset_samples": 5314000,
+      "correlation": 0.5036424349217596
+    },
+    {
+      "gameplay_seconds": 45,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.5222779502004091
+    }
+  ],
+  "exit_checks": [
+    {
+      "gameplay_seconds": 65,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.5994771272639303
+    },
+    {
+      "gameplay_seconds": 65,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.5768652548849724
+    },
+    {
+      "gameplay_seconds": 67,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.39033749711467886
+    },
+    {
+      "gameplay_seconds": 67,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.38544329935816973
+    },
+    {
+      "gameplay_seconds": 69,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.26542234403561477
+    },
+    {
+      "gameplay_seconds": 69,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.2927638892566318
+    },
+    {
+      "gameplay_seconds": 71,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.35320449970480267
+    },
+    {
+      "gameplay_seconds": 71,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.3463933955748082
+    },
+    {
+      "gameplay_seconds": 72,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.30409102295219953
+    },
+    {
+      "gameplay_seconds": 72,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.3198487407445703
+    },
+    {
+      "gameplay_seconds": 73,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.26225290923870237
+    },
+    {
+      "gameplay_seconds": 73,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.25732045382380997
+    },
+    {
+      "gameplay_seconds": 74,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.2690610596742465
+    },
+    {
+      "gameplay_seconds": 74,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.2726758187069302
+    },
+    {
+      "gameplay_seconds": 76,
+      "channel": 0,
+      "offset_samples": 5314001,
+      "correlation": 0.373956774854022
+    },
+    {
+      "gameplay_seconds": 76,
+      "channel": 1,
+      "offset_samples": 5314001,
+      "correlation": 0.41996924974933514
+    }
+  ],
+  "caption_timestamps": "Relative to demo start; initial editorial estimates.",
+  "validation": {
+    "duration": 402.6,
+    "dimensions": [
+      1920,
+      1080
+    ],
+    "fps": 30,
+    "channels": 2,
+    "encoded_audio_peak": 0.852703332901001,
+    "gameplay_pcm_max_difference_from_accepted_cut": 2.9802322387695312e-08,
+    "full_decode": "passed",
+    "visual_review": "Warning, reflection cards, Comic Sans thumbnail, and encoded demo frame inspected; full frame visible and text fits."
+  }
+}

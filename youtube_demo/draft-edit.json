@@ -1,0 +1,28 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "left_column_width": 768,
+  "text_margin": 62,
+  "text_font_size": 37,
+  "text_line_spacing": 1.3,
+  "pink": "#ff72bc",
+  "warning": {
+    "duration": 12,
+    "fade_in": 0.8,
+    "text": "This video contains gameplay spoilers for GTA 6. Come back here after you party with Mattia on the boat in Chapter 1, or proceed if you don't mind spoilers."
+  },
+  "gameplay": {"in": 40, "out": 73.5},
+  "reflection": [
+    {"duration": 10, "text": "This driving sequence with lights flashing to the beat is the best mission of the game.", "image": false},
+    {"duration": 12, "text": "It was especially satisfying to be surprised with Carly Rae, since I've been a huge fan for a long time!", "image": true},
+    {"duration": 22, "text": "I had a similar idea for immersive audio visualization many months ago - GTA's high production value goes a long way, but my app is more accessible, extensible, and customizable.\n\nHopefully you find this as interesting as I have, please send me your feedback!", "image": false}
+  ],
+  "thumbnail_duration": 3,
+  "thumbnail_font": "/System/Library/Fonts/Supplemental/Comic Sans MS.ttf",
+  "thumbnail_font_size": 180,
+  "demo_source": "media/demo-2026-12-10.mov",
+  "wrapped_source": "media/wrapped-2026.jpg",
+  "music_fade_out": 3,
+  "demo_end_fade": 0.8
+}
