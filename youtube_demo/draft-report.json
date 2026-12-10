@@ -1,5 +1,5 @@
 {
-  "output": "renders/full-draft/ktv420-draft-v1.mp4",
+  "output": "renders/full-draft/ktv420-draft-v2.mp4",
   "duration": 402.6,
   "demo_source_duration": 310.078333,
   "demo_rendered_duration": 310.1,
@@ -206,18 +206,87 @@
       "correlation": 0.41996924974933514
     }
   ],
+  "countdown_slides": [
+    {
+      "start": 0,
+      "end": 12,
+      "fade_in": 0.8
+    },
+    {
+      "start": 45.5,
+      "end": 67.5,
+      "fade_in": 0.25,
+      "fade_out": 0.8
+    },
+    {
+      "start": 67.5,
+      "end": 89.5,
+      "fade_in": 0.25,
+      "fade_out": 0
+    },
+    {
+      "start": 89.5,
+      "end": 92.5,
+      "fade_out": 0.8
+    },
+    {
+      "start": 92.5,
+      "end": 120.5,
+      "fade_out": 0
+    },
+    {
+      "start": 120.5,
+      "end": 144.5,
+      "fade_out": 0
+    },
+    {
+      "start": 144.5,
+      "end": 198.5,
+      "fade_out": 0
+    },
+    {
+      "start": 198.5,
+      "end": 224.5,
+      "fade_out": 0
+    },
+    {
+      "start": 224.5,
+      "end": 262.5,
+      "fade_out": 0
+    },
+    {
+      "start": 262.5,
+      "end": 346.5,
+      "fade_out": 0
+    },
+    {
+      "start": 346.5,
+      "end": 402.6,
+      "fade_out": 0.8
+    }
+  ],
   "caption_timestamps": "Relative to demo start; initial editorial estimates.",
   "validation": {
     "duration": 402.6,
-    "dimensions": [
-      1920,
-      1080
+    "clock_pixels_start_half_end_next_slide": [
+      372,
+      185,
+      0,
+      364
     ],
-    "fps": 30,
-    "channels": 2,
-    "encoded_audio_peak": 0.852703332901001,
-    "gameplay_pcm_max_difference_from_accepted_cut": 2.9802322387695312e-08,
+    "encoded_audio_identical_to_v1": true,
+    "all_caption_wording_preserved": true,
+    "grouped_demo_slides": 7,
+    "image_fade_brightness_samples": [
+      0.0,
+      33.639451951951955,
+      68.81567817817817,
+      7.7855042542542545
+    ],
+    "text_stays_visible_during_image_fade": true,
+    "whole_slide_fade_out": true,
+    "thumbnail_fade_out": true,
     "full_decode": "passed",
-    "visual_review": "Warning, reflection cards, Comic Sans thumbnail, and encoded demo frame inspected; full frame visible and text fits."
+    "visual_review": "Encoded longest grouped slide, countdown start/half/end/reset, warning and reflection fade samples inspected."
   }
 }

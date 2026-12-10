@@ -2,6 +2,7 @@
 """Render the editable full demo locally. Media and renders stay git-ignored."""
 import json
 import math
+import subprocess
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -36,11 +37,11 @@ def wrapped_lines(text, font, width):
     return lines
 
 
-def text_box(im, text, box, size, color='#f6f4ff', font_path=FONT, centered=False):
+def text_box(im, text, box, size, color='#f6f4ff', font_path=FONT, centered=False, spacing=1.3):
     x, y, right, bottom = box
     font = ImageFont.truetype(font_path, size)
     lines = wrapped_lines(text, font, right-x)
-    line_h = math.ceil(size * 1.3)
+    line_h = math.ceil(size * spacing)
     if len(lines)*line_h > bottom-y:
         raise ValueError(f'Text overflows at {size}px: {text}')
     d = ImageDraw.Draw(im)
@@ -54,7 +55,8 @@ def text_box(im, text, box, size, color='#f6f4ff', font_path=FONT, centered=Fals
 def canvas(c, text='', image=False, left_only=False):
     w, h, left, margin = c['width'], c['height'], c['left_column_width'], c['text_margin']
     im = Image.new('RGB', (left if left_only else w, h), 'black')
-    text_box(im, text, (margin, 80, left-margin, h-80), c['text_font_size'])
+    text_box(im, text, (margin, 64, left-margin, h-132), c['text_font_size'],
+             spacing=c['text_line_spacing'])
     if image:
         picture = ImageOps.exif_transpose(Image.open(ROOT/c['wrapped_source'])).convert('RGB')
         picture.thumbnail((w-left-96, h-112), Image.Resampling.LANCZOS)
@@ -68,12 +70,85 @@ def encoding(c):
             '-movflags','+faststart']
 
 
-def still(c, name, duration, fade=0):
+def still(c, name, duration, fade=0, fade_out=0):
     args = ['-loop','1','-framerate',str(c['fps']),'-i',OUT/f'{name}.png',
             '-t',str(duration),'-an']
+    filters=[]
     if fade:
-        args += ['-vf',f'fade=t=in:st=0:d={fade}']
+        filters.append(f'fade=t=in:st=0:d={fade}')
+    if fade_out:
+        filters.append(f'fade=t=out:st={duration-fade_out}:d={fade_out}')
+    if filters:
+        args += ['-vf', ','.join(filters)]
     render.ff([*args,*encoding(c),OUT/f'{name}.mp4'])
+
+
+def reflection(c, i, row):
+    name=f'reflection-{i}'
+    if not row['image']:
+        still(c,name,row['duration'],.25,row.get('fade_out',0))
+        return
+    # Crossfade the picture independently while both text paragraphs stay visible.
+    canvas(c,row['text']).save(OUT/f'{name}-text.png')
+    start=row['image_fade_start']
+    duration=row['image_fade_duration']
+    filters=(f'[0:v][1:v]blend=all_expr='
+             f"'A*(1-clip((T-{start})/{duration},0,1))+B*clip((T-{start})/{duration},0,1)'[mix];"
+             f'[mix]fade=t=in:st=0:d=0.25,'
+             f'fade=t=out:st={row["duration"]-row["fade_out"]}:d={row["fade_out"]}[v]')
+    render.ff(['-loop','1','-framerate',str(c['fps']),'-i',OUT/f'{name}-text.png',
+               '-loop','1','-framerate',str(c['fps']),'-i',OUT/f'{name}.png',
+               '-filter_complex_threads','2','-filter_complex',filters,'-map','[v]',
+               '-t',str(row['duration']),'-an',*encoding(c),OUT/f'{name}.mp4'])
+
+
+def clock_frame(c, remaining, opacity=1):
+    clock=c['clock']
+    size=clock['size']
+    scale=3
+    im=Image.new('RGB',(size*scale,size*scale),'black')
+    d=ImageDraw.Draw(im)
+    mid=size*scale/2
+    radius=clock['radius']*scale
+    box=(mid-radius,mid-radius,mid+radius,mid+radius)
+    color=lambda value: tuple([round(value*opacity)]*3)
+    d.ellipse(box,outline=color(38),width=clock['stroke_width']*scale)
+    if remaining>0:
+        d.arc(box,start=-90+360*(1-remaining),end=270,
+              fill=color(155),width=clock['stroke_width']*scale)
+    r=7*scale
+    d.polygon([(mid,mid-r),(mid+r,mid),(mid,mid+r),(mid-r,mid)],fill=color(78))
+    return im.resize((size,size),Image.Resampling.LANCZOS)
+
+
+def countdown_track(c, slides, total):
+    """Small opaque clock layer, only over reserved black slide margins."""
+    fps,size=c['fps'],c['clock']['size']
+    args=['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24',
+          '-s',f'{size}x{size}','-r',str(fps),'-i','pipe:0','-an',
+          *encoding(c),str(OUT/'countdowns.mp4')]
+    p=subprocess.Popen(args,stdin=subprocess.PIPE)
+    try:
+        for frame in range(round(total*fps)):
+            t=frame/fps
+            slide=next((s for s in slides if s['start']<=t<s['end']),None)
+            if slide:
+                elapsed=t-slide['start']
+                span=slide['end']-slide['start']
+                remaining=max(0,1-elapsed/max(1/fps,span-1/fps))
+                opacity=1
+                if slide.get('fade_in',0):
+                    opacity=min(opacity,elapsed/slide['fade_in'])
+                if slide.get('fade_out',0):
+                    opacity=min(opacity,(slide['end']-t)/slide['fade_out'])
+                im=clock_frame(c,remaining,opacity)
+            else:
+                im=Image.new('RGB',(size,size),'black')
+            p.stdin.write(im.tobytes())
+    finally:
+        p.stdin.close()
+    if p.wait():
+        raise RuntimeError('Countdown encoding failed')
 
 
 def main():
@@ -96,6 +171,16 @@ def main():
     music_end = gameplay_end+reflection_duration
     demo_start = music_end+c['thumbnail_duration']
     total = demo_start+demo_duration
+    slides=[{'start':0,'end':warn,'fade_in':c['warning']['fade_in']}]
+    cursor=gameplay_end
+    for row in c['reflection']:
+        slides.append({'start':cursor,'end':cursor+row['duration'],
+                       'fade_in':.25,'fade_out':row.get('fade_out',0)})
+        cursor+=row['duration']
+    slides.append({'start':music_end,'end':demo_start,'fade_out':c['thumbnail_fade_out']})
+    for row in captions:
+        slides.append({'start':demo_start+row['start'],'end':demo_start+row['end'],
+                       'fade_out':c['demo_end_fade'] if row is captions[-1] else 0})
     # Build all static assets first; fail on overflowing text before encoding.
     warning = Image.new('RGB',(w,h),'black')
     text_box(warning,'SPOILER WARNING',(140,210,w-140,310),54,c['pink'],BOLD,True)
@@ -164,8 +249,8 @@ def main():
         f'fps={fps},scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1',
         '-an',*encoding(c),OUT/'gameplay.mp4'])
     for i,row in enumerate(c['reflection']):
-        still(c,f'reflection-{i}',row['duration'],.25)
-    still(c,'thumbnail',c['thumbnail_duration'])
+        reflection(c,i,row)
+    still(c,'thumbnail',c['thumbnail_duration'],fade_out=c['thumbnail_fade_out'])
     print('Rendering full screen recording with left captions.',flush=True)
     right=w-left
     graph=(f'[0:v:0]setpts=PTS-STARTPTS,fps={fps},'
@@ -179,10 +264,20 @@ def main():
         '-t',str(demo_duration),'-an',*encoding(c),OUT/'demo.mp4'])
     segments=['warning','gameplay']+[f'reflection-{i}' for i in range(len(c['reflection']))]+['thumbnail','demo']
     (OUT/'sequence.ffconcat').write_text('ffconcat version 1.0\n'+''.join(f"file '{s}.mp4'\n" for s in segments))
+    print('Adding countdown clocks and assembling the final video.',flush=True)
+    countdown_track(c,slides,total)
+    clock=c['clock']
+    center=(w-clock['size'])/2
+    column=(left-clock['size'])/2
+    x=f'if(lt(t,{warn})+gte(t,{music_end})*lt(t,{demo_start}),{center},{column})'
+    y=h-clock['bottom_margin']-clock['size']
+    graph=(f"[0:v][2:v]overlay=x='{x}':y={y}:"
+           f"enable='lt(t,{warn})+gte(t,{gameplay_end})':shortest=1[v]")
     render.ff(['-f','concat','-safe','1','-i',OUT/'sequence.ffconcat','-i',OUT/'soundtrack.wav',
-       '-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','320k',
-       '-t',str(total),'-movflags','+faststart',OUT/'ktv420-draft-v1.mp4'])
-    report={'output':'renders/full-draft/ktv420-draft-v1.mp4','duration':total,
+       '-i',OUT/'countdowns.mp4','-filter_complex_threads','2','-filter_complex',graph,
+       '-map','[v]','-map','1:a:0','-c:a','aac','-b:a','320k',
+       '-t',str(total),*encoding(c),OUT/c['output_name']])
+    report={'output':str((OUT/c['output_name']).relative_to(ROOT)),'duration':total,
        'demo_source_duration':duration,'demo_rendered_duration':demo_duration,
        'timeline':{'warning':0,'gameplay':warn,'reflection':gameplay_end,
                    'thumbnail':music_end,'demo':demo_start},
@@ -191,6 +286,7 @@ def main():
        'exit_offset_samples':exit_offset,'drift_samples':exit_offset-offset,
        'entrance_gain':entrance_gain,'exit_gain':exit_gain,
        'opening_checks':opening_checks,'exit_checks':exit_checks,
+       'countdown_slides':slides,
        'caption_timestamps':'Relative to demo start; initial editorial estimates.'}
     write_json(ROOT/'draft-report.json',report)
     print(json.dumps({k:v for k,v in report.items() if not k.endswith('checks')},indent=2),flush=True)
