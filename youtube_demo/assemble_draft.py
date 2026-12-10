@@ -168,8 +168,9 @@ def main():
     game_duration = gout-gin
     reflection_duration = sum(r['duration'] for r in c['reflection'])
     gameplay_end = warn+game_duration
-    music_end = gameplay_end+reflection_duration
-    demo_start = music_end+c['thumbnail_duration']
+    thumbnail_start = gameplay_end+reflection_duration
+    demo_start = thumbnail_start+c['thumbnail_duration']
+    music_end = demo_start
     total = demo_start+demo_duration
     slides=[{'start':0,'end':warn,'fade_in':c['warning']['fade_in']}]
     cursor=gameplay_end
@@ -177,7 +178,6 @@ def main():
         slides.append({'start':cursor,'end':cursor+row['duration'],
                        'fade_in':.25,'fade_out':row.get('fade_out',0)})
         cursor+=row['duration']
-    slides.append({'start':music_end,'end':demo_start,'fade_out':c['thumbnail_fade_out']})
     for row in captions:
         slides.append({'start':demo_start+row['start'],'end':demo_start+row['end'],
                        'fade_out':c['demo_end_fade'] if row is captions[-1] else 0})
@@ -227,7 +227,8 @@ def main():
            game_track*(entering*(1-leaving))[:,None]+
            clean*exit_gain*leaving[:,None])
     music*=smooth(t/.12)[:,None]
-    music*=(1-smooth((t-(music_end-c['music_fade_out']))/c['music_fade_out']))[:,None]
+    # Match the title's linear visual fade, with music continuing through the title.
+    music*=np.clip((music_end-t)/c['thumbnail_fade_out'],0,1)[:,None]
     demo_audio=decode(source)
     demo_source_peak=float(np.max(np.abs(demo_audio)))
     demo_gain=min(1.0, .85 / max(demo_source_peak, 1e-12))
@@ -267,12 +268,10 @@ def main():
     print('Adding countdown clocks and assembling the final video.',flush=True)
     countdown_track(c,slides,total)
     clock=c['clock']
-    center=(w-clock['size'])/2
-    column=(left-clock['size'])/2
-    x=f'if(lt(t,{warn})+gte(t,{music_end})*lt(t,{demo_start}),{center},{column})'
+    x=clock['left_margin']
     y=h-clock['bottom_margin']-clock['size']
     graph=(f"[0:v][2:v]overlay=x='{x}':y={y}:"
-           f"enable='lt(t,{warn})+gte(t,{gameplay_end})':shortest=1[v]")
+           f"enable='lt(t,{warn})+gte(t,{gameplay_end})*lt(t,{thumbnail_start})+gte(t,{demo_start})':shortest=1[v]")
     render.ff(['-f','concat','-safe','1','-i',OUT/'sequence.ffconcat','-i',OUT/'soundtrack.wav',
        '-i',OUT/'countdowns.mp4','-filter_complex_threads','2','-filter_complex',graph,
        '-map','[v]','-map','1:a:0','-c:a','aac','-b:a','320k',
@@ -280,7 +279,7 @@ def main():
     report={'output':str((OUT/c['output_name']).relative_to(ROOT)),'duration':total,
        'demo_source_duration':duration,'demo_rendered_duration':demo_duration,
        'timeline':{'warning':0,'gameplay':warn,'reflection':gameplay_end,
-                   'thumbnail':music_end,'demo':demo_start},
+                   'thumbnail':thumbnail_start,'demo':demo_start,'remix_end':music_end},
        'columns':{'left':left,'right':right},'pcm_peak':peak,
        'demo_source_peak':demo_source_peak,'demo_gain_db':20*math.log10(demo_gain),'offset_samples':offset,
        'exit_offset_samples':exit_offset,'drift_samples':exit_offset-offset,

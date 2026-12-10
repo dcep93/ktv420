@@ -1,6 +1,6 @@
 FULL VIDEO DRAFT — 2026-12-10
 
-Current render: renders/full-draft/ktv420-draft-v2.mp4
+Current render: renders/full-draft/ktv420-draft-v3.mp4
 Thumbnail: renders/full-draft/thumbnail.png
 Edit settings: draft-edit.json
 Demo text and timing: captions.json (seconds relative to demo start)
@@ -16,15 +16,18 @@ Design / edit decisions
 - Warning: supplied Chapter 1 wording, sentences on separate lines,
   12 seconds, 0.8-second fade-in.
 - Gameplay: source 0:40–1:13.5, the accepted 33.5-second cut.
-- Reflection: two 22-second slides. Driving and Carly Rae paragraphs appear
+- Reflection: two 13.2-second slides (60% of revision 2). Driving and Carly Rae paragraphs appear
   together. Image fades in from 1–2 seconds. The entire first slide fades
   out over its last 0.8 seconds before the app-comparison slide appears.
-- Matched remix continues beneath reflection, with a 3-second ending fade.
-- Thumbnail/title: pink (#ff72bc) Comic Sans MS ktv420 on black, 3 seconds,
+  The app-comparison slide also fades out over its final 0.8 seconds.
+- Matched remix continues beneath reflection AND the thumbnail. Its linear
+  fade exactly shares the thumbnail_fade_out setting and end time.
+- Thumbnail/title: pink (#ff72bc) Comic Sans MS ktv420 on black, 4.5 seconds,
   fading out over the last 0.8 seconds. Exported PNG stays unfaded.
-- Minimal gray countdown ring and center diamond on every text slide,
-  including warning and title. Ring empties clockwise, resets per slide,
-  and follows that slide's fades. No clock during gameplay.
+- Minimal gray countdown ring and center diamond at bottom-left (24px
+  outer margins). Ring empties clockwise, resets per slide, and follows
+  slide fades. It appears on warning/reflection/demo text only: no clock
+  during gameplay or on the thumbnail.
 - Full 5:10.078 desktop recording, extended only to the next 30fps frame.
 - Demo recording receives a constant gain reduction if needed to leave
   encoding headroom, preserving relative effect levels and dynamics.
@@ -35,19 +38,22 @@ Timeline (full video)
 0:00.0   Spoiler warning
 0:12.0   Gameplay starts
 0:45.5   Driving + Carly Rae paragraphs, Wrapped image fades in
-1:07.5   App comparison and feedback invitation
-1:29.5   Pink Comic Sans thumbnail/title
-1:32.5   Demo starts
-6:42.6   End
+0:58.7   App comparison and feedback invitation
+1:11.9   Pink Comic Sans thumbnail/title
+1:16.4   Demo starts
+6:26.5   End
 
 Grouped demo caption start times
 0:00 Available / guess the song (28 seconds)
 0:28 Feature one / legality (24 seconds)
-0:52 Feature two / musician uses / effects (54 seconds)
-1:46 Feature three / Time Ribbon (26 seconds)
-2:12 Song reveal / Highway and GTA scenes (38 seconds)
-2:50 Hosting friends / Underwater / singing along (84 seconds)
-4:14 Inspirations / creativity and feedback (56.1 seconds)
+0:52 Feature two / musician uses / effects (32.4 seconds)
+1:24.4 Feature three / Time Ribbon (26 seconds)
+1:50.4 Song reveal / Highway and GTA scenes (38 seconds)
+2:28.4 Hosting friends / Underwater / singing along (84 seconds)
+3:52.4 Inspirations / creativity and feedback (77.7 seconds)
+
+Later captions shift earlier by 21.6 seconds after the shortened second-feature
+slide. The closing slide holds through the unchanged end of the recording.
 
 These timings are editable first-pass estimates, not an assertion that every
 sentence is synchronized to the corresponding onscreen action. Review the
@@ -67,9 +73,10 @@ making a new edit. The earlier edit.json/full_intro.py workflow is retained
 for historical intro-only renders; draft-edit.json is authoritative for this
 full video. Permissions remain as previously discussed; this is a local draft.
 
-Revision 2 validation: check grouped text, clock reset/empty states, image
-fade-in, whole-slide fade-out, title fade-out, full decode and unchanged audio.
+Revision 3 validation: check exact new durations, clock bottom-left/absent
+on title, app-comparison fade, and remix continuation/fade through title.
 
-Revision 2 checks passed: full decode, 402.6s duration, seven complete text
-groups, clock depletion/reset, independent image fade, whole-slide fade, and
-title fade. Encoded audio is byte-for-byte identical to revision 1.
+Revision 3 checks passed: full decode, exact 386.5-second total, 13.2-second
+reflection slides, 4.5-second thumbnail, 32.4-second second-feature slide,
+clock bottom-left/reset/absence on thumbnail, app-comparison fade, and
+sample-level remix continuity through the thumbnail with its matching fade.

@@ -1,14 +1,15 @@
 {
-  "output": "renders/full-draft/ktv420-draft-v2.mp4",
-  "duration": 402.6,
+  "output": "renders/full-draft/ktv420-draft-v3.mp4",
+  "duration": 386.5,
   "demo_source_duration": 310.078333,
   "demo_rendered_duration": 310.1,
   "timeline": {
     "warning": 0,
     "gameplay": 12,
     "reflection": 45.5,
-    "thumbnail": 89.5,
-    "demo": 92.5
+    "thumbnail": 71.9,
+    "demo": 76.4,
+    "remix_end": 76.4
   },
   "columns": {
     "left": 768,
@@ -214,79 +215,76 @@
     },
     {
       "start": 45.5,
-      "end": 67.5,
+      "end": 58.7,
       "fade_in": 0.25,
       "fade_out": 0.8
     },
     {
-      "start": 67.5,
-      "end": 89.5,
+      "start": 58.7,
+      "end": 71.9,
       "fade_in": 0.25,
-      "fade_out": 0
-    },
-    {
-      "start": 89.5,
-      "end": 92.5,
       "fade_out": 0.8
     },
     {
-      "start": 92.5,
-      "end": 120.5,
+      "start": 76.4,
+      "end": 104.4,
       "fade_out": 0
     },
     {
-      "start": 120.5,
-      "end": 144.5,
+      "start": 104.4,
+      "end": 128.4,
       "fade_out": 0
     },
     {
-      "start": 144.5,
-      "end": 198.5,
+      "start": 128.4,
+      "end": 160.8,
       "fade_out": 0
     },
     {
-      "start": 198.5,
-      "end": 224.5,
+      "start": 160.8,
+      "end": 186.8,
       "fade_out": 0
     },
     {
-      "start": 224.5,
-      "end": 262.5,
+      "start": 186.8,
+      "end": 224.8,
       "fade_out": 0
     },
     {
-      "start": 262.5,
-      "end": 346.5,
+      "start": 224.8,
+      "end": 308.8,
       "fade_out": 0
     },
     {
-      "start": 346.5,
-      "end": 402.6,
+      "start": 308.8,
+      "end": 386.5,
       "fade_out": 0.8
     }
   ],
   "caption_timestamps": "Relative to demo start; initial editorial estimates.",
   "validation": {
-    "duration": 402.6,
-    "clock_pixels_start_half_end_next_slide": [
-      372,
-      185,
+    "thumbnail_start": 71.9,
+    "demo_start": 76.4,
+    "duration": 386.5,
+    "remix_through_thumbnail_max_error": 7.44553410592097e-09,
+    "thumbnail_first_second_rms": 0.06770006567239761,
+    "second_feature_seconds": 32.4,
+    "clock_position": [
+      24,
+      984
+    ],
+    "no_clock_on_thumbnail": true,
+    "clock_reset_pixels_before_after": [
       0,
       364
     ],
-    "encoded_audio_identical_to_v1": true,
-    "all_caption_wording_preserved": true,
-    "grouped_demo_slides": 7,
-    "image_fade_brightness_samples": [
-      0.0,
-      33.639451951951955,
-      68.81567817817817,
-      7.7855042542542545
+    "reflection_durations": [
+      13.2,
+      13.2
     ],
-    "text_stays_visible_during_image_fade": true,
-    "whole_slide_fade_out": true,
-    "thumbnail_fade_out": true,
+    "thumbnail_duration": 4.5,
+    "similar_idea_fade_checked": true,
     "full_decode": "passed",
-    "visual_review": "Encoded longest grouped slide, countdown start/half/end/reset, warning and reflection fade samples inspected."
+    "visual_review": "Bottom-left countdown and longest grouped caption inspected in encoded output."
   }
 }

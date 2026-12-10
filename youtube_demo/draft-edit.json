@@ -18,7 +18,7 @@
   },
   "reflection": [
     {
-      "duration": 22,
+      "duration": 13.2,
       "text": "This driving sequence with lights flashing to the beat is the best mission of the game.\n\nIt was especially satisfying to be surprised with Carly Rae, since I've been a huge fan for a long time!",
       "image": true,
       "image_fade_start": 1,
@@ -26,24 +26,25 @@
       "fade_out": 0.8
     },
     {
-      "duration": 22,
+      "duration": 13.2,
       "text": "I had a similar idea for immersive audio visualization many months ago - GTA's high production value goes a long way, but my app is more accessible, extensible, and customizable.\n\nHopefully you find this as interesting as I have, please send me your feedback!",
-      "image": false
+      "image": false,
+      "fade_out": 0.8
     }
   ],
-  "thumbnail_duration": 3,
+  "thumbnail_duration": 4.5,
   "thumbnail_font": "/System/Library/Fonts/Supplemental/Comic Sans MS.ttf",
   "thumbnail_font_size": 180,
   "demo_source": "media/demo-2026-12-10.mov",
   "wrapped_source": "media/wrapped-2026.jpg",
-  "music_fade_out": 3,
   "demo_end_fade": 0.8,
   "thumbnail_fade_out": 0.8,
   "clock": {
     "size": 72,
     "radius": 25,
     "stroke_width": 3,
-    "bottom_margin": 24
+    "bottom_margin": 24,
+    "left_margin": 24
   },
-  "output_name": "ktv420-draft-v2.mp4"
+  "output_name": "ktv420-draft-v3.mp4"
 }
