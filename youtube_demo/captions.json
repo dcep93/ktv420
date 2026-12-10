@@ -11,26 +11,26 @@
   },
   {
     "start": 42.28,
-    "end": 68.28,
+    "end": 81.28,
     "text": "The second feature allows the user to select a visualization that responds to signal from each audio stem. Similar to the audio manipulation, new visualizations can be created simply, just according to your imagination!\n\nTime Ribbon is default, and Super Time Ribbon adds some pizzazz."
   },
   {
-    "start": 68.28,
-    "end": 106.28,
+    "start": 81.28,
+    "end": 119.28,
     "text": "Hopefully you were able to guess the song, it's 'Higher' by Creed, just in time to showcase some more fun visualizers.\n\nI created this Highway scene long before playing GTA 6. I also had chat implement a more thematic scene. There's a bit more flavor in GTA 6 Party, it's worth trying out too."
   },
   {
-    "start": 106.28,
-    "end": 130.28,
+    "start": 119.28,
+    "end": 143.28,
     "text": "I'm still iterating on the UX, but the third feature is to extract audio mp3 from Spotify, then split the track in to 4 stems (bass, drums, other, vocals).\n\nLegality is certainly questionable here, but I'm just using this for personal use and to share with friends."
   },
   {
-    "start": 130.28,
-    "end": 214.28,
+    "start": 143.28,
+    "end": 227.28,
     "text": "I think my favorite use case for this app is to have it on a playlist in the background while hosting friends and having the vocals set to 'Underwater'.\n\nIt makes the music less distracting when playing board games or something, but also allows fun tip-of-the-tongue song recognition and leaves room for us to take the lead on vocals without clashing with the singer on the track."
   },
   {
-    "start": 214.28,
+    "start": 227.28,
     "end": 310.1,
     "text": "A lot of this was initially inspired by the visualizations from Windows Media Player, and also visits to the Sphere in Las Vegas.\n\nThere's a ton of room for creativity and customization, I really hope you find this useful and share feedback!"
   }

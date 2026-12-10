@@ -1,5 +1,5 @@
 {
-  "output": "renders/full-draft/ktv420-draft-v7.mp4",
+  "output": "renders/full-draft/ktv420-draft-v8.mp4",
   "duration": 386.5,
   "demo_source_duration": 310.078333,
   "demo_rendered_duration": 310.1,
@@ -237,26 +237,26 @@
     },
     {
       "start": 118.68,
-      "end": 144.68,
+      "end": 157.68,
       "fade_out": 0
     },
     {
-      "start": 144.68,
-      "end": 182.68,
+      "start": 157.68,
+      "end": 195.68,
       "fade_out": 0
     },
     {
-      "start": 182.68,
-      "end": 206.68,
+      "start": 195.68,
+      "end": 219.68,
       "fade_out": 0
     },
     {
-      "start": 206.68,
-      "end": 290.68,
+      "start": 219.68,
+      "end": 303.68,
       "fade_out": 0
     },
     {
-      "start": 290.68,
+      "start": 303.68,
       "end": 386.5,
       "fade_out": 0.8
     }
@@ -264,13 +264,16 @@
   "caption_timestamps": "Relative to demo start; initial editorial estimates.",
   "validation": {
     "duration": 386.5,
-    "encoded_audio_identical_to_v6": true,
-    "opening_caption_seconds": 19.6,
-    "first_feature_caption_seconds": 22.68,
-    "only_requested_text_edits": true,
-    "third_feature_immediately_after_song_reveal": true,
-    "recording_preserved_closing_caption_holds_to_end": true,
+    "second_feature_seconds": 39,
+    "second_feature_demo_range": [
+      42.28,
+      81.28
+    ],
+    "all_caption_wording_unchanged": true,
+    "following_captions_shift_seconds": 13,
+    "encoded_audio_identical_to_v7": true,
+    "countdown_duration_verified": true,
     "full_decode": "passed",
-    "text_layout_and_moved_slide_visual_review": "passed"
+    "extended_slide_visual_review": "passed"
   }
 }
