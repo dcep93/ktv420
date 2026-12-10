@@ -1,6 +1,6 @@
 FULL VIDEO DRAFT — 2026-12-10
 
-Current render: renders/full-draft/ktv420-draft-v3.mp4
+Current render: renders/full-draft/ktv420-draft-v4.mp4
 Thumbnail: renders/full-draft/thumbnail.png
 Edit settings: draft-edit.json
 Demo text and timing: captions.json (seconds relative to demo start)
@@ -17,7 +17,7 @@ Design / edit decisions
   12 seconds, 0.8-second fade-in.
 - Gameplay: source 0:40–1:13.5, the accepted 33.5-second cut.
 - Reflection: two 13.2-second slides (60% of revision 2). Driving and Carly Rae paragraphs appear
-  together. Image fades in from 1–2 seconds. The entire first slide fades
+  together. Image fades in from 6.6–7.6 seconds (starts halfway through the slide). The entire first slide fades
   out over its last 0.8 seconds before the app-comparison slide appears.
   The app-comparison slide also fades out over its final 0.8 seconds.
 - Matched remix continues beneath reflection AND the thumbnail. Its linear
@@ -37,7 +37,8 @@ Design / edit decisions
 Timeline (full video)
 0:00.0   Spoiler warning
 0:12.0   Gameplay starts
-0:45.5   Driving + Carly Rae paragraphs, Wrapped image fades in
+0:45.5   Driving + Carly Rae paragraphs
+0:52.1   Wrapped image starts fading in
 0:58.7   App comparison and feedback invitation
 1:11.9   Pink Comic Sans thumbnail/title
 1:16.4   Demo starts
@@ -73,10 +74,9 @@ making a new edit. The earlier edit.json/full_intro.py workflow is retained
 for historical intro-only renders; draft-edit.json is authoritative for this
 full video. Permissions remain as previously discussed; this is a local draft.
 
-Revision 3 validation: check exact new durations, clock bottom-left/absent
-on title, app-comparison fade, and remix continuation/fade through title.
+Revision 4: image fade begins at 50% (6.6 seconds into the slide), and the
+scene caption now says: I also had chat implement a more thematic scene.
 
-Revision 3 checks passed: full decode, exact 386.5-second total, 13.2-second
-reflection slides, 4.5-second thumbnail, 32.4-second second-feature slide,
-clock bottom-left/reset/absence on thumbnail, app-comparison fade, and
-sample-level remix continuity through the thumbnail with its matching fade.
+Revision 4 checks passed: image stays absent until halfway, then fades in;
+updated sentence inspected in the encoded video; full decode passed;
+386.5-second duration and encoded audio match revision 3.

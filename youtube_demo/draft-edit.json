@@ -21,7 +21,7 @@
       "duration": 13.2,
       "text": "This driving sequence with lights flashing to the beat is the best mission of the game.\n\nIt was especially satisfying to be surprised with Carly Rae, since I've been a huge fan for a long time!",
       "image": true,
-      "image_fade_start": 1,
+      "image_fade_start": 6.6,
       "image_fade_duration": 1,
       "fade_out": 0.8
     },
@@ -46,5 +46,5 @@
     "bottom_margin": 24,
     "left_margin": 24
   },
-  "output_name": "ktv420-draft-v3.mp4"
+  "output_name": "ktv420-draft-v4.mp4"
 }

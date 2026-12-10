@@ -1,5 +1,5 @@
 {
-  "output": "renders/full-draft/ktv420-draft-v3.mp4",
+  "output": "renders/full-draft/ktv420-draft-v4.mp4",
   "duration": 386.5,
   "demo_source_duration": 310.078333,
   "demo_rendered_duration": 310.1,
@@ -263,28 +263,18 @@
   ],
   "caption_timestamps": "Relative to demo start; initial editorial estimates.",
   "validation": {
-    "thumbnail_start": 71.9,
-    "demo_start": 76.4,
+    "image_fade_start": 6.6,
+    "slide_duration": 13.2,
+    "image_brightness_at_6_5_6_6_7_1_7_7": [
+      0.0,
+      0.0,
+      12.987355324074073,
+      26.528636188271605
+    ],
+    "encoded_audio_identical_to_v3": true,
     "duration": 386.5,
-    "remix_through_thumbnail_max_error": 7.44553410592097e-09,
-    "thumbnail_first_second_rms": 0.06770006567239761,
-    "second_feature_seconds": 32.4,
-    "clock_position": [
-      24,
-      984
-    ],
-    "no_clock_on_thumbnail": true,
-    "clock_reset_pixels_before_after": [
-      0,
-      364
-    ],
-    "reflection_durations": [
-      13.2,
-      13.2
-    ],
-    "thumbnail_duration": 4.5,
-    "similar_idea_fade_checked": true,
+    "updated_sentence": "I also had chat implement a more thematic scene.",
     "full_decode": "passed",
-    "visual_review": "Bottom-left countdown and longest grouped caption inspected in encoded output."
+    "updated_caption_visual_review": "passed"
   }
 }
