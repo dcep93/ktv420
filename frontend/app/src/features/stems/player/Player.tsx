@@ -1793,7 +1793,7 @@ export default function Player({
       {tracks.length ? (
         <>
           <div className="player-track-list" style={{ marginTop: "1rem" }}>
-            {tracks.map((track) => (
+            {tracks.filter((track) => !track.isInput).map((track) => (
               <TrackRow
                 key={track.id}
                 track={track}
