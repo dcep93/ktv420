@@ -1,42 +1,42 @@
-RESTORED CAPTIONS — ORIGINAL WORDING, REORDERED FEATURES
+CAPTIONS — REQUESTED TIMING AND ORDER CHANGES
 
 Times are relative to the start of the demo recording.
-Each slide retains its pre-rewrite wording, grouping, and duration.
-Only feature numbering changes to match the new order.
+First two slides shortened by 30%. Later slides move earlier.
+The closing caption holds through the existing recording.
 
-SLIDE 1 | 0:00.0–0:28.0
+SLIDE 1 | 0:00.00–0:19.60
 Available at ktv420.web.app, my app extracts audio stems and allows isolated transformations as well as combination for visual effects.
 
 I'll start this track off now with just the bass and drums, try to guess the song before I add the other stems back in for the chorus, which is coming in about a minute.
 
-SLIDE 2 | 0:28.0–1:00.4
-The first feature is the manipulation of these audio stems in isolation. I'll showcase it a bit after the chorus comes in, but already we can hear the track with bass and drums isolated and the other stems simply muted.
+SLIDE 2 | 0:19.60–0:42.28
+ktv420 offers 3 main features. The first feature is the manipulation of these audio stems with effects in isolation. I'll showcase it a bit after the chorus comes in, but already we can hear the track with bass and drums isolated and the other stems simply muted.
 
 As a musician this is especially helpful to isolate a bass line in my ear, or to make a higher quality karaoke track, or to isolate a vocal stem to appreciate nuance from the singer.
 
 I have several audio effects implemented already - some are fun, some are garbage, but the point is that new ones can be created and applied according to whatever a developer can imagine!
 
-SLIDE 3 | 1:00.4–1:26.4
+SLIDE 3 | 0:42.28–1:08.28
 The second feature allows the user to select a visualization that responds to signal from each audio stem. Similar to the audio manipulation, new visualizations can be created simply, just according to your imagination!
 
 Time Ribbon is default, and Super Time Ribbon adds some pizzazz.
 
-SLIDE 4 | 1:26.4–2:04.4
+SLIDE 4 | 1:08.28–1:46.28
 Hopefully you were able to guess the song, it's 'Higher' by Creed, just in time to showcase some more fun visualizers.
 
 I created this Highway scene long before playing GTA 6. I also had chat implement a more thematic scene. There's a bit more flavor in GTA 6 Party, it's worth trying out too.
 
-SLIDE 5 | 2:04.4–3:28.4
+SLIDE 5 | 1:46.28–2:10.28
+I'm still iterating on the UX, but the third feature is to extract audio mp3 from Spotify, then split the track in to 4 stems (bass, drums, other, vocals).
+
+Legality is certainly questionable here, but I'm just using this for personal use and to share with friends.
+
+SLIDE 6 | 2:10.28–3:34.28
 I think my favorite use case for this app is to have it on a playlist in the background while hosting friends and having the vocals set to 'Underwater'.
 
 It makes the music less distracting when playing board games or something, but also allows fun tip-of-the-tongue song recognition and leaves room for us to take the lead on vocals without clashing with the singer on the track.
 
-SLIDE 6 | 3:28.4–3:52.4
-ktv420 offers 3 main features. I'm still iterating on the UX, but the third feature is to extract audio mp3 from Spotify, then split the track in to 4 stems (bass, drums, other, vocals).
-
-Legality is certainly questionable here, but I'm just using this for personal use and to share with friends.
-
-SLIDE 7 | 3:52.4–5:10.1
+SLIDE 7 | 3:34.28–5:10.10
 A lot of this was initially inspired by the visualizations from Windows Media Player, and also visits to the Sphere in Las Vegas.
 
 There's a ton of room for creativity and customization, I really hope you find this useful and share feedback!

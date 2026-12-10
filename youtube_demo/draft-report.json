@@ -1,5 +1,5 @@
 {
-  "output": "renders/full-draft/ktv420-draft-v6.mp4",
+  "output": "renders/full-draft/ktv420-draft-v7.mp4",
   "duration": 386.5,
   "demo_source_duration": 310.078333,
   "demo_rendered_duration": 310.1,
@@ -227,57 +227,50 @@
     },
     {
       "start": 76.4,
-      "end": 104.4,
+      "end": 96.0,
       "fade_out": 0
     },
     {
-      "start": 104.4,
-      "end": 136.8,
+      "start": 96.0,
+      "end": 118.68,
       "fade_out": 0
     },
     {
-      "start": 136.8,
-      "end": 162.8,
+      "start": 118.68,
+      "end": 144.68,
       "fade_out": 0
     },
     {
-      "start": 162.8,
-      "end": 200.8,
+      "start": 144.68,
+      "end": 182.68,
       "fade_out": 0
     },
     {
-      "start": 200.8,
-      "end": 284.8,
+      "start": 182.68,
+      "end": 206.68,
       "fade_out": 0
     },
     {
-      "start": 284.8,
-      "end": 308.8,
+      "start": 206.68,
+      "end": 290.68,
       "fade_out": 0
     },
     {
-      "start": 308.8,
+      "start": 290.68,
       "end": 386.5,
       "fade_out": 0.8
     }
   ],
   "caption_timestamps": "Relative to demo start; initial editorial estimates.",
   "validation": {
-    "restored_from_commit": "7781197",
-    "source_slide_order": [
-      0,
-      2,
-      3,
-      4,
-      5,
-      1,
-      6
-    ],
-    "original_wording_preserved_except_three_feature_numbers": true,
-    "original_slide_durations_preserved": true,
-    "encoded_audio_identical_to_v4": true,
     "duration": 386.5,
+    "encoded_audio_identical_to_v6": true,
+    "opening_caption_seconds": 19.6,
+    "first_feature_caption_seconds": 22.68,
+    "only_requested_text_edits": true,
+    "third_feature_immediately_after_song_reveal": true,
+    "recording_preserved_closing_caption_holds_to_end": true,
     "full_decode": "passed",
-    "restored_first_feature_visual_review": "passed"
+    "text_layout_and_moved_slide_visual_review": "passed"
   }
 }

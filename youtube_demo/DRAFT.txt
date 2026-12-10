@@ -1,6 +1,6 @@
 FULL VIDEO DRAFT — 2026-12-10
 
-Current render: renders/full-draft/ktv420-draft-v6.mp4
+Current render: renders/full-draft/ktv420-draft-v7.mp4
 Thumbnail: renders/full-draft/thumbnail.png
 Edit settings: draft-edit.json
 Demo text and timing: captions.json (seconds relative to demo start)
@@ -11,9 +11,8 @@ Design / edit decisions
 - 1920x1080, 30 fps, black background and white text.
 - Identical 768px left / 1152px right columns in reflection and demo.
 - Full demo frame fitted into the right column; no cropping or text overlay.
-- Original pre-rewrite wording, paragraph groups, and individual slide
-  durations restored. Only slide order and feature numbering are changed.
-  See CAPTION_DRAFT.txt for readable copy.
+- Original wording retained with the specifically requested effects phrase
+  and moved introductory sentence. See CAPTION_DRAFT.txt for readable copy.
 - 32px text with 1.25 line spacing; clock has a reserved bottom margin.
 - Warning: supplied Chapter 1 wording, sentences on separate lines,
   12 seconds, 0.8-second fade-in.
@@ -46,15 +45,19 @@ Timeline (full video)
 1:16.4   Demo starts
 6:26.5   End
 
-Reordered demo caption start times
-0:00 Available / I'll start this track off now (28 seconds)
-0:28 Feature one / As a musician / I have several audio effects (32.4 seconds)
-1:00.4 Feature two / Time Ribbon (26 seconds)
-1:26.4 Song reveal / Highway and thematic scenes (38 seconds)
-2:04.4 Underwater / hosting friends (84 seconds)
-3:28.4 Feature three / Spotify extraction and legality (24 seconds)
-3:52.4 Windows Media Player / Sphere / feedback (77.7 seconds)
+Current demo caption start times
+0:00 Available / I'll start this track off now (19.6 seconds)
+0:19.60 ktv420 offers 3 main features / first feature (22.68 seconds)
+0:42.28 Second feature / Time Ribbon (26 seconds)
+1:08.28 Hopefully you were able / Highway and thematic scenes (38 seconds)
+1:46.28 Third feature / Spotify extraction and legality (24 seconds)
+2:10.28 Underwater / hosting friends (84 seconds)
+3:34.28 Windows Media Player / Sphere / feedback (through recording end)
 
+The first two durations are 70% of revision 6. The third-feature slide now
+immediately follows the song-reveal slide. Existing footage is retained;
+the last caption holds through its end. Sub-frame timing is quantized by the
+30fps video output (22.68 seconds is approximately 22.7 seconds on screen).
 The existing recording remains a placeholder for the planned new take.
 Use CAPTION_DRAFT.txt to review the prose; captions.json controls the render.
 
@@ -72,10 +75,10 @@ making a new edit. The earlier edit.json/full_intro.py workflow is retained
 for historical intro-only renders; draft-edit.json is authoritative for this
 full video. Permissions remain as previously discussed; this is a local draft.
 
-Revision 6 restores the exact pre-rewrite captions from commit 7781197,
-changing only three feature-number labels and moving whole slides with their
-original durations. No other editorial changes are included.
+Revision 7 changes only the requested timing/order and two text edits:
+- Add "with effects" to the manipulation sentence.
+- Move "ktv420 offers 3 main features." to the start of the first-feature slide.
 
-Revision 6 checks passed: exact wording comparison against the pre-rewrite
-version (only three ordinal substitutions), original per-slide durations,
-visual inspection, full video decode, and unchanged audio/runtime.
+Revision 7 checks passed: exact requested text changes, shortened edit
+durations, new slide order, text fit, full decode, and unchanged recording
+audio and total runtime.
