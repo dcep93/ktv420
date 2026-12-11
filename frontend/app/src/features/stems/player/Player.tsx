@@ -755,7 +755,8 @@ export default function Player({
         const delay = context.createDelay(.1), sink = context.createGain();
         delay.delayTime.value = masterAudio.current!.latencySeconds;
         sink.gain.value = 0;
-        effectNodes.node.connect(delay); delay.connect(analyser);
+        // Visuals follow faders and mute, independently of audio effect settings.
+        gain.connect(delay); delay.connect(analyser);
         analyser.connect(sink); sink.connect(context.destination);
 
         gainNodesRef.current[track.id] = gain;
