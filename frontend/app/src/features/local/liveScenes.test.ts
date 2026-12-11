@@ -34,6 +34,8 @@ test('mirror tiles project onto a sphere with a lit upper-left and shaded lower-
 test('live scenes freeze exactly at a paused transport time and remain finite after a long seek', () => {
   for (const draw of [drawInk, drawBeach, drawAquarium, drawRockShow, drawDiscoBall]) {
     const state = createArtState(); Object.keys(state.audio.levels).forEach(role => { state.audio.levels[role as keyof typeof state.audio.levels] = .6; });
+    Object.assign(state.music.levels, { drums: .6, bass: .6, vocals: .6, other: .6 });
+    state.music.gestures.vocals.history.fill(.6);
     state.time = 17.125;
     let ops: unknown[][] = [];
     const c = new Proxy({}, {

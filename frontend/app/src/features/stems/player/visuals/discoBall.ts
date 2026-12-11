@@ -1,5 +1,5 @@
 import { color, seed, stemRoles, type ArtFrame } from './artSceneState';
-import { sceneEnergy, sceneLevel } from './sceneMotion';
+import { musicalPulse, musicalHistory } from './musicalMotion';
 
 export function spherePoint(latitude: number, longitude: number) {
   const ring = Math.cos(latitude);
@@ -9,7 +9,8 @@ export function mirrorLight(x: number, y: number, z: number) {
   return .09 + .91 * Math.max(0, x * -.46 + y * -.55 + z * .7);
 }
 export function drawDiscoBall({ c, w, h, state }: ArtFrame) {
-  const energy = sceneEnergy(state); if (energy < .001) return;
+  const music = state.music, energy = Math.max(...Object.values(music.levels)); if (energy < .001) return;
+  const hit = musicalPulse(music, 'drums', 15), bass = Math.min(1, music.levels.bass + musicalPulse(music, 'bass', 5) * .3);
   const t = state.time, radius = Math.min(w * .28, h * .35), cx = w * .5, cy = h * .43;
   const halo = c.createRadialGradient(cx, cy, radius * .3, cx, cy, radius * 1.8);
   halo.addColorStop(0, 'rgba(113,83,128,.2)'); halo.addColorStop(1, 'rgba(113,83,128,0)');
@@ -30,7 +31,8 @@ export function drawDiscoBall({ c, w, h, state }: ArtFrame) {
     const lat = -Math.PI / 2 + (row + .5) / rows * Math.PI;
     const lon = col / cols * Math.PI * 2 + rotation;
     const center = spherePoint(lat, lon); if (center.z <= .015) continue;
-    const role = stemRoles[Math.floor(seed(row * cols + col + 73) * 4)], level = sceneLevel(state, role);
+    const role = stemRoles[Math.floor(seed(row * cols + col + 73) * 4)], raw = music.levels[role as keyof typeof music.levels];
+    const level = role === 'drums' ? Math.min(1, raw * .12 + hit) : raw;
     if (level < .001) continue;
     const light = mirrorLight(center.x, center.y, center.z);
     c.beginPath();
@@ -41,10 +43,10 @@ export function drawDiscoBall({ c, w, h, state }: ArtFrame) {
       const x = cx + point.x * radius, y = cy + point.y * radius;
       if (!corner) c.moveTo(x, y); else c.lineTo(x, y);
     }
-    c.closePath(); c.fillStyle = color(role, (.22 + .78 * Math.sqrt(level)) * light * (.68 + seed(row * cols + col) * .3)); c.fill();
+    c.closePath(); c.fillStyle = color(role, level * light * 1.4 * (.68 + seed(row * cols + col) * .3)); c.fill();
     // Tight specular lobe moves across individual facets as the sphere turns.
     const highlight = Math.max(0, center.x * -.24 + center.y * -.35 + center.z * .905);
-    const glint = Math.pow(highlight, 32) * (.3 + level * .7);
+    const glint = Math.pow(highlight, 32) * level;
     if (glint > .03) { c.fillStyle = `rgba(255,242,220,${Math.min(.85, glint)})`; c.fill(); }
   }
   // Broad shade is independent of the random tile colors: a sphere, never a disc.
@@ -52,13 +54,35 @@ export function drawDiscoBall({ c, w, h, state }: ArtFrame) {
   shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(.5, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,.75)');
   c.fillStyle = shade; c.beginPath(); c.arc(cx, cy, radius, 0, Math.PI * 2); c.fill();
   c.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 64; i++) {
-    const role = stemRoles[i % 4], level = sceneLevel(state, role); if (level < .001) continue;
+  // Bass changes the footprint of reflected pools; the ball itself stays steady.
+  for (let i = 0; i < 7 && bass > .001; i++) {
+    const x = w * (.12 + i * .125), y = h * (.86 + (i % 2) * .06);
+    c.fillStyle = `rgba(101,194,217,${bass * .35})`; c.beginPath();
+    c.ellipse(x, y, sizeOfPool(w, bass), h * (.003 + bass * .012), -.15, 0, Math.PI * 2); c.fill();
+  }
+  for (let i = 0; i < 48; i++) {
+    const isVocal = i % 3 === 0, isDrum = i % 3 === 1;
+    const role = isVocal ? 'vocals' : isDrum ? 'drums' : 'other';
+    const level = isDrum ? hit : music.levels[role]; if (level < .001) continue;
     const a = seed(i + 771) * Math.PI * 2 + rotation * .75;
-    const x = cx + Math.sin(a) * w * (.2 + seed(i + 13) * .35), y = h * (.13 + seed(i + 45) * .84);
+    const x = cx + Math.sin(a) * w * (.2 + seed(i + 13) * .35), y = h * (.13 + seed(i + 45) * .62);
     if (Math.hypot(x - cx, y - cy) < radius * 1.1) continue;
-    const shimmer = .3 + .7 * (.5 + .5 * Math.sin(t * .7 + i * 2.8));
-    c.fillStyle = color(role, Math.sqrt(level) * shimmer * .55); c.beginPath();
-    c.ellipse(x, y, 1 + seed(i) * 3, y > h * .78 ? 1 : 1 + seed(i) * 3, -.3, 0, Math.PI * 2); c.fill();
+    if (isVocal) {
+      c.beginPath();
+      for (let j = 0; j <= 8; j++) {
+        const phrase = musicalHistory(music, 'vocals', j * .08);
+        const xx = x - j * w * .003, yy = y - phrase * h * .045;
+        if (!j) c.moveTo(xx, yy); else c.lineTo(xx, yy);
+      }
+      c.lineWidth = 1 + level * 2; c.strokeStyle = color(role, level * .65); c.stroke();
+    } else {
+      const r = isDrum ? 1 + hit * 4 : 1 + music.texture[i % 3] * 5;
+      c.fillStyle = color(role, level * .7); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+      if (isDrum) {
+        c.strokeStyle = `rgba(255,237,206,${hit * .7})`; c.lineWidth = .8;
+        c.beginPath(); c.moveTo(x - r * 2, y); c.lineTo(x + r * 2, y); c.moveTo(x, y - r * 2); c.lineTo(x, y + r * 2); c.stroke();
+      }
+    }
   }
 }
+function sizeOfPool(width: number, bass: number) { return width * (.005 + bass * .045); }

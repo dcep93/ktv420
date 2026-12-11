@@ -1,46 +1,47 @@
 import { reflectedPosition } from './sceneMotion';
-import { color, seed, stemRoles, type ArtFrame } from './artSceneState';
+import { color, seed, type ArtFrame } from './artSceneState';
+import { musicalHistory, musicalPulse, musicalRoles } from './musicalMotion';
 
-// Bounded analytic advection: no growing particle list or full-resolution fluid buffers.
+/** Bounded curls carry recent phrases; only audio advances their internal flow. */
 export function drawInk({ c, w, h, state }: ArtFrame) {
-  const t = state.time * .12, size = Math.min(w, h);
+  const music = state.music, size = Math.min(w, h);
   c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-  for (let role = 0; role < stemRoles.length; role++) {
-    const name = stemRoles[role], level = state.audio.levels[name]; if (level < .001) continue;
-    // Leave room for the outer filaments; traverse the entire usable tank.
-    const radiusScale = size * .53;
-    const marginX = radiusScale * .8, marginY = radiusScale * .43;
-    const cx = marginX + (w - marginX * 2) * reflectedPosition(state.time, 28 + role * 4, seed(role + 811) * 2);
-    const cy = marginY + (h - marginY * 2) * reflectedPosition(state.time, 21 + role * 5, seed(role + 931) * 2);
-    const haze = c.createRadialGradient(cx, cy, 0, cx, cy, size * .48);
-    haze.addColorStop(0, color(name, level * .06)); haze.addColorStop(.5, color(name, level * .025)); haze.addColorStop(1, color(name, 0));
+  for (const [role, name] of musicalRoles.entries()) {
+    const level = music.levels[name]; if (level < .001) continue;
+    const g = music.gestures[name], phase = g.phase, radiusScale = size * .53;
+    const cx = radiusScale * .8 + (w - radiusScale * 1.6) * reflectedPosition(phase, 18 + role * 3, seed(role + 811) * 2);
+    const cy = radiusScale * .43 + (h - radiusScale * .86) * reflectedPosition(phase, 16 + role * 4, seed(role + 931) * 2);
+    if (name === 'drums') {
+      for (let i = 0; i < g.count; i++) {
+        const age = music.time - g.times[i]; if (age > .8) continue;
+        const radius = size * (.015 + age * .16), strength = g.strengths[i] * (1 - age / .8);
+        c.strokeStyle = color(name, strength * .6); c.lineWidth = 1 + strength * 2;
+        c.beginPath(); c.ellipse(cx, cy, radius * 1.3, radius * .75, -.2, 0, Math.PI * 2); c.stroke();
+      }
+      // Sustained noisy percussion has texture too, without invented impacts.
+      c.fillStyle = color(name, level * .4); c.beginPath(); c.arc(cx, cy, 1 + level * 4, 0, Math.PI * 2); c.fill();
+      continue;
+    }
+    const swell = name === 'bass' ? level + musicalPulse(music, 'bass', 4) * .3 : level * .3;
+    const haze = c.createRadialGradient(cx, cy, 0, cx, cy, size * (.2 + swell * .2));
+    haze.addColorStop(0, color(name, level * .075)); haze.addColorStop(1, color(name, 0));
     c.fillStyle = haze; c.fillRect(cx - size * .5, cy - size * .5, size, size);
-    for (let thread = 0; thread < 18; thread++) {
-      const phase = seed(thread + role * 101) * Math.PI * 2;
+    for (let thread = 0; thread < 14; thread++) {
+      const offset = seed(thread + role * 101) * Math.PI * 2;
       c.beginPath(); let previousX = 0, previousY = 0;
-      for (let p = 0; p <= 48; p++) {
-        const u = p / 48, a = phase + u * 3.8 + t * (role === 1 ? -.55 : .7);
-        const radius = radiusScale * (.06 + u * .36) * (.7 + level * .45);
-        const fold = Math.sin(u * 9 + phase + t) * radiusScale * .045;
-        const x = cx + Math.cos(a) * radius * (1.25 + .3 * Math.sin(t * .7)) + Math.sin(a * 2 + t) * fold;
-        const y = cy + Math.sin(a) * radius * .72 + Math.cos(a * 3 - t) * fold;
-        if (p === 0) c.moveTo(x, y);
-        else c.quadraticCurveTo(previousX, previousY, (previousX + x) / 2, (previousY + y) / 2);
+      for (let p = 0; p <= 40; p++) {
+        const u = p / 40, phrase = musicalHistory(music, name, u * 2.4);
+        const twist = name === 'vocals' ? phrase * 2.8 : name === 'other' ? music.texture[thread % 3] * 2 : swell * .5;
+        const a = offset + u * (3.8 + twist) + phase * (name === 'bass' ? -.3 : .5);
+        const radius = radiusScale * (.04 + u * .36) * (.5 + swell * .65 + (name === 'vocals' ? phrase * .6 : 0));
+        const fold = Math.sin(u * 9 + offset + phase) * radiusScale * (.025 + (name === 'other' ? music.texture[thread % 3] * .08 : .015));
+        const x = cx + Math.cos(a) * radius * 1.25 + Math.sin(a * 2 + phase) * fold;
+        const y = cy + Math.sin(a) * radius * .72 + Math.cos(a * 3 - phase) * fold;
+        if (!p) c.moveTo(x, y); else c.quadraticCurveTo(previousX, previousY, (previousX + x) / 2, (previousY + y) / 2);
         previousX = x; previousY = y;
       }
-      c.strokeStyle = color(name, level * (thread % 5 === 0 ? .4 : .075));
-      c.lineWidth = thread % 5 === 0 ? 1 : size * .022; c.stroke();
+      c.strokeStyle = color(name, level * (thread % 4 === 0 ? .5 : .075));
+      c.lineWidth = thread % 4 === 0 ? 1 : size * (name === 'bass' ? .025 : .014); c.stroke();
     }
-    for (let i = 0; i < 20; i++) {
-      const a = seed(i + role * 37) * Math.PI * 2 + t * .4;
-      const radius = radiusScale * (.1 + seed(i + 409) * .4);
-      c.fillStyle = color(name, level * .3); c.beginPath();
-      c.arc(cx + Math.cos(a) * radius * 1.3, cy + Math.sin(a) * radius * .8, .6 + seed(i) * 1.2, 0, Math.PI * 2); c.fill();
-    }
-  }
-  const pulse = state.audio.pulse;
-  if (pulse > .01) {
-    c.strokeStyle = color('drums', pulse * .3); c.lineWidth = 1;
-    c.beginPath(); c.ellipse(w * .5, h * .5, size * (.12 + pulse * .08), size * .25, -.5, 0, Math.PI * 2); c.stroke();
   }
 }

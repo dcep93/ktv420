@@ -1,9 +1,10 @@
+import { createMusicalMotion } from './musicalMotion';
 import { bandLevel } from './analysis';
 import { color, createStemSceneState, seed, stemRole, stemRoles, updateStemScene, type StemVoice, type StemResponse } from './stemScene';
 
 export const HISTORY = 96;
 export function createArtState() {
-  return { audio: createStemSceneState(), time: 0, lastTime: -1, sample: -1, head: 0, count: 0,
+  return { music: createMusicalMotion(), audio: createStemSceneState(), time: 0, lastTime: -1, sample: -1, head: 0, count: 0,
     history: stemRoles.map(() => new Float32Array(HISTORY)),
     heldLevels: new Float32Array(5), heldPulse: 0, bands: new Float32Array(5), enabled: new Uint8Array(5) };
 }
