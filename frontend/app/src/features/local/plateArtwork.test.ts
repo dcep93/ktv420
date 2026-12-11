@@ -83,7 +83,7 @@ test('fully lit artwork remains bounded, pause-stable and independent of Origina
   drawPlate({ c, w: 2400, h: 1200, state }, field); assert.equal(marks.length, 0);
 });
 
-test('plate has no brightness floor, suppresses averages, and preserves peaks without Original', async () => {
+test('a lone stem follows absolute level without a brightness floor or Original contribution', async () => {
   const { drawPlate } = await import('../stems/player/visuals/resonancePlate');
   const { createArtState } = await import('../stems/player/visuals/artSceneState');
   const state = createArtState();
@@ -91,16 +91,13 @@ test('plate has no brightness floor, suppresses averages, and preserves peaks wi
   const c = { set fillStyle(value: string) { colors.push(value); }, beginPath() {}, fill() {}, rect() {} } as unknown as CanvasRenderingContext2D;
   const alpha = (value: string) => Number(value.slice(value.lastIndexOf(',') + 1, -1));
   let previous = 0;
-  for (const level of [.01, .1, .5, .8, 1]) {
+  for (const level of [.000001, .01, .1, .5, .8, 1]) {
     state.audio.levels.vocals = level; state.audio.levels.original = 1; colors.length = 0;
     drawPlate({ c, w: 800, h: 400, state }, { width: 1, height: 1, grains: new Float32Array([.5,.5,1,2]) });
     assert.equal(colors.length, 1, 'Original cannot enable the three silent stems');
     const after = alpha(colors[0]);
     assert.ok(after > previous); previous = after;
-    if (level === .01) assert.ok(after < .00001, 'near silence must not retain a brightness floor');
-    if (level === .5) assert.equal(after, .125);
-    if (level === 1) assert.equal(after, 1);
-    else assert.ok(after < level * level);
+    assert.ok(Math.abs(after - level) < 1e-12, '100% of a quiet mix must remain quiet');
   }
 });
 
@@ -124,14 +121,26 @@ test('every grain keeps one exact palette color at all times and levels', async 
     const paints = await renderGrain(role, [1,.8,.5,.1], time);
     assert.equal(paints.length, 1);
     assert.deepEqual(paints[0].slice(0,3), palette[role]);
-    assert.equal(paints[0][3], [1,.8,.5,.1][role] ** 3);
+    assert.ok(paints[0][3] > 0 && paints[0][3] <= [1,.8,.5,.1][role]);
   }
 });
 
 test('muted pixels disappear without changing or reallocating neighboring colors', async () => {
   assert.deepEqual(await renderGrain(0, [0,1,1,1]), []);
   assert.deepEqual(await renderGrain(1, [0,1,1,1]), [[190,144,93,1]]);
-  assert.deepEqual(await renderGrain(2, [0,0,.5,0]), [[255,123,195,.125]]);
+  assert.deepEqual(await renderGrain(2, [0,0,.5,0]), [[255,123,195,.5]]);
+});
+
+test('quiet Other gains visibility with its mix share but stays limited by absolute volume', async () => {
+  const opacity = async (levels: number[]) => (await renderGrain(3, levels))[0][3];
+  const crowded = await opacity([.1, .1, .1, .1]);
+  const dominant = await opacity([.02, .02, .02, .1]);
+  const alone = await opacity([0, 0, 0, .1]);
+  assert.ok(crowded > .02 && crowded < .03);
+  assert.ok(dominant > crowded && dominant < alone);
+  assert.ok(Math.abs(alone - .1) < 1e-12, 'a quiet solo must not become fully opaque');
+  assert.ok(await opacity([0, 0, 0, .05]) < alone, 'lower fader levels must still dim a solo');
+  assert.ok(await opacity([.05, .05, .05, .05]) < crowded, 'turning the whole mix down must dim it');
 });
 
 test('balanced image pixels stay within their own cells at full brightness', async () => {

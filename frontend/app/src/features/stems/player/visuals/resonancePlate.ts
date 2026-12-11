@@ -18,11 +18,20 @@ export function drawPlate({ c, w, h, state }: ArtFrame, artwork: PlateArtwork = 
   const width = artwork.width * scale, height = artwork.height * scale;
   const left = (w - width) / 2, top = (h - height) / 2;
   const groups = groupsFor(artwork);
+  let totalEnergy = 0;
+  for (let role = 0; role < 4; role++) {
+    const level = Math.max(0, Math.min(1, state.audio.levels[stemRoles[role]]));
+    totalEnergy += level * level;
+  }
   for (let role = 0; role < 4; role++) {
     const indices = groups[role];
     const level = Math.max(0, Math.min(1, state.audio.levels[stemRoles[role]]));
     if (!indices.length || level <= 0) continue;
-    c.fillStyle = `rgba(${sceneColors[stemRoles[role]]},${level ** 3})`; c.beginPath();
+    // Dominant stems get a visibility lift, capped by their absolute level.
+    // Smoothed energy shares exclude Original and preserve fader changes.
+    const share = level * level / totalEnergy;
+    const opacity = level ** 3 + share * (level - level ** 3);
+    c.fillStyle = `rgba(${sceneColors[stemRoles[role]]},${opacity})`; c.beginPath();
     for (const i of indices) {
       // Fixed cells cannot overlap. Audio changes opacity, never color or location.
       const grain = scale * .92 * Math.sqrt(artwork.grains[i + 2]);
