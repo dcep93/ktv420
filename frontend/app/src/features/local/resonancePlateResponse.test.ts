@@ -29,17 +29,39 @@ function plate() {
   };
 }
 
-test('plate shows a short hit promptly and clears its tail before the next hit', () => {
+test('plate softens short hits and lingers through gaps before fading to silence', () => {
   const scene = plate();
   assert.equal(scene.draw(0), 0);
   scene.setAmplitude(.2);
-  assert.ok(scene.draw(1 / 60) > .08, 'the first frame must visibly respond');
+  const first = scene.draw(1 / 60);
+  assert.ok(first > .005 && first < .025, 'the first frame responds without a bright flash');
   scene.draw(2 / 60);
   const peak = scene.draw(3 / 60);
-  assert.ok(peak > .28 && peak < .35, 'a 50 ms hit retains most of its brightness');
+  assert.ok(peak > .1 && peak < .15, 'a 50 ms hit is visible but softened');
   scene.setAmplitude(0);
   for (let frame = 4; frame < 9; frame++) scene.draw(frame / 60);
-  assert.ok(scene.draw(9 / 60) < .001, 'the light must recede promptly after the hit');
+  const tail = scene.draw(9 / 60);
+  assert.ok(tail > peak * .35 && tail < peak * .5, 'a 100 ms gap retains a visible, fading image');
+  let previous = tail;
+  for (let frame = 10; frame <= 63; frame++) {
+    const current = scene.draw(frame / 60);
+    assert.ok(current < previous, 'silence fades smoothly without a brightness floor');
+    previous = current;
+  }
+  assert.ok(previous < .0001, 'the image still becomes dark during sustained silence');
+});
+
+test('rapid repeated hits sustain the artwork instead of flashing on and off', () => {
+  const scene = plate(); scene.draw(0);
+  const settled: number[] = [];
+  for (let frame = 1; frame <= 120; frame++) {
+    scene.setAmplitude((frame - 1) % 6 < 3 ? .2 : 0);
+    const opacity = scene.draw(frame / 60);
+    if (frame > 114) settled.push(opacity);
+  }
+  const peak = Math.max(...settled), trough = Math.min(...settled);
+  assert.ok(peak > .1, 'repeated hits must remain clearly visible');
+  assert.ok(trough > peak * .6, 'short gaps must not blink the artwork off');
 });
 
 test('plate attack and release agree at 30, 60 and 120 fps', () => {

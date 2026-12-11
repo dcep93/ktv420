@@ -13,9 +13,9 @@ import { drawGlass } from './glassworks';
 
 export type ArtScene = 'signal-loom' | 'ink-tank' | 'resonance-plate' | 'glassworks' | 'beach' | 'aquarium' | 'rock-show' | 'disco-ball';
 const states = new WeakMap<HTMLCanvasElement, ArtState>();
-// Fast attacks preserve short hits before the plate's cubic contrast curve.
-// The shorter release separates successive notes; rates are per second.
-const plateResponse = { attack: 60, release: 24 };
+// A gentle rise and lingering release keep the artwork stable between hits.
+// Rates are per second, before the plate's cubic contrast curve.
+const plateResponse = { attack: 24, release: 3 };
 export function resetArtScene(canvas: HTMLCanvasElement) { states.delete(canvas); }
 export function drawArtScene(mode: ArtScene, canvas: HTMLCanvasElement, voices: StemVoice[], time: number, playing: boolean, artwork?: PlateArtwork) {
   const surface = beginVisualizer(canvas); if (!surface) return;
