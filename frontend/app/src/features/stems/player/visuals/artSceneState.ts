@@ -1,5 +1,5 @@
 import { bandLevel } from './analysis';
-import { color, createStemSceneState, seed, stemRole, stemRoles, updateStemScene, type StemVoice } from './stemScene';
+import { color, createStemSceneState, seed, stemRole, stemRoles, updateStemScene, type StemVoice, type StemResponse } from './stemScene';
 
 export const HISTORY = 96;
 export function createArtState() {
@@ -8,7 +8,7 @@ export function createArtState() {
     heldLevels: new Float32Array(5), heldPulse: 0, bands: new Float32Array(5), enabled: new Uint8Array(5) };
 }
 export type ArtState = ReturnType<typeof createArtState>;
-export function updateArtState(state: ArtState, voices: StemVoice[], time: number, playing: boolean) {
+export function updateArtState(state: ArtState, voices: StemVoice[], time: number, playing: boolean, response?: StemResponse) {
   time = Number.isFinite(time) ? Math.max(0, time) : 0;
   const reset = state.lastTime < 0 || time < state.lastTime || time - state.lastTime > .5;
   const dt = reset ? 0 : Math.max(0, time - state.lastTime);
@@ -20,7 +20,7 @@ export function updateArtState(state: ArtState, voices: StemVoice[], time: numbe
   if (playing || reset) state.time = time;
   state.lastTime = time;
   if (playing || reset) {
-    updateStemScene(state.audio, voices, time, playing);
+    updateStemScene(state.audio, voices, time, playing, response);
     stemRoles.forEach((role, i) => { state.heldLevels[i] = state.audio.levels[role]; });
     state.heldPulse = state.audio.pulse;
   }

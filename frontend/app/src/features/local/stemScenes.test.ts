@@ -160,8 +160,8 @@ for (const mode of artModes) test(`${mode} is bounded at full height, supports s
     voices.forEach(v => { v.audible = false; });
     s.reset(); drawArtScene(mode, s.canvas, voices, 2, true);
     assert.equal(s.read().marks, 1);
-    for (const v of voices) {
-      v.audible = true; s.reset(); drawArtScene(mode, s.canvas, voices, 2.1, true);
+    for (const [index, v] of voices.entries()) {
+      v.audible = true; s.reset(); drawArtScene(mode, s.canvas, voices, 2.1 + index / 60, true);
       if (mode === 'resonance-plate' && v.input) assert.equal(s.read().marks, 1, 'Original must not light Resonance Plate');
       else assert.ok(s.read().marks > 1, `${mode} should draw ${v.name}`);
       v.audible = false;

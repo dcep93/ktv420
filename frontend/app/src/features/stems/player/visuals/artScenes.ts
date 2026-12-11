@@ -13,11 +13,14 @@ import { drawGlass } from './glassworks';
 
 export type ArtScene = 'signal-loom' | 'ink-tank' | 'resonance-plate' | 'glassworks' | 'beach' | 'aquarium' | 'rock-show' | 'disco-ball';
 const states = new WeakMap<HTMLCanvasElement, ArtState>();
+// Fast attacks preserve short hits before the plate's cubic contrast curve.
+// The shorter release separates successive notes; rates are per second.
+const plateResponse = { attack: 60, release: 24 };
 export function resetArtScene(canvas: HTMLCanvasElement) { states.delete(canvas); }
 export function drawArtScene(mode: ArtScene, canvas: HTMLCanvasElement, voices: StemVoice[], time: number, playing: boolean, artwork?: PlateArtwork) {
   const surface = beginVisualizer(canvas); if (!surface) return;
   let state = states.get(canvas); if (!state) { state = createArtState(); states.set(canvas, state); }
-  updateArtState(state, voices, time, playing);
+  updateArtState(state, voices, time, playing, mode === 'resonance-plate' ? plateResponse : undefined);
   const { context: c, width: w, height: h } = surface;
   try {
     c.fillStyle = surface.background; c.fillRect(0, 0, w, h);
