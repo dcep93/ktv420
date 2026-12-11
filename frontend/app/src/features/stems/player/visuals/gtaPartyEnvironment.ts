@@ -1,3 +1,4 @@
+import { gta6HitPulse } from './gta6Effects';
 import { GTA6_CYCLE, GTA6_INTERVALS, gta6Point, gta6RoadSlope, gta6Sections, gta6Tunnel, type Gta6Point, type Gta6View } from './gta6Route';
 import { seed } from './stemScene';
 import type { Gta6AudioFrame } from './gta6Audio';
@@ -63,7 +64,7 @@ function building(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,side:n
   drawGtaPartyFacadePanels(c,v,d,z,inner,outer,height,audio);
   if(id%3===0) {
     const a=p(inner,height*.7),b=p(inner,height*.32);
-    stroke(c,[a,b],rgba('255,217,153',.35+l.drums*.65),Math.max(1,a.scale*.23));
+    stroke(c,[a,b],rgba('255,217,153',.1+l.drums*.9),Math.max(1,a.scale*.23));
     stroke(c,[{x:a.x+side*a.scale*.22,y:a.y,scale:a.scale},{x:b.x+side*b.scale*.22,y:b.y,scale:b.scale}],rgba('112,229,255',.25+l.other*.5),Math.max(.5,a.scale*.08));
   }
 }
@@ -71,13 +72,13 @@ function building(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,side:n
 function streetlight(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,side:number,l:Gta6Lights) {
   const p=(s:number,y:number)=>gta6Point(v,d,z,s,y),foot=p(side*1.32,0),top=p(side*1.32,8),tip=p(side*.92,8.1);
   stroke(c,[foot,top,tip],'#354158',Math.max(.7,foot.scale*.1));
-  stroke(c,[p(side*.94,8.08),p(side*1.12,8.08)],rgba('255,231,190',.35+l.drums*.65),Math.max(1,foot.scale*.1));
+  stroke(c,[p(side*.94,8.08),p(side*1.12,8.08)],rgba('255,231,190',.1+l.drums*.9),Math.max(1,foot.scale*.1));
   const radius=Math.max(1,foot.scale*(.3+l.drums*.32));
   const glow=c.createRadialGradient(tip.x,tip.y,0,tip.x,tip.y,radius*5);
-  glow.addColorStop(0,rgba('255,200,119',.08+l.drums*.48));glow.addColorStop(1,'rgba(255,200,119,0)');
+  glow.addColorStop(0,rgba('255,200,119',.015+l.drums*.65));glow.addColorStop(1,'rgba(255,200,119,0)');
   c.fillStyle=glow;c.fillRect(tip.x-radius*5,tip.y-radius*5,radius*10,radius*10);
   const a=gta6Point(v,d,z,side*.81),b=gta6Point(v,d,z+15,side*.86);
-  polygon(c,[{...a,x:a.x-foot.scale*.22},{...a,x:a.x+foot.scale*.22},{...b,x:b.x+b.scale*.12},{...b,x:b.x-b.scale*.12}],rgba('86,183,227',.05+l.bass*.1+l.drums*.08));
+  polygon(c,[{...a,x:a.x-foot.scale*.22},{...a,x:a.x+foot.scale*.22},{...b,x:b.x+b.scale*.12},{...b,x:b.x-b.scale*.12}],rgba('86,183,227',.01+l.drums*.24));
 }
 
 function portal(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,l:Gta6Lights) {
@@ -112,6 +113,7 @@ function destinationSign(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number
 
 export function drawGtaPartyRoad(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gta6Lights,audio:Gta6AudioFrame) {
   const sections=gta6Sections(v,d);
+  const beat=gta6HitPulse(audio.drumHits,audio.effectTime,9);
   for(let i=sections.length-2;i>=0;i--) {
     const near=sections[i],far=sections[i+1],world=d+(near+far)/2,tunnel=gta6Tunnel(world);
     const p=(z:number,side:number,height=0)=>gta6Point(v,d,z,side,height);
@@ -133,6 +135,8 @@ export function drawGtaPartyRoad(c:CanvasRenderingContext2D,v:Gta6View,d:number,
     strip(-3,3,tunnel?'#101625':'#131726');
     strip(-1.12,1.12,grid%2?'#151c2c':'#182031');
     strip(-1,1,grid%2?'#101727':'#121a29');
+    // Fixture spill stays on the asphalt, so beats read even between lamp posts.
+    if(beat>0)strip(-1,1,rgba('255,218,161',beat*.13));
     // Wet asphalt: reflected light is narrow and aligned with the road.
     for(const side of [-1,1]) {
       strip(side*.94,side*.99,rgba('17,180,226',.06+l.bass*.21));
@@ -155,8 +159,8 @@ export function drawGtaPartyRoad(c:CanvasRenderingContext2D,v:Gta6View,d:number,
       if(mark&&index%2===0) {
         stroke(c,[p(near,-1.12,0),p(near,-1.12,10),p(near,1.12,10),p(near,1.12,0)],'#4a4b62',Math.max(.6,v.focal/near*.22));
         for(const side of [-1,1]) {
-          polygon(c,[p(near,side*.54,9.96),p(near+5,side*.54,9.96),p(near+5,side*.64,9.96),p(near,side*.64,9.96)],rgba('255,224,167',.3+fixture*.7));
-          polygon(c,[p(near,side*.47),p(near+8,side*.47),p(near+8,side*.62),p(near,side*.62)],rgba('255,203,132',.025+fixture*.16));
+          polygon(c,[p(near,side*.54,9.96),p(near+5,side*.54,9.96),p(near+5,side*.64,9.96),p(near,side*.64,9.96)],rgba('255,224,167',.1+fixture*.9));
+          polygon(c,[p(near,side*.47),p(near+8,side*.47),p(near+8,side*.62),p(near,side*.62)],rgba('255,203,132',.01+fixture*.28));
         }
       }
     } else if(mark) {

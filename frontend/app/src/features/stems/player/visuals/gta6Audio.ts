@@ -7,6 +7,7 @@ const emptyLevels = (): Record<Role, number> => ({ drums: 0, bass: 0, vocals: 0,
 export const GTA6_OTHER_BANDS = [[100, 300], [300, 800], [800, 2000], [2000, 5000], [5000, 10000]] as const;
 const WAVE_SAMPLES = 48;
 const MAX_HITS = 8;
+const PHRASE_SAMPLES = 96;
 function hitHistory() {
   return { times: new Float64Array(MAX_HITS), strengths: new Float32Array(MAX_HITS), count: 0, last: -Infinity };
 }
@@ -16,6 +17,7 @@ export function createGta6AudioState() {
     levels: emptyLevels(), targets: emptyLevels(), previous: emptyLevels(),
     otherBands: new Float32Array(5), bandTargets: new Float32Array(5),
     vocalSamples: new Float32Array(WAVE_SAMPLES), waveTargets: new Float32Array(WAVE_SAMPLES),
+    vocalHistory: new Float32Array(PHRASE_SAMPLES), vocalHead: 0, vocalTick: -1,
     drumHits: hitHistory(), bassHits: hitHistory(), lastTime: -1, effectTime: 0,
   };
 }
@@ -23,7 +25,17 @@ export type Gta6AudioFrame = ReturnType<typeof createGta6AudioState>;
 
 /** Fixed absolute sensitivity: no running maximum or per-track normalization. */
 function sensitivity(rms: number) {
-  return 1 - Math.exp(-6 * Math.pow(Math.max(0, rms), .72));
+  // Preserve musical contrast: low-level separation bleed must not keep every
+  // layer lit, and ordinary notes need room to grow before the curve saturates.
+  return Math.pow(1 - Math.exp(-8 * Math.max(0, rms)), 1.25);
+}
+
+/** Recent vocal phrases travel along the roadside, newest nearest the car. */
+export function gta6VocalPhrase(audio: Gta6AudioFrame, age: number) {
+  const offset = Math.max(0, Math.min(PHRASE_SAMPLES - 1, age * 30));
+  const whole = Math.floor(offset), fraction = offset - whole;
+  const at = (back: number) => audio.vocalHistory[(audio.vocalHead - back + PHRASE_SAMPLES) % PHRASE_SAMPLES];
+  return at(whole) * (1 - fraction) + at(Math.min(PHRASE_SAMPLES - 1, whole + 1)) * fraction;
 }
 function spectrumBand(data: Uint8Array, analyser: AnalyserNode, low: number, high: number) {
   const start = frequencyBin(low, analyser.context.sampleRate, analyser.fftSize);
@@ -78,9 +90,19 @@ export function updateGta6Audio(state: Gta6AudioFrame, voices: readonly StemVoic
   if (reset) {
     clearHits(state.drumHits); clearHits(state.bassHits); state.effectTime = 0;
     state.vocalSamples.fill(0); state.otherBands.fill(0);
+    state.vocalHistory.fill(0); state.vocalHead = 0; state.vocalTick = -1;
     for (const role of roles) { state.levels[role] = 0; state.previous[role] = 0; }
   }
   state.lastTime = time;
+  const enabled = (role: Role) => voices.some(voice => voice.audible && (voice.input || stemRole(voice.name, voice.input) === role));
+  if (!playing && !reset) {
+    for (const role of roles) if (!enabled(role)) state.levels[role] = state.targets[role] = state.previous[role] = 0;
+    if (!enabled('drums')) clearHits(state.drumHits);
+    if (!enabled('bass')) clearHits(state.bassHits);
+    if (!enabled('vocals')) { state.vocalSamples.fill(0); state.vocalHistory.fill(0); }
+    if (!enabled('other')) state.otherBands.fill(0);
+    return state;
+  }
   if (playing) state.effectTime += dt;
   for (const role of roles) state.targets[role] = 0;
   state.bandTargets.fill(0); state.waveTargets.fill(0);
@@ -110,21 +132,31 @@ export function updateGta6Audio(state: Gta6AudioFrame, voices: readonly StemVoic
     const target = Math.min(1, state.targets[role]); state.targets[role] = target;
     const attack = role === 'drums' ? 40 : role === 'bass' ? 16 : 12;
     const release = role === 'drums' ? 19 : role === 'bass' ? 4 : 6;
-    const blend = reset ? 1 : 1 - Math.exp(-Math.max(.016, dt) * (target > state.levels[role] ? attack : release));
-    state.levels[role] = target === 0 ? 0 : state.levels[role] + (target - state.levels[role]) * blend;
+    const blend = reset ? 1 : 1 - Math.exp(-dt * (target > state.levels[role] ? attack : release));
+    state.levels[role] = !enabled(role) ? 0 : state.levels[role] + (target - state.levels[role]) * blend;
   }
   for (let i = 0; i < state.otherBands.length; i++) {
     const target = Math.min(1, state.bandTargets[i]);
-    const blend = reset ? 1 : 1 - Math.exp(-Math.max(.016, dt) * (target > state.otherBands[i] ? 15 : 6));
-    state.otherBands[i] = state.targets.other === 0 ? 0 : state.otherBands[i] + (target - state.otherBands[i]) * blend;
+    const blend = reset ? 1 : 1 - Math.exp(-dt * (target > state.otherBands[i] ? 15 : 6));
+    state.otherBands[i] = !enabled('other') ? 0 : state.otherBands[i] + (target - state.otherBands[i]) * blend;
   }
   for (let i = 0; i < state.vocalSamples.length; i++) {
     const target = Math.max(-1, Math.min(1, state.waveTargets[i]));
-    state.vocalSamples[i] = state.targets.vocals === 0 ? 0 : state.vocalSamples[i] + (target - state.vocalSamples[i]) * (reset ? 1 : .45);
+    state.vocalSamples[i] = !enabled('vocals') ? 0 : state.vocalSamples[i] + (target - state.vocalSamples[i]) * (reset ? 1 : 1 - Math.exp(-dt * 36));
   }
-  if (state.targets.drums === 0) clearHits(state.drumHits);
+  const tick = Math.floor(time * 30);
+  if (!enabled('vocals')) state.vocalHistory.fill(0);
+  if (tick !== state.vocalTick) {
+    const steps = state.vocalTick < 0 ? 1 : Math.min(PHRASE_SAMPLES, Math.max(1, tick - state.vocalTick));
+    for (let i = 0; i < steps; i++) {
+      state.vocalHead = (state.vocalHead + 1) % PHRASE_SAMPLES;
+      state.vocalHistory[state.vocalHead] = state.levels.vocals;
+    }
+    state.vocalTick = tick;
+  }
+  if (!enabled('drums')) clearHits(state.drumHits);
   else updateHits(state.drumHits, state.effectTime, state.targets.drums - state.previous.drums, .65, .12, playing && !reset && dt > 0);
-  if (state.targets.bass === 0) clearHits(state.bassHits);
+  if (!enabled('bass')) clearHits(state.bassHits);
   else updateHits(state.bassHits, state.effectTime, state.targets.bass - state.previous.bass, 1.4, .22, playing && !reset && dt > 0);
   for (const role of roles) state.previous[role] = state.targets[role];
   return state;

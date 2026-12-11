@@ -109,12 +109,12 @@ test('each solo stem and original changes lighting; mute immediately restores th
   }
 });
 
-test('only drums and Original drive the restrained whole-scene illumination in either variant',()=>{
+test('reactive lighting stays on scene objects without a whole-screen flash in either variant',()=>{
   for(const party of [false,true])for(const role of ['drums','bass','vocals','other','original']) {
     const r=recordingCanvas(),v=voice(role,role==='original');
     drawGta6(r.canvas,[v],1,true,party);
     const ops=r.take();
-    assert.equal(ops.some(o=>o[0]==='globalCompositeOperation'&&o[1]==='screen'),role==='drums'||role==='original');
+    assert.ok(!ops.some(o=>o[0]==='globalCompositeOperation'&&o[1]==='screen'));
     v.audible=false;drawGta6(r.canvas,[v],1,false,party);
     assert.ok(!r.take().some(o=>o[0]==='globalCompositeOperation'&&o[1]==='screen'));
   }

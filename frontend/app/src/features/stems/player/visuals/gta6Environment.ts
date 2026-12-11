@@ -1,3 +1,4 @@
+import { gta6HitPulse } from './gta6Effects';
 import { GTA6_CYCLE, GTA6_INTERVALS, gta6Point, gta6RoadSlope, gta6Sections, gta6Tunnel, type Gta6Point, type Gta6View } from './gta6Route';
 import { seed } from './stemScene';
 import type { Gta6AudioFrame } from './gta6Audio';
@@ -31,7 +32,7 @@ export function drawGta6Sky(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gta
     for(let row=0;row<9;row++)for(let col=0;col<4;col++) {
       if(seed(i*91+row*7+col+layer*903)<.42)continue;
       const sweep=.5+.5*Math.sin(row*.6+i*.8+d*Math.PI/400);
-      c.fillStyle=rgba(layer===1?'247,171,165':'134,182,221',.12+seed(i+row+col)*.19+l.vocals*sweep*.7);
+      c.fillStyle=rgba(layer===1?'247,171,165':'134,182,221',.04+seed(i+row+col)*.08+l.vocals*(.65+.35*sweep)*.9);
       c.fillRect(x+bw*(.14+col*.2),y+bh*(.12+row*.085),Math.max(.45,bw*.055),Math.max(.55,h*.0018));
     }
   }
@@ -53,7 +54,7 @@ function building(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,side:n
     if(seed(id*83+row*13+col)<.28)continue;
     const s=inner+(outer-inner)*(.09+col*.18),s2=s+(outer-inner)*.08,y=height*(1-row/14);
     const sweep=.5+.5*Math.cos(row*.55+d*Math.PI*11/2400+id);
-    polygon(c,[p(s,y),p(s2,y),p(s2,y-height*.026),p(s,y-height*.026)],rgba(id%3?'139,188,236':'255,169,176',.15+seed(id+row+col)*.23+l.vocals*sweep*.7));
+    polygon(c,[p(s,y),p(s2,y),p(s2,y-height*.026),p(s,y-height*.026)],rgba(id%3?'139,188,236':'255,169,176',.05+seed(id+row+col)*.08+l.vocals*(.65+.35*sweep)*.9));
   }
   if(id%3===0) {
     const a=p(inner,height*.7),b=p(inner,height*.32);
@@ -65,10 +66,10 @@ function building(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,side:n
 function streetlight(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,side:number,l:Gta6Lights) {
   const p=(s:number,y:number)=>gta6Point(v,d,z,s,y),foot=p(side*1.32,0),top=p(side*1.32,8),tip=p(side*.92,8.1);
   stroke(c,[foot,top,tip],'#354158',Math.max(.7,foot.scale*.1));
-  stroke(c,[p(side*.94,8.08),p(side*1.12,8.08)],rgba('255,231,190',.35+l.drums*.4),Math.max(1,foot.scale*.1));
-  const radius=Math.max(1,foot.scale*(.3+l.drums*.12));
+  stroke(c,[p(side*.94,8.08),p(side*1.12,8.08)],rgba('255,231,190',.12+l.drums*.85),Math.max(1,foot.scale*.1));
+  const radius=Math.max(1,foot.scale*(.24+l.drums*.24));
   const glow=c.createRadialGradient(tip.x,tip.y,0,tip.x,tip.y,radius*5);
-  glow.addColorStop(0,rgba('255,200,119',.06+l.drums*.2));glow.addColorStop(1,'rgba(255,200,119,0)');
+  glow.addColorStop(0,rgba('255,200,119',.015+l.drums*.45));glow.addColorStop(1,'rgba(255,200,119,0)');
   c.fillStyle=glow;c.fillRect(tip.x-radius*5,tip.y-radius*5,radius*10,radius*10);
   const a=gta6Point(v,d,z,side*.81),b=gta6Point(v,d,z+15,side*.86);
   polygon(c,[{...a,x:a.x-foot.scale*.22},{...a,x:a.x+foot.scale*.22},{...b,x:b.x+b.scale*.12},{...b,x:b.x-b.scale*.12}],rgba('86,183,227',.05+l.bass*.1+l.drums*.08));
@@ -106,6 +107,7 @@ function destinationSign(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number
 
 export function drawGta6Road(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gta6Lights,audio:Gta6AudioFrame) {
   const sections=gta6Sections(v,d);
+  const beat=gta6HitPulse(audio.drumHits,audio.effectTime,9);
   for(let i=sections.length-2;i>=0;i--) {
     const near=sections[i],far=sections[i+1],world=d+(near+far)/2,tunnel=gta6Tunnel(world);
     const p=(z:number,side:number,height=0)=>gta6Point(v,d,z,side,height);
@@ -127,6 +129,8 @@ export function drawGta6Road(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gt
     strip(-3,3,tunnel?'#101625':'#131726');
     strip(-1.12,1.12,grid%2?'#151c2c':'#182031');
     strip(-1,1,grid%2?'#101727':'#121a29');
+    // Fixture spill stays on the asphalt, so beats read even between lamp posts.
+    if(beat>0)strip(-1,1,rgba('255,218,161',beat*.055));
     // Wet asphalt: reflected light is narrow and aligned with the road.
     for(const side of [-1,1]) {
       strip(side*.94,side*.99,rgba('17,180,226',.025+l.bass*.12));
@@ -143,16 +147,20 @@ export function drawGta6Road(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gt
       for(const side of [-1,1]) {
         polygon(c,[p(near,side*1.12),p(far,side*1.12),p(far,side*1.12,10),p(near,side*1.12,10)],grid%2?'#252b40':'#22283c');
         // Music changes the light on concrete, never the shape of the wall.
-        polygon(c,[p(near,side*1.12),p(far,side*1.12),p(far,side*1.12,10),p(near,side*1.12,10)],rgba('162,143,192',l.vocals*.13));
+        polygon(c,[p(near,side*1.12),p(far,side*1.12),p(far,side*1.12,10),p(near,side*1.12,10)],rgba('162,143,192',l.vocals*.2));
         polygon(c,[p(near,side*1.12),p(far,side*1.12),p(far,side*1.12,.7),p(near,side*1.12,.7)],rgba('124,190,218',.025+audio.otherBands[side<0?1:3]*.16));
+        for(let band=0;band<5;band++) {
+          const y=.85+band*.2,energy=audio.otherBands[band];
+          stroke(c,[p(far,side*1.115,y),p(near,side*1.115,y)],rgba('173,147,235',energy*.65),Math.max(.5,v.focal/near*(.035+energy*.06)));
+        }
         for(const level of [.45,3.2,7.5])stroke(c,[p(far,side*1.12,level),p(near,side*1.12,level)],rgba(level===.45?'93,216,248':'128,139,175',level===.45?.2+l.bass*.16:.17),Math.max(.5,v.focal/near*.055));
       }
       polygon(c,[p(near,-1.12,10),p(far,-1.12,10),p(far,1.12,10),p(near,1.12,10)],grid%2?'#151b2d':'#1a2033');
       if(mark&&index%2===0) {
         stroke(c,[p(near,-1.12,0),p(near,-1.12,10),p(near,1.12,10),p(near,1.12,0)],'#4a4b62',Math.max(.6,v.focal/near*.22));
         for(const side of [-1,1]) {
-          polygon(c,[p(near,side*.54,9.96),p(near+5,side*.54,9.96),p(near+5,side*.64,9.96),p(near,side*.64,9.96)],rgba('218,231,245',.52+fixture*.4));
-          polygon(c,[p(near,side*.47),p(near+8,side*.47),p(near+8,side*.62),p(near,side*.62)],rgba('174,200,225',.025+fixture*.08));
+          polygon(c,[p(near,side*.54,9.96),p(near+5,side*.54,9.96),p(near+5,side*.64,9.96),p(near,side*.64,9.96)],rgba('218,231,245',.12+fixture*.85));
+          polygon(c,[p(near,side*.37),p(near+10,side*.37),p(near+10,side*.68),p(near,side*.68)],rgba('174,200,225',.01+fixture*.16));
         }
       }
     } else if(mark) {

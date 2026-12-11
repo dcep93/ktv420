@@ -1,38 +1,30 @@
-import type { Gta6AudioFrame } from './gta6Audio';
+import type { Gta6AudioFrame, Gta6HitHistory } from './gta6Audio';
 
-/** White/amber hits propagate along real overhead fixtures. */
+/** Audio-triggered accents, with a short attack and a smooth tail. */
+export function gta6HitPulse(hits: Gta6HitHistory, time: number, decay: number) {
+  let pulse = 0;
+  for (let i = 0; i < hits.count; i++) {
+    const age = Math.max(0, time - hits.times[i]);
+    const shape = (1 - Math.exp(-age * 90)) * Math.exp(-age * decay);
+    pulse = Math.max(pulse, hits.strengths[i] * shape * 2.2);
+  }
+  return Math.min(1, pulse);
+}
+
+/** White/amber drum hits illuminate fixtures, with a chase into the distance. */
 export function gta6FixtureEnergy(audio: Gta6AudioFrame, z: number) {
-  let hit = 0;
+  let chase = 0;
   for (let i = 0; i < audio.drumHits.count; i++) {
     const age = audio.effectTime - audio.drumHits.times[i];
     const distance = Math.abs(z - (12 + age * 500));
-    hit = Math.max(hit, Math.max(0, 1 - distance / 65) * (1 - age / .65) * audio.drumHits.strengths[i]);
+    chase = Math.max(chase, Math.max(0, 1 - distance / 65) * Math.max(0, 1 - age / .65) * audio.drumHits.strengths[i]);
   }
-  return Math.min(1, audio.levels.drums * .65 + hit);
+  const pulse = gta6HitPulse(audio.drumHits, audio.effectTime, 9);
+  return Math.min(1, audio.levels.drums * .18 + pulse * .85 + chase * .3);
 }
 
-export function createGta6SceneLight() { return { level: 0, lastTime: -1 }; }
-export type Gta6SceneLight = ReturnType<typeof createGta6SceneLight>;
-
-/** Nearby fixtures gently illuminate the scene; silence fades and mute clears. */
-export function updateGta6SceneLight(state: Gta6SceneLight, audio: Gta6AudioFrame, time: number, playing: boolean, enabled: boolean) {
-  const reset = state.lastTime < 0 || time < state.lastTime || time - state.lastTime > .5;
-  const dt = reset ? 0 : Math.max(0, Math.min(.1, time - state.lastTime));
-  state.lastTime = time;
-  const target = (gta6FixtureEnergy(audio, 24) + gta6FixtureEnergy(audio, 60) + gta6FixtureEnergy(audio, 100)) / 3;
-  if (!enabled) state.level = 0;
-  else if (reset) state.level = target;
-  else if (playing) state.level += (target - state.level) * (1 - Math.exp(-dt * (target > state.level ? 14 : 5)));
-  return state.level;
-}
-
-export function drawGta6SceneLight(c: CanvasRenderingContext2D, w: number, h: number, level: number, party: boolean) {
-  if (level <= 0) return;
-  c.save();
-  // Screen blending lifts existing detail. Even maximum input adds only a
-  // restrained warm illumination, with no exposure jumps or geometry changes.
-  c.globalCompositeOperation = 'screen';
-  c.fillStyle = `rgba(255,226,190,${Math.min(1, level) * (party ? .035 : .025)})`;
-  c.fillRect(0, 0, w, h);
-  c.restore();
+/** Bass notes hold a pool of light; their attacks make it breathe distinctly. */
+export function gta6BassDrive(audio: Gta6AudioFrame, party: boolean) {
+  const pulse = gta6HitPulse(audio.bassHits, audio.effectTime, 5);
+  return Math.min(1, audio.levels.bass * (party ? 1.05 : .85) + pulse * (party ? .75 : .45));
 }

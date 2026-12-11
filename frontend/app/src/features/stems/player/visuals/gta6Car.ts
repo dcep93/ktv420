@@ -13,7 +13,7 @@ export function drawGta6Car(c:CanvasRenderingContext2D,v:Gta6View,distance:numbe
   };
   ellipse(0,.055,.65,.105,'rgba(0,0,8,.74)');
   // A small reflected pool stays beneath the chassis; bass changes brightness only.
-  for(let i=3;i>0;i--)ellipse(0,.055,.51+i*.035,.025+i*.018,`rgba(96,170,194,${(.018+bass*.11)/i})`);
+  for(let i=3;i>0;i--)ellipse(0,.055,.51+i*(.035+bass*.018),.025+i*.018,`rgba(96,190,220,${(.005+bass*.24)/i})`);
   // Tire sidewalls and flared wheel arches stay symmetric around the centerline.
   shape([[-.52,-.27],[-.37,-.28],[-.35,.015],[-.52,.015],[-.56,-.06]],'#050611');
   shape([[.52,-.27],[.37,-.28],[.35,.015],[.52,.015],[.56,-.06]],'#050611');

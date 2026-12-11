@@ -1049,3 +1049,9 @@
 
 .iframe-capture-link { width:min(760px, 100%); display:flex; justify-content:flex-end; margin:0 0 1rem; }
 .iframe-capture-link a { color:var(--accent, #ff7bc3); text-underline-offset:.2em; }
+
+.gta-stem-key { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin: .55rem .15rem; font-size: .75rem; line-height: 1.5; }
+.gta-stem-key__drums { color: #e6c99c; }
+.gta-stem-key__bass { color: #72cee2; }
+.gta-stem-key__vocals { color: #e9a4cd; }
+.gta-stem-key__other { color: #ba9de6; }

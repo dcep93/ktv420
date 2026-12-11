@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGta6AudioState, updateGta6Audio } from '../stems/player/visuals/gta6Audio';
+import { createGta6AudioState, updateGta6Audio, gta6VocalPhrase } from '../stems/player/visuals/gta6Audio';
 import type { StemVoice } from '../stems/player/visuals/stemScene';
 function source(name: string, amplitude = .15, harmonic = 1) {
   const control = { amplitude, harmonic, band: -1 };
@@ -100,4 +100,39 @@ test('narrow notes remain prominent in low and high bands without density normal
   const low = measure(180, 0), high = measure(7000, 4);
   assert.ok(high > .25, 'isolated high notes produce a clearly visible column');
   assert.ok(high > low * .7, 'wide high bands do not dilute narrow notes away');
+});
+
+
+test('quiet separation bleed stays below one percent while normal notes retain contrast', () => {
+  const measure = (amplitude: number) => updateGta6Audio(createGta6AudioState(), [source('vocals', amplitude).voice], 0, true).levels.vocals;
+  assert.ok(measure(.003) < .01);
+  assert.ok(measure(.14) > measure(.07) * 1.7);
+  assert.ok(measure(.14) < .6);
+});
+
+test('envelope timing is refresh-rate independent and natural silence releases smoothly', () => {
+  const values = [30, 60, 120].map(fps => {
+    const state = createGta6AudioState(), src = source('vocals', 0);
+    updateGta6Audio(state, [src.voice], 0, true); src.control.amplitude = .2;
+    for (let frame = 1; frame <= fps / 5; frame++) updateGta6Audio(state, [src.voice], frame / fps, true);
+    const level = state.levels.vocals;
+    src.control.amplitude = 0; updateGta6Audio(state, [src.voice], .2 + 1 / fps, true);
+    assert.ok(state.levels.vocals > 0 && state.levels.vocals < level);
+    return level;
+  });
+  values.forEach(value => assert.ok(Math.abs(value - values[0]) < 1e-10));
+});
+
+test('vocal phrase history advances, freezes on pause, and clears on mute and seek', () => {
+  const state = createGta6AudioState(), src = source('vocals', .2);
+  for (let frame = 0; frame <= 60; frame++) updateGta6Audio(state, [src.voice], frame / 60, true);
+  assert.ok(gta6VocalPhrase(state, .5) > .4);
+  const history = state.vocalHistory.slice(), level = state.levels.vocals;
+  src.control.amplitude = 0; updateGta6Audio(state, [src.voice], 1, false);
+  assert.deepEqual(state.vocalHistory, history); assert.equal(state.levels.vocals, level);
+  src.voice.audible = false; updateGta6Audio(state, [src.voice], 1, false);
+  assert.ok(state.vocalHistory.every(value => value === 0)); assert.equal(state.levels.vocals, 0);
+  src.voice.audible = true; src.control.amplitude = .2;
+  updateGta6Audio(state, [src.voice], 10, true);
+  assert.equal(gta6VocalPhrase(state, 1), 0);
 });

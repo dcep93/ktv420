@@ -1,4 +1,5 @@
-import type { Gta6AudioFrame } from './gta6Audio';
+import { gta6VocalPhrase, type Gta6AudioFrame } from './gta6Audio';
+import { gta6BassDrive } from './gta6Effects';
 import { gta6Point, type Gta6Point, type Gta6View } from './gta6Route';
 
 const tint = (rgb: string, alpha: number) => `rgba(${rgb},${Math.max(0, Math.min(1, alpha))})`;
@@ -9,11 +10,11 @@ function fill(c: CanvasRenderingContext2D, points: Gta6Point[], color: string) {
 }
 export { gta6FixtureEnergy } from './gta6Effects';
 export function drawGtaPartyBassRoad(c: CanvasRenderingContext2D, v: Gta6View, d: number, near: number, far: number, audio: Gta6AudioFrame) {
-  const level = audio.levels.bass;
+  const level = gta6BassDrive(audio, true);
   if (!level || near > 300) return;
   const p = (z: number, side: number) => gta6Point(v, d, z, side, .025);
   for (const side of [-1, 1]) {
-    fill(c, [p(near, side * .79), p(far, side * .79), p(far, side * 1.055), p(near, side * 1.055)], tint('10,215,255', level * .42));
+    fill(c, [p(near, side * (.96-level*.23)), p(far, side * (.96-level*.23)), p(far, side * 1.055), p(near, side * 1.055)], tint('10,215,255', level * .48));
     fill(c, [p(near, side * .96), p(far, side * .96), p(far, side * 1.045), p(near, side * 1.045)], tint('73,237,255', level * .65));
   }
   for (let i = 0; i < audio.bassHits.count; i++) {
@@ -34,22 +35,24 @@ export function drawGtaPartyVocalRibbons(c: CanvasRenderingContext2D, v: Gta6Vie
   const level = audio.levels.vocals;
   // Below this depth the ribbon projects to less than a useful pixel at 210px.
   if (!level || near > 180) return;
-  const wall = tunnel ? 1.115 : 1.22, center = tunnel ? 2.65 : 2.25;
+  const wall = tunnel ? 1.115 : 1.22, center = tunnel ? 2.3 : 1.9;
   const steps = Math.max(1, Math.min(4, Math.ceil((far - near) / 4)));
   for (const side of [-1, 1]) {
     for (const halo of [true, false]) {
       if (halo && near > 100) continue;
-      const thickness = halo ? .42 + level * .28 : .13 + level * .18;
+      const thickness = halo ? .18 + level * .4 : .06 + level * .25;
       const points: Gta6Point[] = [];
       for (let j = 0; j <= steps; j++) {
         const z = near + (far - near) * j / steps;
-        points.push(gta6Point(v, d, z, side * wall, center + sampleWave(audio, d + z) * 1.65 + thickness));
+        const phrase = gta6VocalPhrase(audio, Math.max(0,z-v.carZ)/60);
+        points.push(gta6Point(v, d, z, side * wall, center + phrase * 2.8 + sampleWave(audio, d + z) * .8 + thickness));
       }
       for (let j = steps; j >= 0; j--) {
         const z = near + (far - near) * j / steps;
-        points.push(gta6Point(v, d, z, side * wall, center + sampleWave(audio, d + z) * 1.65 - thickness));
+        const phrase = gta6VocalPhrase(audio, Math.max(0,z-v.carZ)/60);
+        points.push(gta6Point(v, d, z, side * wall, center + phrase * 2.8 + sampleWave(audio, d + z) * .8 - thickness));
       }
-      fill(c, points, tint(halo ? '247,43,160' : '255,104,199', level * (halo ? .28 : .9)));
+      fill(c, points, tint(halo ? '247,43,160' : '255,104,199', level * (halo ? .4 : 1.6)));
     }
   }
 }
@@ -80,10 +83,10 @@ export function drawGtaPartyWallPanels(c: CanvasRenderingContext2D, v: Gta6View,
       const front = Math.max(near, block * 48 + band * 6 - d);
       const back = Math.min(far, block * 48 + band * 6 + 4.8 - d);
       if (front >= back) continue;
-      const level = audio.otherBands[band], bottom = 4.3, top = bottom + .18 + level * 4.9;
+      const level = audio.otherBands[band], bottom = 4.3, top = Math.min(9.65, bottom + .18 + level * 6.8);
       for (const side of [-1, 1]) {
         const p = (z: number, y: number) => gta6Point(v, d, z, side * wall, y);
-        fill(c, [p(front, bottom), p(back, bottom), p(back, top), p(front, top)], tint(band % 2 ? '255,190,76' : '171,100,255', .15 * audio.levels.other + level * .8));
+        fill(c, [p(front, bottom), p(back, bottom), p(back, top), p(front, top)], tint(band % 2 ? '255,190,76' : '171,100,255', .15 * audio.levels.other + level * 1.3));
       }
     }
   }
@@ -94,7 +97,7 @@ export function drawGtaPartyFacadePanels(c: CanvasRenderingContext2D, v: Gta6Vie
   const p = (side: number, y: number) => gta6Point(v, d, z, side, y);
   for (let i = 0; i < 5; i++) {
     const left = inner + (outer - inner) * (.06 + i * .18), right = left + (outer - inner) * .13;
-    const bottom = height * .25, top = bottom + height * (.035 + audio.otherBands[i] * .62);
-    fill(c, [p(left, bottom), p(right, bottom), p(right, top), p(left, top)], tint(i % 2 ? '255,190,76' : '171,100,255', .12 * audio.levels.other + audio.otherBands[i] * .84));
+    const bottom = height * .25, top = bottom + height * Math.min(.69, .035 + audio.otherBands[i] * .8);
+    fill(c, [p(left, bottom), p(right, bottom), p(right, top), p(left, top)], tint(i % 2 ? '255,190,76' : '171,100,255', .12 * audio.levels.other + audio.otherBands[i] * 1.3));
   }
 }
