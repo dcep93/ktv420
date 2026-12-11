@@ -1,6 +1,6 @@
 FULL VIDEO DRAFT — 2026-12-10
 
-Current render: renders/full-draft/ktv420-draft-v8.mp4
+Current render: renders/full-draft/ktv420-draft-v9.mp4
 Thumbnail: renders/full-draft/thumbnail.png
 Edit settings: draft-edit.json
 Demo text and timing: captions.json (seconds relative to demo start)
@@ -29,7 +29,8 @@ Design / edit decisions
   outer margins). Ring empties clockwise, resets per slide, and follows
   slide fades. It appears on warning/reflection/demo text only: no clock
   during gameplay or on the thumbnail.
-- Full 5:10.078 desktop recording, extended only to the next 30fps frame.
+- New 7:28 PM desktop recording: 5:10.777, extended only to the next
+  30fps frame (5:10.8). Local source: media/demo-2026-12-10-1928.mov.
 - Demo recording receives a constant gain reduction if needed to leave
   encoding headroom, preserving relative effect levels and dynamics.
 - Final 0.8 seconds fade picture/audio to black/silence.
@@ -43,7 +44,7 @@ Timeline (full video)
 0:58.7   App comparison and feedback invitation
 1:11.9   Pink Comic Sans thumbnail/title
 1:16.4   Demo starts
-6:26.5   End
+6:27.2   End
 
 Current demo caption start times
 0:00 Available / I'll start this track off now (19.6 seconds)
@@ -58,7 +59,8 @@ The first two durations are 70% of revision 6. The third-feature slide now
 immediately follows the song-reveal slide. Existing footage is retained;
 the last caption holds through its end. Sub-frame timing is quantized by the
 30fps video output (22.68 seconds is approximately 22.7 seconds on screen).
-The existing recording remains a placeholder for the planned new take.
+The new desktop recording is applied. Caption wording and change times
+are retained; only the final caption extends to the new recording end.
 Use CAPTION_DRAFT.txt to review the prose; captions.json controls the render.
 
 Validation plan
@@ -75,9 +77,11 @@ making a new edit. The earlier edit.json/full_intro.py workflow is retained
 for historical intro-only renders; draft-edit.json is authoritative for this
 full video. Permissions remain as previously discussed; this is a local draft.
 
-Revision 8 extends the second-feature slide from 26 to 39 seconds (+50%).
-Following captions move 13 seconds later; the recording and all wording are
-unchanged. The final caption still holds through the recording end.
+Revision 9 applies the newest desktop recording (7:28 PM). No caption
+wording changes are applied. The final caption extends by 0.7 seconds
+to cover the slightly longer take. Intro and layout are retained.
 
-Revision 8 checks passed: 39-second slide/countdown, unchanged wording,
-contiguous caption timing, visual review, full decode, and identical audio.
+Revision 9 checks passed: new source picture reviewed, demo PCM matches the
+new recording exactly after the existing gain adjustment (before end fade),
+full video decode passed, and all caption wording/start times are retained.
+Output: 387.2 seconds, stereo audio.

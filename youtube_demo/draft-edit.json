@@ -35,7 +35,7 @@
   "thumbnail_duration": 4.5,
   "thumbnail_font": "/System/Library/Fonts/Supplemental/Comic Sans MS.ttf",
   "thumbnail_font_size": 180,
-  "demo_source": "media/demo-2026-12-10.mov",
+  "demo_source": "media/demo-2026-12-10-1928.mov",
   "wrapped_source": "media/wrapped-2026.jpg",
   "demo_end_fade": 0.8,
   "thumbnail_fade_out": 0.8,
@@ -46,5 +46,5 @@
     "bottom_margin": 24,
     "left_margin": 24
   },
-  "output_name": "ktv420-draft-v8.mp4"
+  "output_name": "ktv420-draft-v9.mp4"
 }

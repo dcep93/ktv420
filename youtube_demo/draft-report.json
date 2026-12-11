@@ -1,8 +1,8 @@
 {
-  "output": "renders/full-draft/ktv420-draft-v8.mp4",
-  "duration": 386.5,
-  "demo_source_duration": 310.078333,
-  "demo_rendered_duration": 310.1,
+  "output": "renders/full-draft/ktv420-draft-v9.mp4",
+  "duration": 387.20000000000005,
+  "demo_source_duration": 310.776667,
+  "demo_rendered_duration": 310.8,
   "timeline": {
     "warning": 0,
     "gameplay": 12,
@@ -15,9 +15,9 @@
     "left": 768,
     "right": 1152
   },
-  "pcm_peak": 0.8499999642372131,
-  "demo_source_peak": 1.164415717124939,
-  "demo_gain_db": -2.733782662797546,
+  "pcm_peak": 0.8500000238418579,
+  "demo_source_peak": 1.1931653022766113,
+  "demo_gain_db": -2.9456337940485575,
   "offset_samples": 5314001,
   "exit_offset_samples": 5314001,
   "drift_samples": 0,
@@ -257,23 +257,20 @@
     },
     {
       "start": 303.68,
-      "end": 386.5,
+      "end": 387.20000000000005,
       "fade_out": 0.8
     }
   ],
   "caption_timestamps": "Relative to demo start; initial editorial estimates.",
   "validation": {
-    "duration": 386.5,
-    "second_feature_seconds": 39,
-    "second_feature_demo_range": [
-      42.28,
-      81.28
-    ],
-    "all_caption_wording_unchanged": true,
-    "following_captions_shift_seconds": 13,
-    "encoded_audio_identical_to_v7": true,
-    "countdown_duration_verified": true,
+    "duration": 387.2,
+    "new_source": "media/demo-2026-12-10-1928.mov",
+    "new_source_duration": 310.776667,
+    "demo_pcm_matches_new_recording_max_error": 0.0,
+    "all_caption_wording_and_starts_preserved": true,
+    "final_caption_extended_seconds": 0.7,
+    "stereo": true,
     "full_decode": "passed",
-    "extended_slide_visual_review": "passed"
+    "new_take_visual_review": "passed"
   }
 }

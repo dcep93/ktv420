@@ -2,7 +2,7 @@ CAPTIONS — SECOND FEATURE EXTENDED TO 39 SECONDS
 
 Times are relative to the start of the demo recording.
 Second-feature slide extended by 50%; following captions move 13 seconds later.
-All wording is unchanged. Closing caption holds through the recording end.
+All wording is unchanged. Closing caption holds through the new 7:28 PM recording.
 
 SLIDE 1 | 0:00.00–0:19.60
 Available at ktv420.web.app, my app extracts audio stems and allows isolated transformations as well as combination for visual effects.
@@ -36,7 +36,7 @@ I think my favorite use case for this app is to have it on a playlist in the bac
 
 It makes the music less distracting when playing board games or something, but also allows fun tip-of-the-tongue song recognition and leaves room for us to take the lead on vocals without clashing with the singer on the track.
 
-SLIDE 7 | 3:47.28–5:10.10
+SLIDE 7 | 3:47.28–5:10.80
 A lot of this was initially inspired by the visualizations from Windows Media Player, and also visits to the Sphere in Las Vegas.
 
 There's a ton of room for creativity and customization, I really hope you find this useful and share feedback!
