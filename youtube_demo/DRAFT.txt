@@ -1,6 +1,6 @@
 FULL VIDEO DRAFT — 2026-12-10
 
-Current render: renders/full-draft/ktv420-draft-v9.mp4
+Current render: renders/full-draft/ktv420-draft-v10.mp4
 Thumbnail: renders/full-draft/thumbnail.png
 Edit settings: draft-edit.json
 Demo text and timing: captions.json (seconds relative to demo start)
@@ -77,11 +77,11 @@ making a new edit. The earlier edit.json/full_intro.py workflow is retained
 for historical intro-only renders; draft-edit.json is authoritative for this
 full video. Permissions remain as previously discussed; this is a local draft.
 
-Revision 9 applies the newest desktop recording (7:28 PM). No caption
-wording changes are applied. The final caption extends by 0.7 seconds
-to cover the slightly longer take. Intro and layout are retained.
+Revision 10 applies only the three approved wording substitutions:
+- The first feature is applying effects to each stem independently.
+- hear a bass line more clearly
+- responds to each audio stem
+All timings, slide order, the new recording, and audio are retained.
 
-Revision 9 checks passed: new source picture reviewed, demo PCM matches the
-new recording exactly after the existing gain adjustment (before end fade),
-full video decode passed, and all caption wording/start times are retained.
-Output: 387.2 seconds, stereo audio.
+Revision 10 checks passed: exact approved substitutions, unchanged timing
+and audio, text layout review, and full video decode. Duration: 387.2 seconds.

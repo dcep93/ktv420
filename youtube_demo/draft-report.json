@@ -1,5 +1,5 @@
 {
-  "output": "renders/full-draft/ktv420-draft-v9.mp4",
+  "output": "renders/full-draft/ktv420-draft-v10.mp4",
   "duration": 387.20000000000005,
   "demo_source_duration": 310.776667,
   "demo_rendered_duration": 310.8,
@@ -264,13 +264,11 @@
   "caption_timestamps": "Relative to demo start; initial editorial estimates.",
   "validation": {
     "duration": 387.2,
-    "new_source": "media/demo-2026-12-10-1928.mov",
-    "new_source_duration": 310.776667,
-    "demo_pcm_matches_new_recording_max_error": 0.0,
-    "all_caption_wording_and_starts_preserved": true,
-    "final_caption_extended_seconds": 0.7,
-    "stereo": true,
+    "encoded_audio_identical_to_v9": true,
+    "only_three_approved_phrase_changes": true,
+    "all_caption_timing_unchanged": true,
+    "readable_caption_copy_matches": true,
     "full_decode": "passed",
-    "new_take_visual_review": "passed"
+    "wording_visual_review": "passed"
   }
 }

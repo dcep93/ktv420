@@ -7,12 +7,12 @@
   {
     "start": 19.6,
     "end": 42.28,
-    "text": "ktv420 offers 3 main features. The first feature is the manipulation of these audio stems with effects in isolation. I'll showcase it a bit after the chorus comes in, but already we can hear the track with bass and drums isolated and the other stems simply muted.\n\nAs a musician this is especially helpful to isolate a bass line in my ear, or to make a higher quality karaoke track, or to isolate a vocal stem to appreciate nuance from the singer.\n\nI have several audio effects implemented already - some are fun, some are garbage, but the point is that new ones can be created and applied according to whatever a developer can imagine!"
+    "text": "ktv420 offers 3 main features. The first feature is applying effects to each stem independently. I'll showcase it a bit after the chorus comes in, but already we can hear the track with bass and drums isolated and the other stems simply muted.\n\nAs a musician this is especially helpful to hear a bass line more clearly, or to make a higher quality karaoke track, or to isolate a vocal stem to appreciate nuance from the singer.\n\nI have several audio effects implemented already - some are fun, some are garbage, but the point is that new ones can be created and applied according to whatever a developer can imagine!"
   },
   {
     "start": 42.28,
     "end": 81.28,
-    "text": "The second feature allows the user to select a visualization that responds to signal from each audio stem. Similar to the audio manipulation, new visualizations can be created simply, just according to your imagination!\n\nTime Ribbon is default, and Super Time Ribbon adds some pizzazz."
+    "text": "The second feature allows the user to select a visualization that responds to each audio stem. Similar to the audio manipulation, new visualizations can be created simply, just according to your imagination!\n\nTime Ribbon is default, and Super Time Ribbon adds some pizzazz."
   },
   {
     "start": 81.28,
