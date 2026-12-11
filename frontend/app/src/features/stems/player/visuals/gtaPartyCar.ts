@@ -16,7 +16,7 @@ export function drawGtaPartyCar(c:CanvasRenderingContext2D,v:Gta6View,distance:n
   if(bass>0) {
     const radius=s*(.95+bass*.9);
     const pool=c.createRadialGradient(0,.1*s,s*.12,0,.1*s,radius);
-    pool.addColorStop(0,`rgba(35,240,255,${bass*.74})`);
+    pool.addColorStop(0,`rgba(35,240,255,${bass*.8})`);
     pool.addColorStop(.55,`rgba(0,208,255,${bass*.48})`);
     pool.addColorStop(1,'rgba(0,185,255,0)');
     ellipse(0,.1,.95+bass*.9,.1+bass*.22,pool);

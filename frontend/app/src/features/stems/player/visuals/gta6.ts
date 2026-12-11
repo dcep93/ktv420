@@ -1,13 +1,14 @@
 import { beginVisualizer } from './canvas';
-import type { StemVoice } from './stemScene';
+import { stemRole, type StemVoice } from './stemScene';
 import { createGta6AudioState, updateGta6Audio } from './gta6Audio';
 import { gta6Distance, gta6Time, gta6View } from './gta6Route';
 import { drawGta6Sky, drawGta6Road } from './gta6Environment';
 import { drawGta6Car } from './gta6Car';
 import { drawGtaPartySky, drawGtaPartyRoad } from './gtaPartyEnvironment';
 import { drawGtaPartyCar } from './gtaPartyCar';
+import { createGta6SceneLight, updateGta6SceneLight, drawGta6SceneLight } from './gta6Effects';
 
-const states=new WeakMap<HTMLCanvasElement,{audio:ReturnType<typeof createGta6AudioState>;party:boolean}>();
+const states=new WeakMap<HTMLCanvasElement,{audio:ReturnType<typeof createGta6AudioState>;lighting:ReturnType<typeof createGta6SceneLight>;party:boolean}>();
 export function resetGta6(canvas:HTMLCanvasElement) { states.delete(canvas); }
 
 export function drawGta6(canvas:HTMLCanvasElement,voices:StemVoice[],time:number,playing:boolean,party=false) {
@@ -15,10 +16,12 @@ export function drawGta6(canvas:HTMLCanvasElement,voices:StemVoice[],time:number
   const {context:c,width:w,height:h}=surface;
   try {
     let state=states.get(canvas);
-    if(!state||state.party!==party){state={audio:createGta6AudioState(),party};states.set(canvas,state);}
+    if(!state||state.party!==party){state={audio:createGta6AudioState(),lighting:createGta6SceneLight(),party};states.set(canvas,state);}
     const {audio}=state;
     const t=gta6Time(time),v=gta6View(w,h),d=gta6Distance(t);
     updateGta6Audio(audio,voices,t,playing);
+    const drumsEnabled=voices.some(voice=>voice.audible&&(voice.input||stemRole(voice.name,voice.input)==='drums'));
+    const sceneLight=updateGta6SceneLight(state.lighting,audio,t,playing,drumsEnabled);
     const lights=audio.levels;
     if(party){drawGtaPartySky(c,v,d,lights);drawGtaPartyRoad(c,v,d,lights,audio);}
     else{drawGta6Sky(c,v,d,lights);drawGta6Road(c,v,d,lights,audio);}
@@ -32,6 +35,7 @@ export function drawGta6(canvas:HTMLCanvasElement,voices:StemVoice[],time:number
       c.lineTo(x+carScale*.42,h*.99);c.lineTo(x-carScale*.42,h*.99);c.closePath();c.fill();
     }
     (party?drawGtaPartyCar:drawGta6Car)(c,v,d,lights.bass,lights.drums);
+    drawGta6SceneLight(c,w,h,sceneLight,party);
     const vignette=c.createLinearGradient(0,0,w,0);
     vignette.addColorStop(0,'rgba(3,4,15,.42)');vignette.addColorStop(.22,'rgba(3,4,15,0)');
     vignette.addColorStop(.78,'rgba(3,4,15,0)');vignette.addColorStop(1,'rgba(3,4,15,.42)');
