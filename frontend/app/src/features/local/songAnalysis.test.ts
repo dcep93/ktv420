@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import 'fake-indexeddb/auto';
 import { analyzeMusic, sampleMusic } from '../stems/player/effects/songAnalysis';
-import { cachedMusic } from '../stems/player/effects/musicClient';
+import { cachedMusic, musicForBuffers } from '../stems/player/effects/musicClient';
 import { processLocalTrack } from './processing';
 import { encodeFloat32Wav } from './audio/wav';
 import type { SeparationResult } from './inference/types';
@@ -84,4 +84,35 @@ test('capture commits analysis alongside separation before encoder transfers the
     }
   );
   assert.deepEqual(capturedMusic({ separation: saved }), { bpm: 120, tonic: 9, minor: true });
+});
+
+test('a replacement of exactly the same length cannot inherit the previous capture’s analysis', async () => {
+  async function captured(bpm: number, minor: boolean) {
+    const sampleRate = 44100;
+    const { drums, notes } = fixture(sampleRate, bpm, minor);
+    const tracks = [drums, notes].map((samples, index) => ({
+      id: String(index),
+      name: index ? 'other.mp3' : 'drums.mp3',
+      isInput: false,
+      path: '',
+      url: '',
+      blob: new Blob([samples.buffer]),
+    }));
+    const buffers = Object.fromEntries(
+      [drums, notes].map((samples, index) => [
+        String(index),
+        {
+          sampleRate,
+          numberOfChannels: 1,
+          getChannelData: () => samples,
+        },
+      ])
+    );
+    return musicForBuffers('same-id', tracks, buffers);
+  }
+  assert.deepEqual(await captured(120, true), { bpm: 120, tonic: 9, minor: true });
+  const replacement = await captured(94, false);
+  assert.ok(Math.abs(replacement.bpm - 94) < 0.6);
+  assert.equal(replacement.tonic, 2);
+  assert.equal(replacement.minor, false);
 });

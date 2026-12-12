@@ -48,22 +48,35 @@ export function cachedMusic(id: string, sample: () => MusicSample) {
   return task;
 }
 
+/** Fingerprint the exact, bounded inputs to the estimator. An ID and byte
+ * length can be identical after replacing a constant-bit-rate MP3. */
+async function fingerprint(samples: Float32Array) {
+  const digest = await crypto.subtle.digest('SHA-256', samples.buffer as ArrayBuffer);
+  return Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('');
+}
+
 /** Analyze only the separated rhythm and pitched accompaniment when available.
  * A single original also works on older layouts without named stems. */
-export function musicForBuffers(id: string, tracks: Track[], buffers: Record<string, AudioBuffer>) {
-  const key = [id, ...tracks.map((track) => track.blob.size)].join('-');
-  return cachedMusic(key, () => {
-    const original = tracks.find((track) => track.isInput) ?? tracks[0];
-    const find = (name: string) => tracks.find((track) => track.name.split('.')[0].toLowerCase() === name);
-    const channels = (track: Track) => {
-      const source = buffers[track.id];
-      return Array.from({ length: source.numberOfChannels }, (_, i) => source.getChannelData(i));
-    };
-    const accompaniment = [find('other'), find('bass')].flatMap((track) => (track ? channels(track) : []));
-    return sampleMusic(
-      buffers[original.id].sampleRate,
-      channels(find('drums') ?? original),
-      accompaniment.length ? accompaniment : channels(original)
-    );
-  });
+export async function musicForBuffers(
+  id: string,
+  tracks: Track[],
+  buffers: Record<string, Pick<AudioBuffer, 'sampleRate' | 'numberOfChannels' | 'getChannelData'>>
+) {
+  // Yield the main thread before sampling. Playback is ready independently.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const original = tracks.find((track) => track.isInput) ?? tracks[0];
+  const find = (name: string) => tracks.find((track) => track.name.split('.')[0].toLowerCase() === name);
+  const channels = (track: Track) => {
+    const source = buffers[track.id];
+    return Array.from({ length: source.numberOfChannels }, (_, i) => source.getChannelData(i));
+  };
+  const accompaniment = [find('other'), find('bass')].flatMap((track) => (track ? channels(track) : []));
+  const sample = sampleMusic(
+    buffers[original.id].sampleRate,
+    channels(find('drums') ?? original),
+    accompaniment.length ? accompaniment : channels(original)
+  );
+  if (!globalThis.crypto?.subtle) return analyzeInWorker(sample);
+  const [rhythm, notes] = await Promise.all([fingerprint(sample.rhythm), fingerprint(sample.notes)]);
+  return cachedMusic([id, sample.rate, rhythm, notes].join('-'), () => sample);
 }

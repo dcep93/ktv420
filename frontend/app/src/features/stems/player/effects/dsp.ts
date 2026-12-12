@@ -1,10 +1,11 @@
+import { StereoRoom } from './ambience';
 import { Modulation } from './modulation';
 import { OctaveLayer } from './octave';
 import { SampleDelay as Delay, ReverseGrains, Freeze, Stutter } from './timeEffects';
 import { effectIds, getDefaultEffectValue, type AudioEffectType } from './catalog';
 const TAU=Math.PI*2;
 const vowelBands=[[800,1150,2900],[400,1700,2600],[300,2200,3000],[500,800,2800],[350,650,2700]];
-const vowelQ=[5,7,9],roomLeft=[1,1,-1,-1,1,-1,1,-1],roomRight=[1,-1,1,-1,-1,1,1,-1];
+const vowelQ=[5,7,9];
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 // Smooth unit ceiling for active processed peaks; exact dry/bypass never pass through it.
 const ceiling=(x:number,dry:number)=>{
@@ -51,28 +52,17 @@ class Filter {
   }
   reset(){this.z1=this.z2=0;}
 }
-class Diffuser {
-  line:Delay;
-  constructor(length:number){this.line=new Delay(length+2);}
-  tick(x:number){const delayed=this.line.read(this.line.data.length-2),y=delayed-.65*x;this.line.write(x+.65*y);return y;}
-  reset(){this.line.reset();}
-}
-
 export type EffectControl = { effect:number; amount:number; bypass:number; bpm:number; beats:number; tempo:number; tonic?:number; minor?:number; paused?:boolean; sourceGain?:number };
 /** Bounded, allocation-free sample loop shared by the worklet and signal tests. */
 export class StereoEffects {
   readonly rate:number;
   private filters=Array.from({length:6},()=>new Filter());
   private delay:Delay[];
-  private room:Delay[];
+  private room:StereoRoom;
   private octaveUp:OctaveLayer;
   private octaveDown:OctaveLayer;
   private reverse=new ReverseGrains();
   private octaveDirection=1;
-  private diffusion:Diffuser[];
-  private damp=new Float64Array(8);
-  private feedback=new Float64Array(8);
-  private roomValues=new Float64Array(8);
   private motion:Modulation;
   private freeze:Freeze;
   private stutter=new Stutter();
@@ -102,21 +92,21 @@ export class StereoEffects {
   private attack:number;
   private release:number;
   private repeatCoefficient:number;
-  private roomCoefficient:number;
+  private repeatBass=new Float64Array(2);
+  private bassCoefficient:number;
   left=0;right=0;
   constructor(rate:number){
     this.motion=new Modulation(rate);this.freeze=new Freeze(rate);
     this.octaveUp=new OctaveLayer(rate,1);this.octaveDown=new OctaveLayer(rate,-1);
     this.rate=rate;this.smoothing=1-Math.exp(-1/(.015*rate));this.attack=1-Math.exp(-1/(.008*rate));this.release=1-Math.exp(-1/(.12*rate));
-    this.repeatCoefficient=1-Math.exp(-TAU*3200/rate);this.roomCoefficient=1-Math.exp(-TAU*5500/rate);
+    this.repeatCoefficient=1-Math.exp(-TAU*3200/rate);this.bassCoefficient=1-Math.exp(-TAU*110/rate);
     this.delay=[new Delay(Math.ceil(rate*12.1)),new Delay(Math.ceil(rate*12.1))];
-    this.room=[.0297,.0371,.0411,.0437,.0479,.0533,.0593,.0617].map(seconds=>new Delay(Math.round(seconds*rate)+2));
-    this.diffusion=[.0047,.0017,.0053,.0023].map(seconds=>new Diffuser(Math.round(seconds*rate)));
+    this.room=new StereoRoom(rate);
     this.saturator.forEach(filter=>filter.set('lowpass',Math.min(16000,rate*.4),.707,rate*4));
   }
   private reset(){
-    this.filters.forEach(f=>f.reset());this.delay.forEach(d=>d.reset());this.room.forEach(d=>d.reset());this.diffusion.forEach(d=>d.reset());
-    this.damp.fill(0);this.motion.reset();this.repeatLow.fill(0);this.previousInput.fill(0);this.saturator.forEach(f=>f.reset());this.envelope=0;this.coefficientAmount=NaN;
+    this.filters.forEach(f=>f.reset());this.delay.forEach(d=>d.reset());this.room.reset();
+    this.repeatBass.fill(0);this.motion.reset();this.repeatLow.fill(0);this.previousInput.fill(0);this.saturator.forEach(f=>f.reset());this.envelope=0;this.coefficientAmount=NaN;
     this.echoTarget=this.echoDelay=this.echoFrom=0;this.echoFade=1;
     this.freeze.reset();this.stutter.reset();this.held.fill(0);
     this.crushPhase=1;this.ringPhase=this.rotaryPhase=0;
@@ -153,7 +143,14 @@ export class StereoEffects {
       }
     }
     if(kind==='phaser'||kind==='flange')this.motion.configure(v,time,kind==='phaser');
-    if(kind==='reverb'||kind==='shimmer-reverb')for(let i=0;i<8;i++)this.feedback[i]=10**(-3*(this.room[i].data.length-2)/this.rate/(kind==='shimmer-reverb'?1.8+v*5:.8+v*3.2));
+    if(kind==='reverb'||kind==='shimmer-reverb')this.room.configure(v,kind==='shimmer-reverb');
+  }
+  // Saturate and band-limit only recirculating audio. The first echo keeps
+  // the original timing and attack even with substantial feedback.
+  private repeat(c:number,x:number) {
+    this.repeatLow[c]+=this.repeatCoefficient*(x-this.repeatLow[c]);
+    this.repeatBass[c]+=this.bassCoefficient*(this.repeatLow[c]-this.repeatBass[c]);
+    return Math.tanh(this.repeatLow[c]-.82*this.repeatBass[c]);
   }
   tick(l:number,r:number,control:EffectControl,time:number){
     l=Number.isFinite(l)?l:0;r=Number.isFinite(r)?r:0;
@@ -185,8 +182,13 @@ export class StereoEffects {
       this.freeze.tick(this.delay,l,r,v,target>0&&!control.paused&&!control.bypass,control.sourceGain??1);
       outL=this.freeze.left;outR=this.freeze.right;
     }else if(kind==='stutter'){
-      this.stutter.tick(this.delay,l,r,v,time*control.bpm/60,this.rate*60/control.bpm/control.tempo,this.rate);
-      outL=this.stutter.left;outR=this.stutter.right;
+      if(control.paused){
+        this.stutter.reset();
+        outL=outR=0;
+      }else{
+        this.stutter.tick(this.delay,l,r,v,time*control.bpm/60,this.rate*60/control.bpm/control.tempo,this.rate);
+        outL=this.stutter.left;outR=this.stutter.right;
+      }
     }else if(kind==='ring-mod'){
       const tonic=control.tonic??0;
       if(tonic!==this.lastTonic){
@@ -211,22 +213,23 @@ export class StereoEffects {
       const span=clamp(60/clamp(control.bpm,40,240)*control.beats/clamp(control.tempo,.5,2),.02,6)*this.rate;
       this.reverse.tick(this.delay,span);
       const feedback=.15+.3*v;
-      this.repeatLow[0]+=this.repeatCoefficient*(this.reverse.left-this.repeatLow[0]);
-      this.repeatLow[1]+=this.repeatCoefficient*(this.reverse.right-this.repeatLow[1]);
-      this.delay[0].write(l+this.repeatLow[0]*feedback);this.delay[1].write(r+this.repeatLow[1]*feedback);
-      outL=l*(1-.15*v)+this.reverse.left*.9*v;outR=r*(1-.15*v)+this.reverse.right*.9*v;
+      this.delay[0].write(l+this.repeat(0,this.reverse.left)*feedback);
+      this.delay[1].write(r+this.repeat(1,this.reverse.right)*feedback);
+      outL=l*(1-.15*v)+this.reverse.left*.85*v;outR=r*(1-.15*v)+this.reverse.right*.85*v;
     }else if(kind==='reverb'||kind==='shimmer-reverb'){
-      const dl=this.diffusion[1].tick(this.diffusion[0].tick(l)),dr=this.diffusion[3].tick(this.diffusion[2].tick(r));
-      let sum=0,left=0,right=0;
-      for(let i=0;i<8;i++){const d=this.room[i];const value=d.read(d.data.length-2);this.damp[i]+=this.roomCoefficient*(value-this.damp[i]);this.roomValues[i]=this.damp[i];sum+=this.damp[i];}
-      for(let i=0;i<8;i++){this.room[i].write((i%2?dr:dl)*.3+(this.roomValues[i]-sum*.25)*this.feedback[i]);left+=this.roomValues[i]*roomLeft[i];right+=this.roomValues[i]*roomRight[i];}
+      const room=this.room;
+      room.tick(l,r,this.delay,time);
       if(kind==='shimmer-reverb'){
-        // Pitch the diffuse tail, preserving the immediate source. Feed-forward
-        // shimmer keeps octave energy out of the room’s feedback stability loop.
-        this.octaveUp.tick(left*.22,right*.22);
-        outL=l*(1-.2*v)+(left*.22*.25+this.octaveUp.left*1.2)*v;
-        outR=r*(1-.2*v)+(right*.22*.25+this.octaveUp.right*1.2)*v;
-      }else{outL=l*(1-.25*v)+left*.22*v;outR=r*(1-.25*v)+right*.22*v;}
+        // Keep the transposed voice outside the feedback loop, letting it
+        // bloom after the early reflections without multiplying octaves.
+        this.octaveUp.tick(room.left*.22,room.right*.22);
+        const lift=1.12+.28*v;
+        outL=l*(1-.17*v)+(.65*room.earlyL+room.left*.085+this.octaveUp.left*lift)*v;
+        outR=r*(1-.17*v)+(.65*room.earlyR+room.right*.085+this.octaveUp.right*lift)*v;
+      }else{
+        outL=l*(1-.18*v)+(room.earlyL+room.left*.25)*v;
+        outR=r*(1-.18*v)+(room.earlyR+room.right*.25)*v;
+      }
     }else for(let c=0;c<2;c++){
       const x=c?r:l,f=this.filters[c*3],g=this.filters[c*3+1];let y=x;
       switch(kind){
@@ -258,10 +261,13 @@ export class StereoEffects {
           const targetDelay=clamp(60/clamp(control.bpm,40,240)*control.beats/clamp(control.tempo,.5,2),.02,6)*this.rate;
           if(c===0 && Math.abs(targetDelay-this.echoTarget)>.01){this.echoFrom=this.echoDelay || targetDelay;this.echoTarget=targetDelay;this.echoFade=0;}
           const d=this.delay[c],wet=d.read(this.echoFrom)*(1-this.echoFade)+d.read(this.echoTarget)*this.echoFade;
-          const feedback=.15+.45*v;
-          this.repeatLow[c]+=this.repeatCoefficient*(wet-this.repeatLow[c]);d.write(x+this.repeatLow[c]*feedback);
-          // Keep the source present; feedback controls decay, not first-repeat loudness.
-          y=x*(1-.2*v)+wet*.75*v;
+          const feedback=.15+.46*v;
+          // A quieter off-beat answer sits behind the centered first echo.
+          // Use independent taps so a hard-panned stem stays on its own side.
+          const offset=c?1.75:1.5;
+          const answer=d.read(this.echoFrom*offset)*(1-this.echoFade)+d.read(this.echoTarget*offset)*this.echoFade;
+          d.write(x+this.repeat(c,wet)*feedback);
+          y=x*(1-.2*v)+wet*.75*v+answer*.19*v*v;
           if(c===1){this.echoFade=Math.min(1,this.echoFade+1/(this.rate*.04));this.echoDelay=this.echoFrom*(1-this.echoFade)+this.echoTarget*this.echoFade;}
           break;
         }
@@ -305,7 +311,7 @@ export class StereoEffects {
       }
       if(c===0)outL=y;else outR=y;
     }
-    if(kind==='phaser'||kind==='flange'||kind==='chorus'||kind==='distortion'){
+    if(kind==='phaser'||kind==='flange'||kind==='chorus'||kind==='distortion'||kind==='saturation'){
       const gain=1+(this.motion.compensation(l,r,outL,outR)-1)*Math.min(1,strength*6);
       outL*=gain;outR*=gain;
     }

@@ -236,3 +236,58 @@ test('replay and export retain song timing, transposition and legacy custom inte
     assert.equal(repeat, effect === 'delay-pedal' ? impulse + 12000 : 24000 - 1 - impulse);
   }
 });
+
+test('rooms have stereo early reflections, preserve attack and decay below the noise floor', () => {
+  for (const rate of [44100, 48000])
+    for (const id of ['reverb', 'shimmer-reverb'] as const) {
+      const dsp = new StereoEffects(rate),
+        c = control(id, 1);
+      let early = 0,
+        side = 0,
+        tail = 0,
+        late = 0;
+      for (let i = 0; i < rate * 7; i++) {
+        const input = i === 0 ? 0.9 : 0;
+        dsp.tick(input, input, c, i / rate);
+        if (i === 0) assert.ok(dsp.left > 0.65);
+        if (i > 0 && i < rate * 0.006) assert.equal(dsp.left, 0);
+        if (i > rate * 0.006 && i < rate * 0.029) {
+          early += dsp.left ** 2 + dsp.right ** 2;
+          side += (dsp.left - dsp.right) ** 2;
+        }
+        if (i > rate * 0.2 && i < rate * 0.8) tail += dsp.left ** 2 + dsp.right ** 2;
+        if (i > rate * 6) late += dsp.left ** 2 + dsp.right ** 2;
+        assert.ok(Math.abs(dsp.left) <= 1 && Math.abs(dsp.right) <= 1);
+      }
+      assert.ok(early > 0.001 && side > 0.001, `${id} early ${early}, side ${side}`);
+      assert.ok(tail > 0.001 && late < tail * 0.0001, `${id} tail ${tail}, late ${late}`);
+    }
+});
+
+test('Echo keeps the first repeat centered and spreads the fading rhythm without channel leakage', () => {
+  for (const rate of [44100, 48000]) {
+    const dsp = new StereoEffects(rate),
+      c = control('delay-pedal', 1);
+    let side = 0,
+      late = 0;
+    for (let i = 0; i < rate * 6; i++) {
+      const x = i === 0 ? 0.8 : 0;
+      dsp.tick(x, x, c, i / rate);
+      if (i === rate / 4) assert.ok(dsp.left > 0.55 && dsp.left === dsp.right);
+      if (i > rate / 4 && i < rate / 2) side += (dsp.left - dsp.right) ** 2;
+      if (i > rate * 5) late += dsp.left ** 2 + dsp.right ** 2;
+    }
+    assert.ok(side > 0.001 && late < 1e-6, `side ${side}, late ${late}`);
+  }
+});
+
+test('Stutter releases on pause and never replays a pre-pause slice after resume', () => {
+  const rate = 48000,
+    c = control('stutter', 1),
+    dsp = new StereoEffects(rate);
+  for (let i = 0; i < rate * 0.2; i++) {
+    c.paused = i >= 4800 && i < 5200;
+    dsp.tick(i < 4800 ? 0.2 : 0, 0, c, Math.min(i, 4800) / rate);
+    if (i >= 4800) assert.equal(dsp.left, 0);
+  }
+});
