@@ -1,6 +1,7 @@
 import { beginVisualizer } from '../canvas';
 import type { StemVoice } from '../stemScene';
-import { createMusicalMotion, musicalHistory, musicalPulse, updateMusicalMotion } from '../musicalMotion';
+import { createMusicalMotion, musicalHistory, musicalRoles, musicalPulse, updateMusicalMotion } from '../musicalMotion';
+import { harbor, storm } from './skylines';
 import { light } from './light';
 import { coast, reef } from './water';
 import { drive } from './drive';
@@ -8,6 +9,8 @@ import { shore, tank } from './foreground';
 import { motor } from './motor';
 
 const sources = {
+  'stem-weather': storm,
+  'night-city': harbor,
   beach: coast,
   aquarium: reef,
   highway: 'const bool desert=true, party=false;' + drive,
@@ -74,7 +77,17 @@ function surface() {
 let gpu: ReturnType<typeof surface> | undefined;
 const states = new WeakMap<HTMLCanvasElement, ReturnType<typeof newState>>();
 function newState(type: Cinema) {
-  return { type, m: createMusicalMotion(), scale: 1, last: 0, frames: 0, elapsed: 0 };
+  return {
+    type,
+    // Let every bubble finish its 2.6 second rise even at ten onsets per second.
+    m: createMusicalMotion(type === 'aquarium' ? 27 : 8),
+    flow: { drums: 0, vocals: 0, other: 0, bass: 0 },
+    strike: 0,
+    scale: 1,
+    last: 0,
+    frames: 0,
+    elapsed: 0,
+  };
 }
 export function resetCinema(canvas: HTMLCanvasElement) {
   states.delete(canvas);
@@ -101,8 +114,18 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     state = newState(type);
     states.set(canvas, state);
   }
-  const { m } = state;
+  const { m, flow } = state;
+  const dt = t - m.lastTime;
   updateMusicalMotion(m, voices, t, playing);
+  // Delay changes to shapes and light pools without delaying individual drum attacks.
+  const ease = (a: number, b: number, rate: number) =>
+    !b || dt < 0 || dt > 0.5 ? b : a + (b - a) * (1 - Math.exp(-rate * dt));
+  for (const role of musicalRoles) {
+    const rate = type === 'aquarium' ? 3 : type === 'gta-6' ? 7 : role === 'bass' ? 8 : 17;
+    flow[role] = ease(flow[role], m.levels[role], rate);
+  }
+  const pulse = musicalPulse(m, 'drums', 8);
+  state.strike = type === 'gta-6' ? ease(state.strike, pulse, 8) : pulse;
   const layer = beginVisualizer(canvas);
   if (!layer) return false;
   const { context: c, width: w, height: h } = layer;
@@ -131,14 +154,14 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     gl.useProgram(program.program);
     gl.uniform1f(program.time, t);
     gl.uniform2f(program.res, width, height);
-    const { drums, bass, vocals, other } = m.levels;
+    const { drums, bass, vocals, other } = flow;
     gl.uniform4f(program.music, drums, bass, vocals, other);
     gl.uniform4f(
       program.hits,
-      musicalPulse(m, 'drums', 8),
+      state.strike,
       musicalPulse(m, 'bass', 5),
       musicalPulse(m, 'vocals', 4),
-      0,
+      Math.max(-1, m.gestures.drums.lastHit),
     );
     gl.uniform3fv(program.bands, m.texture);
     if (program.phrase) {
@@ -148,10 +171,11 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (host) c.clearRect(0, 0, w, h);
     else c.drawImage(world, 0, 0, w, h);
-    const frame = { c, w, h, t, m };
+    const frame = { c, w, h, t, m: { ...m, levels: flow }, kick: state.strike };
     if (type === 'beach') shore(frame);
     else if (type === 'aquarium') tank(frame);
-    else motor(frame, type === 'highway', type === 'gta-party');
+    else if (type === 'highway' || type === 'gta-6' || type === 'gta-party')
+      motor(frame, type === 'highway', type === 'gta-party');
     return true;
   } finally {
     c.restore();

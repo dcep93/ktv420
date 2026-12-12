@@ -1,4 +1,4 @@
-import { bandLevel, signalRms, waveform } from './analysis';
+import { visualRms, waveform } from './analysis';
 import { beginVisualizer } from './canvas';
 import { stemRole as weatherRole, type StemVoice } from './stemScene';
 export { stemRole as weatherRole } from './stemScene';
@@ -21,8 +21,7 @@ export function drawStemWeather(canvas: HTMLCanvasElement, voices: WeatherVoice[
       if (!voice.audible) continue;
       const role = weatherRole(voice.name, voice.input), samples = waveform(voice.analyser);
       // Fixed scale follows the mixer level instead of normalizing away fader changes.
-      levels[role] = Math.min(1, signalRms(samples) * 3.5);
-      if (role === 'bass') levels.bass = Math.min(1, levels.bass * (0.45 + bandLevel(voice.analyser, 30, 250)));
+      levels[role] = Math.min(1, visualRms(voice.analyser, samples) * 3.5);
       if (role === 'vocals') vocalWave = samples;
     }
     const onset = Math.max(0, levels.drums - state.drums);

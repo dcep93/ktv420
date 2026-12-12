@@ -1,4 +1,4 @@
-import { analysisBytes, frequencyBin, signalRms, waveform } from './analysis';
+import { analysisBytes, frequencyBin, visualRms, waveform } from './analysis';
 import { stemRole, type StemVoice } from './stemScene';
 
 const roles = ['drums', 'bass', 'vocals', 'other'] as const;
@@ -109,7 +109,7 @@ export function updateGta6Audio(state: Gta6AudioFrame, voices: readonly StemVoic
   for (const voice of voices) {
     if (!voice.audible) continue;
     const role = stemRole(voice.name, voice.input), samples = waveform(voice.analyser);
-    const energy = sensitivity(signalRms(samples));
+    const energy = sensitivity(visualRms(voice.analyser, samples));
     if (energy === 0) continue;
     const composite = role === 'original';
     const data = analysisBytes(voice.analyser, voice.analyser.frequencyBinCount);

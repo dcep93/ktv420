@@ -448,10 +448,10 @@ export default function LibraryPage() {
     </div>
     <div className="iframe-actions-shell"><div className="iframe-actions">
       <button type="button" className="iframe-close-button" aria-label={viewMode === 'player' || viewMode === 'settings' && previousView.current === 'player' ? 'Back to playlist' : 'Back to catalog'} title={viewMode === 'player' || viewMode === 'settings' && previousView.current === 'player' ? 'Back to playlist' : 'Back to catalog'} onClick={close}><OverlayIcon name="close" /></button>
-      <button type="button" className="iframe-logo-button" aria-label={viewMode === 'player' ? 'Back to playlist' : firstCapturedTrack ? 'Open first track' : spotify.standalone ? 'No prepared tracks' : 'Start or stop ktv420 capture'}
-        title={viewMode === 'player' ? 'Back to playlist' : firstCapturedTrack ? 'Open first track' : spotify.standalone ? 'No prepared tracks' : capture.active ? 'Stop capture' : 'Start capture'}
+      <button type="button" className="iframe-logo-button" aria-label={viewMode === 'player' ? 'Back to playlist' : firstCapturedTrack ? 'Open mixer' : spotify.standalone ? 'No prepared tracks' : 'Start or stop ktv420 capture'}
+        title={viewMode === 'player' ? 'Back to playlist' : firstCapturedTrack ? 'Open mixer' : spotify.standalone ? 'No prepared tracks' : capture.active ? 'Stop capture' : 'Capture audio'}
         aria-disabled={viewMode !== 'player' && !canUseLogo} disabled={viewMode !== 'player' && !canUseLogo}
-        aria-pressed={viewMode === 'player' || firstCapturedTrack ? undefined : capture.active} onClick={onLogoClick}><img alt="" src={`${import.meta.env.BASE_URL}favicon.svg`} /><span>{viewMode==='player'?'Playlist':firstCapturedTrack?'First track':spotify.standalone?'Playlist':'Capture'}</span></button>
+        aria-pressed={viewMode === 'player' || firstCapturedTrack ? undefined : capture.active} onClick={onLogoClick}><img alt="" src={`${import.meta.env.BASE_URL}favicon.svg`} /></button>
       <button type="button" className="iframe-settings-button" aria-label="Toggle settings view" title={viewMode === 'settings' ? 'Back to music' : 'Settings'}
         aria-pressed={viewMode === 'settings'} onClick={toggleSettings}><OverlayIcon name="settings" /></button>
     </div>

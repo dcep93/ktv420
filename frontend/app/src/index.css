@@ -392,13 +392,13 @@
 .iframe-close-button:hover, .iframe-settings-button:hover { color: var(--ww-title-pink); border-color: var(--ww-border-strong); }
 .iframe-logo-button {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: 48px;
+  height: 48px;
   border: 2px solid var(--ww-title-pink);
   border-radius: 50%;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16);
 }
-.iframe-logo-button img { display: block; width: 46px; height: 46px; }
+.iframe-logo-button img { display: block; width: 34px; height: 34px; }
 .iframe-logo-button[aria-pressed="true"] { background: rgba(255, 123, 195, 0.1); border-color: var(--ww-title-pink); box-shadow: 0 0 0 4px rgba(255, 123, 195, 0.08); }
 .iframe-logo-button[aria-pressed="true"]::after { content: ""; position: absolute; right: 2px; bottom: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--ww-title-pink); box-shadow: 0 0 0 3px var(--ww-bg-bottom); }
 .iframe-settings-button[aria-pressed="true"] { color: var(--ww-accent-cyan); border-color: var(--ww-border-strong); background: var(--ww-audio-bg); }
@@ -1056,8 +1056,6 @@
 .combined-visualizer .scene-sky {width:100%;height:100%;display:block}
 .iframe-overlay-header {grid-template-rows:auto auto; gap:5px; padding:10px 14px 12px}
 .iframe-status-slot:empty {display:none}
-.iframe-logo-button:has(span) {display:flex; align-items:center; justify-content:center; width:auto; height:46px; gap:.4rem; padding:4px 13px 4px 6px; border-radius:24px; font-size:.86rem; color:var(--ww-title-pink)}
-.iframe-logo-button:has(span) img{width:32px;height:32px}
 .iframe-actions-shell {width:min(960px,100%)}
 .iframe-track-row[aria-current="true"]{border-color:var(--ww-title-pink)}
 .playlist-tools {width:min(960px,100%);margin:0 auto 1rem}
@@ -1077,19 +1075,18 @@
 .combined-visualizer--expanded {position:fixed;inset:0;z-index:30;height:100dvh;width:100%;border:0;margin:0;border-radius:0}
 .combined-visualizer--expanded canvas {border-radius:0}
 .combined-visualizer--expanded.is-idle {cursor:none}
-.watch-controls {position:absolute;bottom:5%;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;justify-content:center;background:#0e0c13e6;padding:7px 12px;border-radius:28px;white-space:nowrap;transition:opacity .35s}
+.watch-controls {position:absolute;bottom:5%;left:50%;transform:translateX(-50%);justify-content:center;background:#0e0c13e6;padding:7px 12px;border-radius:28px;white-space:nowrap;transition:opacity .35s}
 .watch-controls button {font-size:.85rem;padding:6px 10px}
+.watch-controls,.scene-nav {display:grid;grid-template-columns:2.35rem 11rem 2.35rem 4.5rem;align-items:center;gap:6px}
+.watch-controls {grid-template-columns:2.35rem 11rem 2.35rem 4.5rem 4.5rem}
+.watch-controls span,.scene-choice {text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scene-nav {margin:.65rem 0;width:min(100%,22rem);grid-template-columns:2.35rem minmax(0,11rem) 2.35rem 4.5rem}
+.scene-nav .scene-choice {background:transparent;color:var(--ww-title-pink);border-color:transparent;padding-inline:0}
+.scene-nav button:is(:first-child,:nth-child(3)),.watch-controls button:is(:first-child,:nth-child(3)){padding:0;font:1.45rem/2.1rem system-ui}
+@media(max-width:480px){
+  .watch-controls {width:calc(100% - 16px);grid-template-columns:1.85rem minmax(0,1fr) 1.85rem 3.55rem 3.55rem}
+}
 .is-idle .watch-controls:not(:has(:focus-visible)){opacity:0;pointer-events:none}
-.mix-tools{display:flex;align-items:flex-start;gap:10px;margin-top:10px;position:relative}
-.mix-tools summary{padding:7px 12px;font-size:.9rem;color:var(--ww-title-pink)}
-.mix-tools .mix-options{margin-left:auto}
-.mix-tools .mix-options summary{list-style:none}
-.mix-options>div{position:absolute;right:0;z-index:6;padding:14px;border:1px solid var(--ww-border);background:#211916;border-radius:12px;max-height:50vh;overflow:auto;max-width:100%}
-.mix-options form,.mix-options>div>div{display:flex;gap:6px;margin:10px 0}
-.mix-options input{background:var(--ww-panel-strong);color:inherit;border:1px solid var(--ww-border);padding:7px;border-radius:7px}
-.mix-options small{color:var(--ww-text-muted)}
-.mix-tools:has(details:first-child[open]){display:block}
-.mix-tools:has(details:first-child[open])>button,.mix-tools:has(details:first-child[open])>.mix-options{display:none}
 .player-track-row:has([aria-label="Vocals volume"]){--stem:#ff8fc2}
 .player-track-row:has([aria-label="Bass volume"]){--stem:#78e3ea}
 .player-track-row:has([aria-label="Other volume"]){--stem:#b99aff}

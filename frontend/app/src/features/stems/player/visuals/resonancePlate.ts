@@ -28,17 +28,22 @@ function plateLayers(artwork: PlateArtwork, groups: number[][], compact: boolean
     const tile = new OffscreenCanvas(artwork.width * pitch, artwork.height * pitch);
     const ctx = tile.getContext('2d');
     if (!ctx) return;
+    // Equal grain counts can still hide an entire stem in the darkest
+    // quarter of a sleeve. Lift coverage there, keeping outlines anchored.
+    const mean = groups[role].reduce((sum,i)=>sum+artwork.grains[i+2],0)/Math.max(1,groups[role].length);
+    const lift = Math.max(1,Math.min(2.2,.52/Math.max(.01,mean)));
     ctx.fillStyle = 'rgb(' + sceneColors[stemRoles[role]] + ')';
     for (const i of groups[role]) {
       const x = artwork.grains[i] * tile.width, y = artwork.grains[i+1] * tile.height;
       // Below three display pixels per grain, integrate coverage instead of
       // undersampling a regular grid and introducing moiré.
+      const weight = Math.min(1, artwork.grains[i+2]*lift);
       if (compact) {
-        ctx.globalAlpha = Math.pow(artwork.grains[i+2], .65);
+        ctx.globalAlpha = Math.pow(weight, .65);
         ctx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
         continue;
       }
-      const size = Math.sqrt(artwork.grains[i+2]) * pitch * .95;
+      const size = Math.sqrt(weight) * pitch * .95;
       ctx.globalAlpha = .88;
       ctx.fillRect(x-size/2, y-size/2, size, size);
       ctx.globalAlpha = .43;

@@ -20,23 +20,22 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
     { value: "spectrogram", label: "Spectrogram", hint: "Frequency history" },
   ] },
   { label: "Scenes", options: [
-    { value: "highway", label: "Highway", hint: "The mix drives a neon desert" },
+    { value: "highway", label: "Highway", hint: "Vocals light the sun, bass lights the road" },
     { value: "gta-6", label: "GTA 6", hint: "A sunset drive through tunnels and the city" },
     { value: "gta-party", label: "GTA Party", hint: "Waveform ribbons, neon panels, and pulsing roads" },
     { value: "beach", label: "Beach", hint: "Sunlit surf and a changing sky" },
-    { value: "stem-weather", label: "Stem Weather", hint: "The whole mix" },
-    { value: "night-city", label: "Night City", hint: "The mix lights a skyline" },
+    { value: "stem-weather", label: "Stem Weather", hint: "Rolling thunderclouds" },
+    { value: "night-city", label: "Night City", hint: "Harbor lights" },
     { value: "stem-garden", label: "Stem Garden", hint: "The mix grows a garden" },
     { value: "stem-orbit", label: "Orbit", hint: "The mix becomes a solar system" },
     { value: "aquarium", label: "Aquarium", hint: "A living underwater mix" },
-    { value: "ink-tank", label: "Ink Tank", hint: "Flowing stem pigments" },
+    { value: "ink-tank", label: "Ink Tank", hint: "Bouncing squares & corner hits" },
     { value: "rock-show", label: "Rock Show", hint: "Sweeping concert lights" },
     { value: "disco-ball", label: "Disco Ball", hint: "Turning mirrors and scattered light" },
     { value: "glassworks", label: "Glassworks", hint: "The mix lights stained glass" },
     { value: "resonance-plate", label: "Resonance Plate", hint: "Frequency becomes sand" },
   ] },
   { label: "Patterns", options: [
-    { value: "moire-silk", label: "Moiré Silk", hint: "Iridescent interference" },
     { value: "contour-drift", label: "Contour Drift", hint: "Living topographic contours" },
     { value: "kaleidoscope", label: "Kaleidoscope", hint: "Mirrored Lenses" },
     { value: "hippie-mirage", label: "Hippie Mirage", hint: "Tie-Dye Bloom" },
@@ -46,7 +45,6 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
     { value: "luminous-orbit", label: "Luminous Orbit", hint: "Layered Rings" },
     { value: "aurora-radar", label: "Aurora Radar", hint: "Radial Sweep" },
     { value: "echo-lantern", label: "Echo Lantern", hint: "Glowing Ripples" },
-    { value: "ectoplasm", label: "Ectoplasm", hint: "Plasma Bloom" },
     { value: "opal-current", label: "Opal Current", hint: "Opalescent Waves" },
     { value: "ripple-weave", label: "Ripple Weave", hint: "Braided Ribbons" },
     { value: "solstice-waves", label: "Solstice Waves", hint: "Solar Horizon" },
@@ -58,5 +56,5 @@ export const visualizerOptions = visualizerGroups.flatMap(group => group.options
 
 // Retired picker entries still render faithfully in saved replays.
 export function supportsVisualizer(value: string): value is VisualizerType {
-  return value === "delay-pedal" || value === "signal-loom" || visualizerOptions.some(option => option.value === value);
+  return value === "moire-silk" || value === "ectoplasm" || value === "delay-pedal" || value === "signal-loom" || visualizerOptions.some(option => option.value === value);
 }

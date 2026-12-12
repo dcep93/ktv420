@@ -1,7 +1,6 @@
 import { isCinema } from './visuals/cinema/render';
 import { useEffect, useState, useRef, type RefObject } from 'react';
-import { visualizerOptions } from './visualizerOptions';
-import { isCombinedVisualizer, combinedVisualizers, type CombinedVisualizerType } from './visuals/combinedVisualizers';
+import { combinedVisualizers, type CombinedVisualizerType } from './visuals/combinedVisualizers';
 
 export function CombinedVisualizerPanel({
   type,
@@ -11,7 +10,7 @@ export function CombinedVisualizerPanel({
   ready,
   playing,
   playback,
-  change,
+  cycle,
 }: {
   type: CombinedVisualizerType;
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -20,7 +19,7 @@ export function CombinedVisualizerPanel({
   ready: boolean;
   playing: boolean;
   playback: () => void;
-  change: (type: CombinedVisualizerType) => void;
+  cycle: (step: number) => void;
 }) {
   const scene = combinedVisualizers[type];
   const [hidden, setHidden] = useState(false);
@@ -47,10 +46,6 @@ export function CombinedVisualizerPanel({
       clearTimeout(timer.current);
     };
   }, [expanded, onExpandedChange, canvasRef]);
-  const cycle = (step: number) => {
-    const scenes = visualizerOptions.map((o) => o.value).filter(isCombinedVisualizer);
-    change(scenes[(scenes.indexOf(type) + step + scenes.length) % scenes.length]);
-  };
   const toggle = () => onExpandedChange(!expanded);
   return (
     <section

@@ -63,9 +63,11 @@ footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-top: 1.25rem; 
   .page-layout { grid-template-columns: minmax(0, 1fr); max-width: 35rem; }
 }
 
-.install-panel header, .demo { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-.demo { background:#ff8dc9; color:#29111f; padding:14px 18px; border-radius:13px; text-decoration:none; }
-.demo:hover { color:#29111f; background:#ffacd7; }
+.install-panel header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.demo {display:inline-flex;align-items:center;gap:.7rem;color:var(--ww-text);text-decoration:none;padding:.3rem 0}
+.demo span {display:grid;place-items:center;width:2.45rem;height:2.45rem;padding-left:.16rem;border:1px solid var(--ww-title-pink);border-radius:50%;color:var(--ww-title-pink);font-size:.88rem}
+.demo small {color:var(--ww-title-pink)}
+.demo:is(:hover,:focus-visible) span {background:var(--ww-title-pink);color:var(--ww-bg-top)}
 .install-panel h2 { font-size:1.05rem; font-weight:400; margin:1.35rem 0 .55rem; }
 .install-steps { margin:1rem 0; }
 .install-steps b { color:var(--ww-title-pink); font-weight:400; }

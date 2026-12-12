@@ -20,10 +20,10 @@ export function drawRockShow({ c, w, h, state }: ArtFrame) {
       const p = i / 18, x = inset + (w - inset * 2) * p, yy = y + (1 - Math.abs(p * 2 - 1)) * h * .09;
       c.beginPath(); c.moveTo(x, yy); c.lineTo(x + w * .012, yy + h * .014); c.stroke();
       const level = row === 0 ? other : row === 1 ? vocals : Math.pow(Math.min(1, hit + drums * .35), .7);
-      if (level < .001 || (row === 0 && i % 3) || (row === 1 && ![5, 9, 13].includes(i))) continue;
+      if (level < .001 || (row === 0 && i % 2) || (row === 1 && (i%2===0 || i<3 || i>15))) continue;
       // Harmonic fans open with texture; vocal spots gather and spread with phrases.
       // Percussion is a short, narrow downward accent, never a timed sweep.
-      const spreadAngle = row === 0 ? (p - .5) * (1 + music.texture[i % 3] * 2)
+      const spreadAngle = row === 0 ? (p - .5) * (1 + music.texture[i % 3] * 2) + Math.sin(music.gestures.other.phase*.62+i*.34)*.27
         : row === 1 ? (p - .5) * (.3 + vocals * 2) + Math.sin(music.gestures.vocals.phase) * vocals * .3 : (p - .5) * .35;
       const endX = x + Math.sin(spreadAngle) * h * .7, endY = h * (row === 2 ? .72 : .96);
       const spread = size * (row === 0 ? .025 + music.texture[i % 3] * .06 : row === 1 ? .035 + vocals * .065 : .007 + hit * .013);
@@ -41,6 +41,16 @@ export function drawRockShow({ c, w, h, state }: ArtFrame) {
   }
   if (bassDrive > .001) {
     c.save(); c.globalCompositeOperation = 'lighter';
+    for(let side=-1;side<=1;side+=2) {
+      const x=w*(.5+side*.42);
+      for(let i=0;i<5;i++) {
+        const y=h*(.6+.075*i), r=size*(.009+.019*bassDrive);
+        const flare=c.createRadialGradient(x,y,0,x,y,r*3);
+        flare.addColorStop(0,`rgba(152,244,255,${bassDrive})`);
+        flare.addColorStop(1,'rgba(24,163,255,0)');
+        c.fillStyle=flare;c.fillRect(x-r*3,y-r*3,r*6,r*6);
+      }
+    }
     for (let i = 0; i < 5; i++) {
       const x = w * (.16 + i * .17), y = h * .94, radius = size * (.04 + bassDrive * .4);
       c.save(); c.translate(x, y); c.scale(1.5, .5);

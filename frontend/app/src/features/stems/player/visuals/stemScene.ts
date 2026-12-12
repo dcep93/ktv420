@@ -1,4 +1,4 @@
-import { bandLevel, signalRms, waveform } from './analysis';
+import { visualRms, waveform } from './analysis';
 
 export const stemRoles = ['drums', 'bass', 'vocals', 'other', 'original'] as const;
 export type StemRole = typeof stemRoles[number];
@@ -28,8 +28,7 @@ export function updateStemScene(state: StemSceneState, voices: readonly StemVoic
   for (const voice of voices) {
     if (!voice.audible) continue;
     const role = stemRole(voice.name, voice.input), samples = waveform(voice.analyser);
-    let energy = signalRms(samples) * 3.5;
-    if (role === 'bass') energy *= .45 + bandLevel(voice.analyser, 30, 250);
+    const energy = visualRms(voice.analyser, samples) * 3.5;
     state.targets[role] = Math.min(1, state.targets[role] + energy);
     if (role === 'vocals') state.vocalWave = samples;
   }
@@ -48,7 +47,7 @@ export function updateStemScene(state: StemSceneState, voices: readonly StemVoic
   return state;
 }
 
-export const sceneColors = { drums: '230,181,115', bass: '190,144,93', vocals: '255,123,195', other: '130,192,190', original: '226,190,141' };
+export const sceneColors = { drums: '255,193,112', bass: '120,227,234', vocals: '255,143,194', other: '185,154,255', original: '226,190,141' };
 // A gentle opacity curve keeps quiet detail readable on the dark canvas while
 // preserving zero for silence and visibly following the fader.
 export const color = (role: StemRole, alpha: number) => `rgba(${sceneColors[role]},${Math.pow(Math.max(0, Math.min(1, alpha)), .65)})`;

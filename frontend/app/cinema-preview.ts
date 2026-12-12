@@ -17,7 +17,7 @@ const voices = ['drums', 'vocals', 'bass', 'other'].map((name, i) => ({
 }));
 resizeVisualizer(canvas);
 const next = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
-for (const type of ['beach', 'aquarium', 'highway', 'gta-6', 'gta-party'] as const) {
+for (const type of ['beach', 'aquarium', 'highway', 'gta-6', 'gta-party', 'stem-weather', 'night-city'] as const) {
   const start = await next();
   let gpu = false,
     end = start;

@@ -45,3 +45,31 @@ export function createStereoTap(source: AudioNode): StereoTap {
   left.connect(sink); right.connect(sink); sink.connect(context.destination);
   return { left, right, dispose() { source.disconnect(splitter); splitter.disconnect(); left.disconnect(); right.disconnect(); sink.disconnect(); } };
 }
+
+// A fixed reference per decoded stem preserves the mix, including fades and
+// solos. Reuse the ribbon's 50 ms RMS windows. Ignore gaps and isolated peaks.
+const visualGains = new WeakMap<AnalyserNode, number>();
+export function calibrateVisuals(analyser: AnalyserNode, envelope: readonly number[]) {
+  const bins = new Uint32Array(512);
+  let active = 0;
+  for (const value of envelope) {
+    if (!(value > .002)) continue;
+    bins[Math.min(511, Math.round(value * 1024))]++;
+    active++;
+  }
+  let remaining = Math.ceil(active * .96), index = 0;
+  while (index < 511 && remaining > bins[index]) remaining -= bins[index++];
+  // Never stretch a nearly silent stem to fill the range.
+  const reference = index / 1024;
+  const gain = active < 8 ? 1 : Math.max(.85, Math.min(3.5, .18 / Math.max(.01, reference)));
+  visualGains.set(analyser, gain);
+  return gain;
+}
+
+export function visualRms(analyser: AnalyserNode, samples: Float32Array) {
+  const rms = signalRms(samples);
+  const gain = visualGains.get(analyser);
+  if (gain === undefined) return rms;
+  const u = Math.max(0, Math.min(1, (rms - .0005) / .003));
+  return rms * gain * u * u * (3 - 2 * u);
+}

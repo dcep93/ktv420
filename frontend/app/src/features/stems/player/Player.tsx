@@ -1,3 +1,4 @@
+import { calibrateVisuals } from './visuals/analysis';
 import { capturedMusic, fallbackMusic, type SongMusic } from './effects/music';
 import { musicForBuffers } from './effects/musicClient';
 import { useSpacePlayback } from '../../local/useSpacePlayback';
@@ -45,7 +46,6 @@ import {
   chordAtTime,
   type ChordSnapshot,
 } from "./chordAnalyzer";
-import { VisualizerPicker } from "./VisualizerPicker";
 import { formatPlaybackTime } from "./time";
 import { TrackRow } from "./TrackRow";
 import {
@@ -97,8 +97,6 @@ export default function Player({
   onRecordingEvent,
   onRegisterRecordingFlush,
 }: PlayerProps) {
-  const localController=useRef<MixerControl|null>(null);
-  const undoMix=useRef<MixerSnapshot|null>(null);
   const inheritedSettings = useRef(initialSettings);
   const controlsCallback = useRef(onControls); controlsCallback.current=onControls;
   useEffect(() => () => controlsCallback.current?.(null), []);
@@ -262,9 +260,6 @@ export default function Player({
   const spotlightModeKey = spotlightTrackId
     ? `${spotlightTrackId}:${spotlightState?.level ?? "track"}`
     : "default";
-  const shouldShowVisualizerPicker =
-    !spotlightTrackId || spotlightState?.level === "track-with-selectors";
-
   const primaryTrack = tracks.find((track) => track.isInput) ?? tracks[0];
   const playerTitle = title ?? primaryTrack?.name ?? "Playback";
   const currentChord = chordAtTime(chordTimeline, currentTime);
@@ -843,6 +838,7 @@ export default function Player({
           return;
         }
 
+        calibrateVisuals(analyser, envelope);
         const peak = envelope.reduce((max, value) => Math.max(max, value), 0);
         setAmplitudeMaximums((previous) => ({
           ...previous,
@@ -924,7 +920,7 @@ export default function Player({
     canvases.forEach(canvas => observer.observe(canvas));
     resize(); window.addEventListener('resize', resize);
     return () => { observer.disconnect(); window.removeEventListener('resize', resize); };
-  }, [shouldShowVisualizerPicker, spotlightTrackId, tracks, visualizerType]);
+  }, [spotlightTrackId, tracks, visualizerType]);
 
   useEffect(() => {
     const canvases = [...Object.values(canvasRefs.current), combinedCanvas.current].filter((c): c is HTMLCanvasElement => !!c);
@@ -1282,19 +1278,25 @@ export default function Player({
     [emitRecordingEvent, visualizerType,combinedVisualizerExpanded,onCombinedVisualizerExpandedChange]
   );
 
+  const stepVisualizer = useCallback((step: number) => {
+    const options = combinedVisualizerExpanded && isCombinedVisualizer(visualizerType)
+      ? visualizerOptions.filter(option=>isCombinedVisualizer(option.value)) : visualizerOptions;
+    const index = options.findIndex(option=>option.value===visualizerType);
+    selectVisualizerType(options[index<0 ? 0 : (index+step+options.length)%options.length].value);
+  }, [combinedVisualizerExpanded, selectVisualizerType, visualizerType]);
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target;
       if (replaying) return;
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
-          (target instanceof Element && target.closest('input,textarea,select,button,a,[contenteditable="true"],[role="slider"]'))) return;
+          (target instanceof Element && !target.closest('.scene-nav,.watch-controls') &&
+            target.closest('input,textarea,select,button,a,[contenteditable="true"],[role="slider"]'))) return;
       if (event.repeat) return;
       const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
       if (!step) return;
       event.preventDefault();
-      const options = combinedVisualizerExpanded ? visualizerOptions.filter(o => isCombinedVisualizer(o.value)) : visualizerOptions;
-      const current = options.findIndex(o => o.value === visualizerType);
-      selectVisualizerType(options[current < 0 ? 0 : (current + step + options.length) % options.length].value);
+      stepVisualizer(step);
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -1302,7 +1304,7 @@ export default function Player({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [selectVisualizerType, visualizerType,replaying,combinedVisualizerExpanded]);
+  }, [stepVisualizer,replaying]);
 
   const handleVolumeChange = (trackId: string, sliderPosition: number) => {
     const previous = volumesRef.current;
@@ -1473,18 +1475,9 @@ export default function Player({
         }
       },
     };
-    localController.current=controller;
     onControls?.(controller);
   }, [onControls,sceneTravel,handlePlayPause,applyTempoPitch,record.md5,areTracksReady,currentPlaybackTime,snapshot,stopAllSources,schedulePlayback,pausePlayback,isPlaying,duration,tracks,applyEffectValue,getEffectiveVolumeFromRefs]);
 
-  function restoreMix(mix:MixerSnapshot|null){
-    if(!mix||!areTracksReady||replaying)return;
-    undoMix.current=snapshot();
-    if (combinedVisualizerExpanded && supportsVisualizer(mix.visualizer) && !isCombinedVisualizer(mix.visualizer))
-      onCombinedVisualizerExpandedChange(false);
-    localController.current?.apply({...settingsForTracks(mix,tracks),music:musicRef.current});
-    fromRecording.current=false;
-  }
   const recordingButtonDisabled = isRecording
     ? !onStopRecording
     : replaying || !areTracksReady || isPlaying || !onStartRecording;
@@ -1588,12 +1581,6 @@ export default function Player({
 
   return (
     <div
-      onPointerDownCapture={e=>{
-        if((e.target as Element).closest('.player-track-row__header,.player-tuning'))undoMix.current=snapshot();
-      }}
-      onKeyDownCapture={e=>{
-        if(!e.repeat&&(e.target as Element).closest('.player-track-row__header,.player-tuning'))undoMix.current=snapshot();
-      }}
       className={`player-shell${spotlightTrackId ? " player-shell--spotlight" : ""}`}
       style={{
         padding: 0,
@@ -1809,14 +1796,11 @@ export default function Player({
       </div>
       {tracks.length ? (
         <>
+          <MixTools value={visualizerType} change={selectVisualizerType} disabled={replaying}
+            step={stepVisualizer} watch={isCombinedVisualizer(visualizerType) ? ()=>onCombinedVisualizerExpandedChange(true) : undefined}/>
           {isCombinedVisualizer(visualizerType) && <CombinedVisualizerPanel type={visualizerType} canvasRef={combinedCanvas}
             expanded={combinedVisualizerExpanded} onExpandedChange={onCombinedVisualizerExpandedChange}
-            ready={areTracksReady} playing={isPlaying} playback={()=>void handlePlayPause()} change={selectVisualizerType}/>}
-          {shouldShowVisualizerPicker && <MixTools scene={visualizerOptions.find(item=>item.value===visualizerType)?.label??'Visuals'}
-            watch={isCombinedVisualizer(visualizerType)?onCombinedVisualizerExpandedChange:undefined} expanded={combinedVisualizerExpanded}
-            disabled={replaying||!areTracksReady} snapshot={snapshot} undo={()=>restoreMix(undoMix.current)} apply={restoreMix}>
-            <VisualizerPicker value={visualizerType} onChange={selectVisualizerType}/>
-          </MixTools>}
+            ready={areTracksReady} playing={isPlaying} playback={()=>void handlePlayPause()} cycle={stepVisualizer}/>}
           <div className="player-track-list" style={{ marginTop: "1rem" }}>
             {tracks.filter((track) => !track.isInput).map((track) => (
               <TrackRow

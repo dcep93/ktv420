@@ -5,7 +5,7 @@ export function drawBeach({ c, w, h, state }: ArtFrame) {
   const energy = sceneEnergy(state); if (energy < .001) return;
   const t = state.time, bass = sceneLevel(state, 'bass'), drums = sceneLevel(state, 'drums');
   const vocals = sceneLevel(state, 'vocals'), other = sceneLevel(state, 'other');
-  const daylight = .5 + .5 * Math.sin(t * Math.PI / 100), horizon = h * .4;
+  const daylight = .5 + .5 * Math.sin(t * Math.PI / 165), horizon = h * .4;
   const sky = c.createLinearGradient(0, 0, 0, horizon);
   sky.addColorStop(0, `hsl(${224 - daylight * 20} 38% ${8 + daylight * 22}%)`);
   sky.addColorStop(.7, `hsl(${267 - daylight * 75} 36% ${19 + daylight * 25}%)`);
@@ -32,7 +32,7 @@ export function drawBeach({ c, w, h, state }: ArtFrame) {
     const glow = c.createRadialGradient(sunX, sunY, 0, sunX, sunY, radius * 5);
     glow.addColorStop(0, `rgba(255,188,146,${vocals * .4})`); glow.addColorStop(1, 'rgba(255,180,140,0)');
     c.fillStyle = glow; c.fillRect(sunX - radius * 5, sunY - radius * 5, radius * 10, radius * 10);
-    c.fillStyle = `rgba(255,226,179,${.25 + vocals * .7})`; c.beginPath(); c.arc(sunX, sunY, radius, 0, Math.PI * 2); c.fill();
+    c.fillStyle = `rgba(255,226,179,${Math.min(1,vocals * 1.4)})`; c.beginPath(); c.arc(sunX, sunY, radius, 0, Math.PI * 2); c.fill();
   }
   const ocean = c.createLinearGradient(0, horizon, 0, h);
   ocean.addColorStop(0, '#344d60'); ocean.addColorStop(.45, '#1b555b'); ocean.addColorStop(.8, '#237b79'); ocean.addColorStop(1, '#87b6a4');

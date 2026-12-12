@@ -1,17 +1,17 @@
-import { bandLevel, signalRms, waveform } from './analysis';
+import { bandLevel, visualRms, waveform } from './analysis';
 import { stemRole, type StemVoice } from './stemScene';
 
 export const musicalRoles = ['drums', 'bass', 'vocals', 'other'] as const;
 export type MusicalRole = typeof musicalRoles[number];
-const historySize = 96, eventLimit = 8;
+const historySize = 96;
 const levels = () => ({ drums: 0, bass: 0, vocals: 0, other: 0 });
-function gesture() {
+function gesture(eventLimit=8) {
   return { phase: 0, reference: 0, armed: true, lastHit: -Infinity,
     times: new Float64Array(eventLimit), strengths: new Float32Array(eventLimit), count: 0,
     history: new Float32Array(historySize) };
 }
-export function createMusicalMotion() {
-  return { levels: levels(), targets: levels(), gestures: { drums: gesture(), bass: gesture(), vocals: gesture(), other: gesture() },
+export function createMusicalMotion(drumHistory=8) {
+  return { levels: levels(), targets: levels(), gestures: { drums: gesture(drumHistory), bass: gesture(), vocals: gesture(), other: gesture() },
     texture: new Float32Array(3), time: 0, lastTime: -1, tick: -1, head: 0 };
 }
 export type MusicalMotion = ReturnType<typeof createMusicalMotion>;
@@ -35,7 +35,7 @@ export function updateMusicalMotion(s: MusicalMotion, voices: readonly StemVoice
     const role = stemRole(voice.name, voice.input), roles = role === 'original' ? musicalRoles : [role as MusicalRole];
     roles.forEach(r => enabled.add(r));
     if (!playing && !reset) continue;
-    const rms = signalRms(waveform(voice.analyser));
+    const rms = visualRms(voice.analyser, waveform(voice.analyser));
     const level = Math.pow(1 - Math.exp(-8 * rms), 1.25);
     roles.forEach(r => { s.targets[r] = Math.min(1, s.targets[r] + level); });
     if (role === 'other' || role === 'original') {
@@ -57,7 +57,7 @@ export function updateMusicalMotion(s: MusicalMotion, voices: readonly StemVoice
     if (onset < (role === 'drums' ? .006 : .025)) g.armed = true;
     // A slow reference detects an attack across refresh rates, not one frame's delta.
     if (!reset && dt > 0 && g.armed && onset > (role === 'drums' ? .012 : .055) && time - g.lastHit >= interval) {
-      if (g.count === eventLimit) { g.times.copyWithin(0, 1); g.strengths.copyWithin(0, 1); g.count--; }
+      if (g.count === g.times.length) { g.times.copyWithin(0, 1); g.strengths.copyWithin(0, 1); g.count--; }
       g.times[g.count] = time; g.strengths[g.count++] = Math.min(1, target * .65 + onset * .8);
       g.lastHit = time; g.armed = false;
     }

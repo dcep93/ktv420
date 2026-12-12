@@ -92,20 +92,21 @@ function stemGarden({ ctx, w, h, time, state: { levels, pulse, vocalWave } }: Sc
   }
   if (levels.other > .001) {
     for (let i = 0; i < 24; i++) {
-      const p = i / 23, angle = i * 2.4 + Math.sin(time * .23 + i) * .1;
-      const x = center + Math.sin(i * 1.7) * w * (.06 + p * .3);
-      const y = ground - p * h * .57;
+      const p = i / 23, wind = Math.sin(time*.85-p*3) + .35*Math.sin(time*1.63+i);
+      const angle = i * 2.4 + wind*.34;
+      const x = center + Math.sin(i * 1.7) * w * (.06 + p * .3) + w*.049*wind*p;
+      const y = ground - p * h * (.57+.024*Math.cos(i+time*.87));
       const length = Math.min(w * .07, h * .12) * (.4 + levels.other * .8) * (1 - p * .3);
       ctx.strokeStyle = color('other', levels.other * .08); ctx.lineWidth = .7;
       ctx.beginPath(); ctx.moveTo(center, ground);
-      ctx.bezierCurveTo(center, ground - p * h * .2, x, y + h * .08, x, y); ctx.stroke();
+      ctx.bezierCurveTo(center, ground - p * h * .2, x - wind*w*.046, y + h * .08, x, y); ctx.stroke();
       if (i % 3 === 1 && levels.vocals > .001) {
         halo(ctx, x, y, length, '255,100,187', levels.vocals*.57);
         ctx.fillStyle = color('vocals', levels.vocals*.53);
         ctx.beginPath();
         for (let petal=0; petal<6; petal++) {
-          const a = petal*TAU/6+angle;
-          const r = length*(.13+.16*levels.vocals);
+          const a = petal*TAU/6+angle+time*.28;
+          const r = length*(.18+.29*levels.vocals);
           ctx.moveTo(x,y);
           ctx.ellipse(x+r*Math.cos(a),y+r*Math.sin(a),r,r*.46,a,0,TAU);
         }
@@ -124,7 +125,7 @@ function stemGarden({ ctx, w, h, time, state: { levels, pulse, vocalWave } }: Sc
     ctx.beginPath();
     for (let i = 0; i <= 80; i++) {
       const p = i / 80, sample = vocalWave[Math.floor(p * (vocalWave.length - 1))];
-      const x = center + Math.sin(p * 9 - time * .35) * w * .085 * p + sample * w * .08;
+      const x = center + Math.sin(p * 9 - time * .35) * w * .085 * p + sample * w * .027;
       const y = ground - p * h * .65;
       if (!i) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
@@ -136,7 +137,7 @@ function stemGarden({ ctx, w, h, time, state: { levels, pulse, vocalWave } }: Sc
     ctx.strokeStyle = color('drums', strength * .8); ctx.fillStyle = color('drums', strength * .65); ctx.lineWidth = 1;
     for (let i = 0; i < 36; i++) {
       const p = (seed(i) + time * (.08 + seed(i + 9) * .05)) % 1;
-      const x = w * (.05 + seed(i + 37) * .9) + Math.sin(time * .6 + i) * w * .012;
+      const x = w * (.05 + seed(i + 37) * .9) + Math.sin(time * .75 + i + p*5) * w * .039;
       const y = ground - p * h * .7, radius = 1 + strength * 2 * (1 - p);
       ctx.beginPath(); ctx.arc(x, y, radius, 0, TAU); ctx.fill();
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 6); ctx.stroke();
@@ -192,12 +193,20 @@ function stemOrbit({ ctx, w, h, time, state: { levels, pulse, strikeTime, vocalW
       moon.addColorStop(1,color('bass',levels.bass*.1));
       ctx.fillStyle=moon;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
     }
-    halo(ctx, cx, cy, radius * 3.5, '201,151,95', levels.bass * .3);
+    const rings = (start:number) => {
+      for(let n=0;n<9;n++){
+        const major=radius*(1.32+n*.096);
+        ctx.strokeStyle=color('bass',levels.bass*(n===5?.05:.22+.33*seed(n+7)));
+        ctx.lineWidth=Math.max(.55,radius*.056);
+        ctx.beginPath();ctx.ellipse(cx,cy,major,major*.287,-.22+.085*Math.sin(.19*time),start,start+Math.PI);ctx.stroke();
+      }
+    };
+    halo(ctx, cx, cy, radius * 3.5, '44,161,231', levels.bass * .44);
+    rings(Math.PI);
     const gradient = ctx.createRadialGradient(cx - radius * .3, cy - radius * .3, 0, cx, cy, radius);
     gradient.addColorStop(0, color('original', levels.bass)); gradient.addColorStop(.65, color('bass', levels.bass * .85)); gradient.addColorStop(1, color('bass', levels.bass * .15));
     ctx.fillStyle = gradient; ctx.beginPath(); ctx.arc(cx, cy, radius, 0, TAU); ctx.fill();
-    ctx.strokeStyle = color('bass', levels.bass * .8); ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(cx, cy, radius * 1.15, 0, TAU); ctx.stroke();
+    rings(0);
   }
   if (levels.vocals > .001 && vocalWave) {
     const orbitX = Math.min(w * .35, unit * 3), orbitY = unit * .9;
@@ -205,6 +214,7 @@ function stemOrbit({ ctx, w, h, time, state: { levels, pulse, strikeTime, vocalW
       const p = tail / 41, angle = time * .45 - p * 1.4;
       const sample = vocalWave[Math.floor(p * (vocalWave.length - 1))];
       const x = cx + Math.cos(angle) * orbitX, y = cy + Math.sin(angle) * orbitY + sample * unit * .2 * p;
+      if (!tail) halo(ctx,x,y,unit*.21,'255,100,187',levels.vocals);
       ctx.fillStyle = color('vocals', levels.vocals * (1 - p) * .85);
       ctx.beginPath(); ctx.arc(x, y, Math.max(.5, (1 - p) * (2 + levels.vocals * 3)), 0, TAU); ctx.fill();
     }

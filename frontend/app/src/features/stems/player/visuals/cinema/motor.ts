@@ -1,10 +1,10 @@
-import { musicalPulse, musicalHistory } from '../musicalMotion';
-import { glow, palm, type Frame } from './foreground';
+import { musicalHistory } from '../musicalMotion';
+import { glow, type Frame } from './foreground';
 const paths = new Map<string, Path2D>();
-function coupe({ c, w, h, t, m }: Frame, party: boolean) {
+function coupe({ c, w, h, t, m, kick }: Frame, party: boolean) {
   const size = Math.min(h * 0.00138, w * 0.00178);
   const bass = m.levels.bass,
-    beat = musicalPulse(m, 'drums'),
+    beat = kick,
     shine = 0.5 + 0.5 * Math.cos(t * 5.32);
   c.save();
   c.translate(w * 0.5, h * 0.748);
@@ -78,30 +78,62 @@ function coupe({ c, w, h, t, m }: Frame, party: boolean) {
 export function motor(frame: Frame, desert: boolean, party: boolean) {
   const { w, h, t, c, m } = frame,
     horizon = h * (desert ? 0.49 : 0.44),
-    travel = t * 32;
+    travel = t * (desert || party ? 32 : 21);
   const { drums, bass, other, vocals } = m.levels;
-  const kick = musicalPulse(m, 'drums', 7);
+  const kick = frame.kick;
   const lift = 0.083 * Math.sin(t * 0.38) + 0.059 * Math.sin(t * 0.19);
   const center = (z: number) => w * 0.5 + h * lift * (1 - Math.exp(-Math.max(0, z - 5) / 63));
-  // The bridge crosses above the camera and its shadow reaches the road first.
+  // The gantry ends at its two posts. Fade it in along the horizon.
   const distance = (162 - (travel % 420) + 420) % 420;
   if (!desert && distance > 2 && distance < 240 && (travel + distance) % 1680 < 1370) {
     const scale = h / distance,
       y = horizon - 4.55 * scale;
+    c.save();
+    c.globalAlpha = Math.min(1, (240 - distance) / 94);
     const steel = c.createLinearGradient(0, y - 1.5 * scale, 0, y);
     steel.addColorStop(0, '#584057');
     steel.addColorStop(0.31, '#302439');
     steel.addColorStop(1, '#161327');
     c.fillStyle = steel;
-    c.fillRect(0, y - 1.5 * scale, w, 1.5 * scale);
+    c.fillRect(center(distance) - 8.58 * scale, y - 1.5 * scale, 17.16 * scale, 1.5 * scale);
     c.fillStyle = party ? '#f354df' : '#cd8268';
-    c.fillRect(0, y - 1.24 * scale, w, 0.064 * scale);
+    c.fillRect(center(distance) - 8.58 * scale, y - 1.24 * scale, 17.16 * scale, 0.064 * scale);
     for (const side of [-1, 1]) {
       const x = center(distance) + side * 8.1 * scale;
       c.fillStyle = '#241c36';
       c.fillRect(x - scale * 0.48, y, scale * 0.96, scale * 6.71);
       glow(c, x, y, 1.5 * scale, '#ff8b56', 0.36 + kick * 0.6);
     }
+    const exits = ['Ocean Drive', 'Marina', 'Airport', 'Port', 'Old Town', 'South Beach'];
+    const exit = Math.round((travel + distance - 162) / 420);
+    c.translate(center(distance), y);
+    c.scale(scale / 100, scale / 100);
+    for (const side of [-1, 1]) {
+      c.save();
+      c.translate(side * 335, -86);
+      c.fillStyle = '#095451';
+      c.fillRect(-300, -86, 600, 172);
+      c.strokeStyle = '#b8e3ca';
+      c.lineWidth = 5.5;
+      c.strokeRect(-294, -80, 588, 160);
+      c.textAlign = 'center';
+      c.fillStyle = '#fbffe0';
+      c.font = '600 66px sans-serif';
+      c.fillText(exits[(exit + (side === 1 ? 1 : 0)) % exits.length], 0, -6, 545);
+      c.scale(100, 100);
+      c.translate(0, 0.35);
+      if (side === 1) c.rotate(-2.36);
+      c.beginPath();
+      c.moveTo(0, -0.24);
+      c.lineTo(0, 0.25);
+      c.moveTo(-0.2, 0.05);
+      c.lineTo(0, 0.25);
+      c.lineTo(0.2, 0.05);
+      c.lineWidth = 0.105;
+      c.stroke();
+      c.restore();
+    }
+    c.restore();
   }
   for (let i = 20; i >= 0; i--) {
     const z = 12 * (i + 1) - (travel % 12);
@@ -109,16 +141,16 @@ export function motor(frame: Frame, desert: boolean, party: boolean) {
     const k = h / z,
       y = horizon + k * 2.16,
       mid = center(z);
-    const tunnel = !desert && (travel + z) % 1680 > 1380;
+    // Poles stop at the tunnel entrance. The exit emerges in the distance.
+    if (!desert && (travel % 1680) + z >= 1380 && (travel % 1680) + z < 1680) continue;
+    const id = Math.round((z + travel) / 12);
+    if (!desert && !party && id % 2) continue;
     for (const side of [-1, 1]) {
       const x = mid + side * k * (desert ? 6.12 : 6.78);
       if (x < -3 * k || x > w + 3 * k) continue;
-      const id = Math.round((z + travel) / 12);
-      const chase = kick * (0.57 + 0.43 * Math.cos(id * 1.7 - 12 * t));
-      const top = y - (desert ? 1 : tunnel ? 3.1 : 6.35) * k;
-      const cx = x - side * k * (desert ? 0 : tunnel ? 0.2 : 1.2);
-      if (!desert && !tunnel && id % 4 === 0 && k > 2 && (travel + z) % 1680 < 1350)
-        palm(c, x + side * 1.63 * k, y - k, k * (7 + 2 * Math.sin(id)), 0.07 * Math.sin(t + id), side);
+      const chase = !party && !desert ? kick * 0.82 : kick * (0.57 + 0.43 * Math.cos(id * 1.7 - 12 * t));
+      const top = y - (desert ? 1 : 6.35) * k;
+      const cx = x - side * k * (desert ? 0 : 1.2);
       if (desert && id % 3 === 1) {
         c.strokeStyle = '#140f25';
         c.lineWidth = k * 0.22;
@@ -134,15 +166,13 @@ export function motor(frame: Frame, desert: boolean, party: boolean) {
         c.quadraticCurveTo(base - 0.54 * k, y - 1.6 * k, base - 0.54 * k, y - 2.3 * k);
         c.stroke();
       }
-      if (!tunnel) {
-        c.beginPath();
-        c.strokeStyle = '#29243f';
-        c.lineWidth = Math.max(0.8, k * 0.075);
-        c.moveTo(x, y);
-        c.lineTo(x, top + k * 0.41);
-        c.quadraticCurveTo(x, top, cx, top);
-        c.stroke();
-      }
+      c.beginPath();
+      c.strokeStyle = '#29243f';
+      c.lineWidth = Math.max(0.8, k * 0.075);
+      c.moveTo(x, y);
+      c.lineTo(x, top + k * 0.41);
+      c.quadraticCurveTo(x, top, cx, top);
+      c.stroke();
       glow(c, cx, top, Math.max(2, k * (0.8 + chase * 1.5)), party ? '#ff4582' : '#ff9a49', 0.26 + 0.4 * drums + chase);
       c.fillStyle = 'rgba(255,242,188,' + Math.min(1, 0.4 + drums + 0.84 * chase) + ')';
       c.fillRect(cx - 0.14 * k, top, Math.max(1, k * 0.28), Math.max(1, k * 0.11));

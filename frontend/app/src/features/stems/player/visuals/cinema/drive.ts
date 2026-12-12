@@ -4,7 +4,7 @@ export const drive = `
 float bend(float z){
  return (.083*sin(t*.38)+.059*sin(t*.19))*(1.-exp(-max(z-5.,0.)/63.));
 }
-float tunnel(float z){return step(1380.,mod(t*32.+z,1680.));}
+float tunnel(float z){return step(1380.,mod(t*(desert||party?32.:21.)+z,1680.));}
 vec3 skyline(vec2 p,vec3 sky){
  vec3 city=sky;
  for(int i=0;i<4;i++){
@@ -30,14 +30,18 @@ vec3 skyline(vec2 p,vec3 sky){
    base+=hue(id+j+t*.24)*(.18+O)*chase*win*step(.48,room)*1.43;
    base+=vec3(.17,.8,1.)*O*exp(-27.*abs(roof-q.y));
   }
-  base+=vec3(.55,.29,1.)*(line(x-.04,.012)+line(q.y-roof,.012))*(.04+.72*O);
+  // Architectural light washes trace both the roof and vertical mullions.
+  float strip=min(abs(x-.065),abs(q.y-roof+.035));
+  float wash=.62+.38*cos(.94*t+id+j+q.y*2.);
+  base+=vec3(.55,.29,1.)*O*(1.3*exp(-22.*strip)+wash*.56*exp(-4.2*strip));
+  base+=vec3(.21,.69,.98)*O*wash*exp(-31.*abs(x-.84));
   base+=vec3(1.,.22,.15)*step(.76,seed)*line(x-.41,.013)*line(q.y-roof+.032,.022);
   city=mix(city,base,mask*(.45+.174*j));
  }
  return city;
 }
 vec3 scene(vec2 p){
- float travel=t*32.;
+ float travel=t*(desert||party?32.:21.);
  float hor=desert?.51:.56;
  float y=p.y-hor;
  float z=2.16/max(.0001,-y);
@@ -60,25 +64,28 @@ vec3 scene(vec2 p){
  if(desert){
   vec2 u=skyP-vec2(0.,.092);
   float r=length(u);
-  float angle=atan(u.y,u.x);
-  float corona=history(abs(angle)/PI);
-  float cut=step(.035,u.y)+step(fract(u.y*48.),.86+u.y*2.);
-  sky+=horizon*(.45+.75*V)*exp(-4.5*r);
-  sky+=accent*corona*exp(-23.*abs(r-.196-.055*corona));
-  sky=mix(sky,mix(accent,vec3(1.,.97,.69),smoothstep(-.07,.25,u.y)),sat(cut)*(1.-smoothstep(.184,.187,r)));
+  float voice=smoothstep(.018,.65,V);
+  float radius=.085+.175*V;
+  float stripe=u.y+.009*history(abs(u.x)*4.);
+  float cut=smoothstep(.02,.04,stripe)+smoothstep(-.012,.012,.83+stripe*2.-fract(stripe*43.));
+  float curtains=.29+.043*sin(7.*skyP.x+.38*t)+.085*noise(vec2(skyP.x*7.,t*.1));
+  sky+=edge*O*exp(-13.*abs(curtains-cy))*(.25+.64*noise(vec2(skyP.x*69.+t,cy)));
+  sky+=vec3(1.,.38,.23)*voice*exp(-5.*r);
+  vec3 disk=mix(vec3(1.,.13,.48),vec3(1.,.97,.55),smoothstep(-.06,.19,u.y));
+  sky=mix(sky,disk,sat(cut)*voice*(1.-smoothstep(radius,radius+.003,r)));
   for(int i=0;i<4;i++){
    float j=float(i),q=skyP.x*(4.+j)+sin(.033*t)*(j+1.)+j*20.;
    float high=.04+.29*cloud(vec2(q,.8*j))-.032*j;
    high*=smoothstep(.0,.53,abs(skyP.x))+.08;
    float ridge=high-cy;
    vec3 rock=mix(zenith,horizon,.49-.125*j)*(.84-.09*j+.15*noise(vec2(q*16.,cy*12.)));
-   rock+=edge*exp(-160.*abs(ridge))*(.09+O*.56);
+   rock+=edge*exp(-160.*abs(ridge))*(.02+O*1.69);
    sky=mix(sky,rock,smoothstep(-.002,0.,ridge));
   }
  }else{
   vec2 sun=skyP-vec2(.14*sin(.037*t),.042+.082*dusk);
   float r=length(sun);
-  sky+=vec3(1.,.62,.32)*dusk*(.63*exp(-6.*r)+1.-smoothstep(.055,.058,r));
+  sky+=vec3(1.,.62,.32)*smoothstep(.02,.55,V)*dusk*(.63*exp(-6.*r)+1.-smoothstep(.055,.058,r));
   sky=skyline(vec2(skyP.x,y),sky);
   sky+=horizon*.14*exp(-14.*abs(y));
  }
@@ -89,9 +96,6 @@ vec3 scene(vec2 p){
  float inside=desert||hitZ>245.?0.:tunnel(hitZ);
  float nearPortal=1680.-mod(travel,1680.);
  float farPortal=mod(1380.-travel+1680.,1680.);
- if(!desert && nearPortal>300. && farPortal<245. && farPortal<hitZ && max(side*farPortal/7.3,y*farPortal/4.4)>.94){
-  col=vec3(.075,.055,.126);
- }
  if(inside>.5 && (y>0. || hitZ<z)){
   float q=hitZ+travel;
   bool wall=hitZ==wallZ;
@@ -108,7 +112,7 @@ vec3 scene(vec2 p){
   tile+=accent*V*(.075+.16*sin(q*.22+t)*sin(q*.22+t));
   tile+=vec3(.52,.17,1.)*O*exp(-28.*abs(rail-1.05))*(party?2.8:1.);
   if(party)tile+=vec3(1.,.36,.46)*(kick*1.6+.16)*exp(-seam*36.);
-  col=tile;
+  col=mix(col,tile,1.-smoothstep(165.,245.,hitZ));
  }
  if(y<0.){
   float road=abs(x),width=desert?5.8:6.7;
@@ -125,6 +129,10 @@ vec3 scene(vec2 p){
   float margin=abs(road-width+.25);
   tar+=vec3(.51,.49,.63)*exp(-margin*14.);
   tar+=edge*(exp(-margin*2.8)+.36*exp(-margin*.55))*(B*(party?1.65:.71)+(desert?.27:.025));
+  if(desert){
+   float grid=pow(.5+.5*cos(dist*1.05),14.)*exp(-z*.038);
+   tar+=edge*B*(.48*exp(-margin*.58)+grid*(.18+.28*road));
+  }
   float hit=.5+.5*cos(dist*.52);
   tar+=vec3(1.,.59,.39)*sq(hit)*exp(-.87*abs(road-4.8))*(.05+lamp*.53);
   tar+=vec3(.09,.71,1.)*B*exp(-sq(x/2.45)-sq((z-6.)/3.1))*(party?1.42:.7);
@@ -136,16 +144,29 @@ vec3 scene(vec2 p){
     float height=y*wallZ;
     if(height>-1.14 && inside<.5)tar=sky;
     else if(inside>.5)tar=col;
-    else tar=vec3(.13,.12,.22)+.17*grain+accent*line(height+1.18,.039)*(.43+D);
+    else tar=vec3(.13,.12,.22)+.075*grain+accent*line(height+1.18,.039)*(.43+D);
    }
   }
   if(!desert && inside<.5 && road<width){
-   // Pools of shade from crossing overpasses.
-   tar*=.56+.44*smoothstep(3.,9.,abs(mod(dist,420.)-162.));
+   // The approaching sign gantry shades the road.
+   tar*=.76+.24*smoothstep(.45,1.85,abs(mod(dist,420.)-162.));
   }
   vec3 fog=desert?sky:mix(zenith,horizon,.44);
   if(road<=width||inside>.5||desert)col=mix(tar,fog,haze*.75*(1.-inside));
   else col=tar;
+ }
+ // Project the entrance on the same plane as the first roof tile.
+ if(!desert && nearPortal>300. && farPortal<245. && (y>=0. || farPortal<z)){
+  vec2 wall=vec2(abs(p.x-bend(farPortal)),y)*farPortal;
+  float rim=max(wall.x-7.3,wall.y-4.4);
+  float facade=max(wall.x-16.,wall.y-8.5);
+  if(rim>0. && facade<0.){
+   vec3 stone=vec3(.105,.09,.16)*(.86+.28*noise(wall*4.));
+   stone+=vec3(.08,.066,.096)*smoothstep(.1,.9,rim);
+   stone+=vec3(1.,.49,.17)*(.7*exp(-rim*1.5)+line((rim-.28)/farPortal,.054/farPortal));
+   stone+=vec3(.17,.92,.7)*exp(-3.*abs(wall.y-6.))*exp(-2.*abs(mod(wall.x+2.2,4.4)-2.2))*step(wall.x,6.);
+   col=mix(col,stone,1.-smoothstep(165.,245.,farPortal));
+  }
  }
  return col;
 }`;

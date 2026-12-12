@@ -116,7 +116,7 @@ async function renderGrain(role: number, levels: number[], time = 0) {
 }
 
 test('every grain keeps one exact palette color at all times and levels', async () => {
-  const palette = [[230,181,115], [190,144,93], [255,123,195], [130,192,190]];
+  const palette = [[255,193,112], [120,227,234], [255,143,194], [185,154,255]];
   for (let role = 0; role < 4; role++) for (const time of [0,7,21,56,1000]) {
     const paints = await renderGrain(role, [1,.8,.5,.1], time);
     assert.equal(paints.length, 1);
@@ -127,8 +127,8 @@ test('every grain keeps one exact palette color at all times and levels', async 
 
 test('muted pixels disappear without changing or reallocating neighboring colors', async () => {
   assert.deepEqual(await renderGrain(0, [0,1,1,1]), []);
-  assert.deepEqual(await renderGrain(1, [0,1,1,1]), [[190,144,93,1]]);
-  assert.deepEqual(await renderGrain(2, [0,0,.5,0]), [[255,123,195,.5]]);
+  assert.deepEqual(await renderGrain(1, [0,1,1,1]), [[120,227,234,1]]);
+  assert.deepEqual(await renderGrain(2, [0,0,.5,0]), [[255,143,194,.5]]);
 });
 
 test('quiet Other gains visibility with its mix share but stays limited by absolute volume', async () => {
