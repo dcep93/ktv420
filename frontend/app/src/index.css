@@ -1008,7 +1008,7 @@
 .replay-import input {display:block;margin:.8rem 0;font:inherit;} .replay-import nav {display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0;} .replay-import small {display:block;margin-top:2rem;color:#bba99b;} .replay-import [role=alert] {color:#ff9da8;}
 
 .player-song-heading { display:flex; align-items:center; justify-content:space-between; flex:0 0 100%; gap:1rem; min-width:0; }
-.player-song-heading h3 { font-size:1em; margin:0; min-width:0; overflow-wrap:anywhere; }
+.player-song-heading h3 { font-size:1em; font-weight:400; margin:0; min-width:0; overflow-wrap:anywhere; }
 .player-song-heading > div { flex-shrink:0; }
 .player-tuning { display:flex; align-items:center; gap:.45rem; color:var(--ww-text-soft); font-size:.82rem; }
 .player-tuning label { display:flex; align-items:center; gap:.4rem; }
@@ -1056,13 +1056,13 @@
 .combined-visualizer .scene-sky {width:100%;height:100%;display:block}
 .iframe-overlay-header {grid-template-rows:auto auto; gap:5px; padding:10px 14px 12px}
 .iframe-status-slot:empty {display:none}
-.iframe-logo-button:has(span) {display:flex; align-items:center; justify-content:center; width:auto; height:46px; gap:.4rem; padding:4px 13px 4px 6px; border-radius:24px; font-size:.86rem; color:var(--ww-title-pink); font-weight:650}
+.iframe-logo-button:has(span) {display:flex; align-items:center; justify-content:center; width:auto; height:46px; gap:.4rem; padding:4px 13px 4px 6px; border-radius:24px; font-size:.86rem; color:var(--ww-title-pink)}
 .iframe-logo-button:has(span) img{width:32px;height:32px}
 .iframe-actions-shell {width:min(960px,100%)}
 .iframe-track-row[aria-current="true"]{border-color:var(--ww-title-pink)}
 .playlist-tools {width:min(960px,100%);margin:0 auto 1rem}
 .playlist-summary,.playlist-filters {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px auto}
-.playlist-summary h1 {font-size:1.18rem;margin:0;overflow-wrap:anywhere}
+.playlist-summary h1 {font-size:1.18rem;font-weight:400;margin:0;overflow-wrap:anywhere}
 .playlist-summary small {color:var(--ww-text-muted)}
 .playlist-summary img{border-radius:8px}
 .playlist-summary button { margin-left:auto; max-width:45%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }

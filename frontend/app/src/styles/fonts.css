@@ -1,4 +1,11 @@
-/* Keep native Comic Sans; serve Comic Relief locally when it is unavailable. */
+/* Use only the regular face, even inside headings. */
+@font-face {
+  font-family: "ktv420 title";
+  src: local("Comic Sans MS"), local("ComicSansMS"), local("Comic Sans");
+  font-style: normal;
+  font-weight: 400;
+}
+
 @font-face {
   font-family: "Comic Relief";
   src: url("./fonts/ComicRelief-Regular.ttf") format("truetype");
@@ -8,5 +15,5 @@
 }
 
 :root {
-  --app-title-font: "Comic Sans MS", "Comic Sans", "Comic Relief", sans-serif;
+  --app-title-font: "ktv420 title", "Comic Relief", sans-serif;
 }
