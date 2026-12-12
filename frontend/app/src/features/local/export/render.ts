@@ -1,5 +1,5 @@
 import { TempoEngine } from '../../stems/player/tempoEngine';
-import { applyAudioEffect, createEffectNodes, prepareAudioEffects, syncAudioEffects, type AudioEffectType } from '../../stems/player/audioEffects';
+import { applyAudioEffect, setStemGain, createEffectNodes, prepareAudioEffects, syncAudioEffects, type AudioEffectType } from '../../stems/player/audioEffects';
 import { connectStemEffects, disposeStemEffects } from '../../stems/player/stemGraph';
 import { getLogarithmicVolumeGain } from '../../stems/player/mixerGain';
 import { createMasterAudio, masterLatencyFrames } from '../../stems/player/masterAudio';
@@ -42,9 +42,8 @@ export async function renderSection(section: ExportSection, source: RenderSource
       const valueStem=value.stems.find(stem=>stem.name===identity.name && stem.input===identity.input);
       if(!valueStem) throw new Error('Recording stem layout changed unexpectedly.');
       const gain=valueStem.mute || (solo && !valueStem.deafen) ? 0 : getLogarithmicVolumeGain(valueStem.volume);
-      if(initial) stems[i].input.gain.setValueAtTime(gain,context.currentTime);
-      else stems[i].input.gain.setTargetAtTime(gain,context.currentTime,.01);
-      applyAudioEffect({context,nodes:stems[i].effects,effect:valueStem.effect as AudioEffectType,value:valueStem.value,settings:valueStem.effectSettings,tempo:value.tempo ?? 1});
+      setStemGain(stems[i].input,stems[i].effects,gain,context.currentTime,initial);
+      applyAudioEffect({context,nodes:stems[i].effects,effect:valueStem.effect as AudioEffectType,value:valueStem.value,settings:valueStem.effectSettings,tempo:value.tempo ?? 1,music:value.music,pitch:value.pitch ?? 0});
     });
     const current=engine!.position;
     tempo=value.tempo ?? 1;

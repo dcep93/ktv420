@@ -1,6 +1,6 @@
 import { type CSSProperties, type PointerEvent } from "react";
 
-import { type AudioEffectOption, type AudioEffectType, type EffectSettings, getEffectOption, effectAmountLabel, beatOptions } from "./audioEffects";
+import { type AudioEffectOption, type AudioEffectType, type EffectSettings, getEffectOption, effectAmountLabel, effectPercent, normalizedAmount, effectGroups, getDefaultEffectValue } from "./audioEffects";
 import { type Track } from "./types";
 import { storedVolumeToSlider } from "./stemVolumeControl";
 
@@ -15,7 +15,6 @@ type TrackRowProps = {
   effectValue: number;
   effectOptions: AudioEffectOption[];
   effectSettings: EffectSettings;
-  onEffectSettingsChange: (trackId:string,settings:EffectSettings) => void;
   onVolumeChange: (trackId: string, sliderPosition: number) => void;
   onVolumeReset: (trackId: string) => void;
   onEffectValueChange: (trackId: string, value: number) => void;
@@ -38,7 +37,7 @@ export function TrackRow({
   isLocked,
   effectType,
   effectValue,
-  effectOptions, effectSettings, onEffectSettingsChange,
+  effectOptions, effectSettings,
   onVolumeChange,
   onVolumeReset,
   onEffectValueChange,
@@ -55,7 +54,10 @@ export function TrackRow({
     ? "Original"
     : track.name.replace(/\.(wav|mp3)$/i, "").replace(/^./, (letter) => letter.toUpperCase());
   const selectedEffect = getEffectOption(effectType);
-  const effectDescription = selectedEffect?.description ?? "";
+  const effectDescription = selectedEffect.description;
+  const neutral = getDefaultEffectValue(effectType);
+  const value = effectSettings.bypass ? neutral : effectValue;
+  const amountLabel = effectAmountLabel(effectType, value);
 
   const controlButtonStyle = (isActive: boolean): CSSProperties => ({
     borderRadius: "99rem",
@@ -184,38 +186,32 @@ export function TrackRow({
               }}
             >
               {!effectOptions.some(option=>option.value===effectType) && <option value={effectType}>{selectedEffect.label} (saved)</option>}
-              {effectOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
+              {effectGroups.map(group => (
+                <optgroup key={group} label={group}>
+                  {effectOptions.filter(option => option.group === group).map(option => (
+                    <option key={option.value} value={option.value} title={option.description}>{option.label}</option>
+                  ))}
+                </optgroup>
               ))}
             </select>
             <input
               type="range"
               aria-label={`${label} effect amount`}
-              min={0}
-              max={1}
-              step={0.01}
-              value={effectValue}
-              aria-valuetext={effectAmountLabel(effectType,effectValue)}
-              title={effectDescription}
-              onChange={(event) =>
-                onEffectValueChange(track.id, Number(event.target.value))
+              min={neutral ? -100 : 0}
+              max={100}
+              step={1}
+              value={effectPercent(effectType, value)}
+              aria-valuetext={amountLabel}
+              title={`${effectDescription} Double-click to reset to 0%.`}
+              onChange={event =>
+                onEffectValueChange(track.id, normalizedAmount(effectType, Number(event.target.value)))
               }
               onDoubleClick={() => onResetEffect(track.id)}
               style={{ width: "102px" }}
             />
           </label>
-          <button type="button" className="stem-effect-value" aria-label={`Reset ${label} effect`} title="Reset to clean"
-            onClick={()=>onResetEffect(track.id)}>{effectSettings.bypass?'Bypassed':effectAmountLabel(effectType,effectValue)}</button>
-          {(effectType==='delay-pedal'||effectType==='reverse-echo') && <div className="stem-echo-timing">
-            <label>BPM <input type="number" min="40" max="240" step="1" aria-label={`${label} echo BPM`} key={effectSettings.bpm} defaultValue={effectSettings.bpm}
-              onBlur={event=>{const n=Number(event.target.value),bpm=Number.isFinite(n)&&event.target.value?Math.max(40,Math.min(240,n)):effectSettings.bpm;event.target.value=String(bpm);onEffectSettingsChange(track.id,{...effectSettings,bpm});}}
-              onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();}} /></label>
-            <select aria-label={`${label} echo interval`} value={effectSettings.beats} onChange={event=>onEffectSettingsChange(track.id,{...effectSettings,beats:Number(event.target.value)})}>
-              {beatOptions.map(beats=><option key={beats} value={beats}>{beats===.25?'¼':beats===.5?'½':beats} {beats===1?'beat':'beats'}</option>)}
-            </select>
-          </div>}
+          <button type="button" className="stem-effect-value" aria-label={`Reset ${label} effect`} title="Reset to 0%"
+            onClick={()=>onResetEffect(track.id)}>{amountLabel}</button>
         </div>
       </div>
       {!hideCanvas && <div className="player-track-row__canvas" style={{ marginTop: "0.34rem" }}>

@@ -1,10 +1,10 @@
+import { Modulation } from './modulation';
 import { OctaveLayer } from './octave';
-import { SampleDelay as Delay, ReverseGrains } from './timeEffects';
-import { effectIds, type AudioEffectType } from './catalog';
+import { SampleDelay as Delay, ReverseGrains, Freeze, Stutter } from './timeEffects';
+import { effectIds, getDefaultEffectValue, type AudioEffectType } from './catalog';
 const TAU=Math.PI*2;
 const vowelBands=[[800,1150,2900],[400,1700,2600],[300,2200,3000],[500,800,2800],[350,650,2700]];
-const vowelQ=[5,7,9],phaseRatios=[.35,.65,1,1.7,2.8,4.5],roomLeft=[1,1,-1,-1,1,-1,1,-1],roomRight=[1,-1,1,-1,-1,1,1,-1];
-const bipolarEffects=new Set<AudioEffectType>(['wah','dj-filter','tone','tilt-eq','bass-boost','bright','band-emphasis','lofi','octave']);
+const vowelQ=[5,7,9],roomLeft=[1,1,-1,-1,1,-1,1,-1],roomRight=[1,-1,1,-1,-1,1,1,-1];
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 // Smooth unit ceiling for active processed peaks; exact dry/bypass never pass through it.
 const ceiling=(x:number,dry:number)=>{
@@ -58,7 +58,7 @@ class Diffuser {
   reset(){this.line.reset();}
 }
 
-export type EffectControl = { effect:number; amount:number; bypass:number; bpm:number; beats:number; tempo:number };
+export type EffectControl = { effect:number; amount:number; bypass:number; bpm:number; beats:number; tempo:number; tonic?:number; minor?:number; paused?:boolean; sourceGain?:number };
 /** Bounded, allocation-free sample loop shared by the worklet and signal tests. */
 export class StereoEffects {
   readonly rate:number;
@@ -73,8 +73,15 @@ export class StereoEffects {
   private damp=new Float64Array(8);
   private feedback=new Float64Array(8);
   private roomValues=new Float64Array(8);
-  private phaseState=new Float64Array(12);
-  private phaseA=new Float64Array(6);
+  private motion:Modulation;
+  private freeze:Freeze;
+  private stutter=new Stutter();
+  private held=new Float64Array(2);
+  private crushPhase=1;
+  private rotaryPhase=0;
+  private ringPhase=0;
+  private ringStep=0;
+  private lastTonic=-1;
   private repeatLow=new Float64Array(2);
   private previousInput=new Float64Array(2);
   private saturator=Array.from({length:2},()=>new Filter());
@@ -98,6 +105,7 @@ export class StereoEffects {
   private roomCoefficient:number;
   left=0;right=0;
   constructor(rate:number){
+    this.motion=new Modulation(rate);this.freeze=new Freeze(rate);
     this.octaveUp=new OctaveLayer(rate,1);this.octaveDown=new OctaveLayer(rate,-1);
     this.rate=rate;this.smoothing=1-Math.exp(-1/(.015*rate));this.attack=1-Math.exp(-1/(.008*rate));this.release=1-Math.exp(-1/(.12*rate));
     this.repeatCoefficient=1-Math.exp(-TAU*3200/rate);this.roomCoefficient=1-Math.exp(-TAU*5500/rate);
@@ -108,13 +116,15 @@ export class StereoEffects {
   }
   private reset(){
     this.filters.forEach(f=>f.reset());this.delay.forEach(d=>d.reset());this.room.forEach(d=>d.reset());this.diffusion.forEach(d=>d.reset());
-    this.damp.fill(0);this.phaseState.fill(0);this.repeatLow.fill(0);this.previousInput.fill(0);this.saturator.forEach(f=>f.reset());this.envelope=0;this.coefficientAmount=NaN;
+    this.damp.fill(0);this.motion.reset();this.repeatLow.fill(0);this.previousInput.fill(0);this.saturator.forEach(f=>f.reset());this.envelope=0;this.coefficientAmount=NaN;
     this.echoTarget=this.echoDelay=this.echoFrom=0;this.echoFade=1;
+    this.freeze.reset();this.stutter.reset();this.held.fill(0);
+    this.crushPhase=1;this.ringPhase=this.rotaryPhase=0;
     this.octaveUp.reset();this.octaveDown.reset();this.reverse.reset();
   }
   private configure(v:number,time:number){
     const kind=this.effect,amount=Math.abs(v-.5)*2;
-    if(Math.abs(v-this.coefficientAmount)<.0001 && kind!=='envelope-filter' && kind!=='phaser' && kind!=='underwater')return;
+    if(Math.abs(v-this.coefficientAmount)<.0001 && kind!=='envelope-filter' && kind!=='phaser' && kind!=='flange' && kind!=='underwater')return;
     this.coefficientAmount=v;
     for(let c=0;c<2;c++){
       const f=this.filters[c*3],g=this.filters[c*3+1];
@@ -127,6 +137,8 @@ export class StereoEffects {
           f.set('lowpass',cutoff,.707+.45*v,this.rate);
           g.set('lowpass',cutoff*1.5,.707,this.rate);break;
         }
+        case 'tape':f.set('lowpass',17000*.22**v,.707,this.rate);break;
+        case 'distortion':f.set('highpass',65,.707,this.rate);g.set('lowpass',5400-2200*v,.707,this.rate);break;
         case 'telephone':f.set('highpass',350,.707,this.rate);g.set('lowpass',3000,.707,this.rate);break;
         case 'dj-filter':f.set(v<.5?'lowpass':'highpass',v<.5?20000*(120/20000)**amount:25*(6000/25)**amount,.707,this.rate);break;
         case 'warm':case 'lofi':case 'submerge':f.set('lowpass',18000*(180/18000)**(kind==='lofi'?amount:v),.707,this.rate);break;
@@ -140,10 +152,7 @@ export class StereoEffects {
         }
       }
     }
-    if(kind==='phaser'){
-      const frequency=450*2**(Math.sin(TAU*.16*time)*(1+v));
-      for(let i=0;i<phaseRatios.length;i++){const k=Math.tan(Math.PI*Math.min(this.rate*.4,frequency*phaseRatios[i])/this.rate);this.phaseA[i]=(k-1)/(k+1);}
-    }
+    if(kind==='phaser'||kind==='flange')this.motion.configure(v,time,kind==='phaser');
     if(kind==='reverb'||kind==='shimmer-reverb')for(let i=0;i<8;i++)this.feedback[i]=10**(-3*(this.room[i].data.length-2)/this.rate/(kind==='shimmer-reverb'?1.8+v*5:.8+v*3.2));
   }
   tick(l:number,r:number,control:EffectControl,time:number){
@@ -158,15 +167,46 @@ export class StereoEffects {
     this.bypass+=((control.bypass?1:0)-this.bypass)*this.smoothing;
     const level=Math.max(Math.abs(l),Math.abs(r));this.envelope+=(level-this.envelope)*(level>this.envelope?this.attack:this.release);
     if((this.n++&(this.effect==='underwater'?3:15))===0 || !Number.isFinite(this.coefficientAmount))this.configure(this.amount,time);
-    const v=this.amount,kind=this.effect,bipolar=bipolarEffects.has(kind);
+    const v=this.amount,kind=this.effect,bipolar=getDefaultEffectValue(kind)===.5;
     const strength=bipolar?Math.abs(v-.5)*2:v;
     let outL=l,outR=r;
-    if(kind==='octave'){
+    if(kind==='octave'||kind==='harmonizer'){
       const direction=v<.5?-1:1,layer=direction<0?this.octaveDown:this.octaveUp;
       if(direction!==this.octaveDirection){layer.reset();this.octaveDirection=direction;}
-      layer.tick(l,r);
-      const wet=strength*.85, dry=1-wet;
+      const harmony=kind==='harmonizer';
+      layer.tick(l,r,harmony?direction:0,control.tonic,!!control.minor);
+      // Keep the original fader law for saved performances. Compensate the
+      // phase vocoder's measured loss separately from the equal-power blend.
+      const dry=1-strength*(harmony?.35:.85);
+      const makeup=harmony?(direction>0?1.25:1.05):(direction>0?1.55:1);
+      const wet=Math.sqrt(1-dry*dry)*layer.compensate(makeup);
       outL=l*dry+layer.left*wet;outR=r*dry+layer.right*wet;
+    }else if(kind==='freeze'){
+      this.freeze.tick(this.delay,l,r,v,target>0&&!control.paused&&!control.bypass,control.sourceGain??1);
+      outL=this.freeze.left;outR=this.freeze.right;
+    }else if(kind==='stutter'){
+      this.stutter.tick(this.delay,l,r,v,time*control.bpm/60,this.rate*60/control.bpm/control.tempo,this.rate);
+      outL=this.stutter.left;outR=this.stutter.right;
+    }else if(kind==='ring-mod'){
+      const tonic=control.tonic??0;
+      if(tonic!==this.lastTonic){
+        this.ringStep=TAU*130.8128*2**(tonic/12)/this.rate;
+        this.lastTonic=tonic;
+      }
+      this.ringPhase=(this.ringPhase+this.ringStep)%TAU;
+      const modulation=Math.cos(v*Math.PI/2)+Math.SQRT2*Math.sin(this.ringPhase)*Math.sin(v*Math.PI/2);
+      outL=l*modulation;outR=r*modulation;
+    }else if(kind==='bitcrusher'){
+      if(this.crushPhase>=1){
+        this.crushPhase-=1;
+        // Quantize relative to the linked envelope so even a quiet stem can
+        // use the lowest resolution without vanishing below one step.
+        const step=Math.max(this.envelope,level,1e-7)/2**(13-11*v);
+        this.held[0]=Math.round(l/step)*step;
+        this.held[1]=Math.round(r/step)*step;
+      }
+      this.crushPhase+=Math.min(1,44000*.046**v/this.rate);
+      outL=l*(1-v)+this.held[0]*v;outR=r*(1-v)+this.held[1]*v;
     }else if(kind==='reverse-echo'){
       const span=clamp(60/clamp(control.bpm,40,240)*control.beats/clamp(control.tempo,.5,2),.02,6)*this.rate;
       this.reverse.tick(this.delay,span);
@@ -225,16 +265,35 @@ export class StereoEffects {
           if(c===1){this.echoFade=Math.min(1,this.echoFade+1/(this.rate*.04));this.echoDelay=this.echoFrom*(1-this.echoFade)+this.echoTarget*this.echoFade;}
           break;
         }
-        case 'chorus':case 'flange':{
-          const chorus=kind==='chorus',depth=chorus?(.0005+v*.0055):(.0002+v*.005);
-          const delay=(chorus?.019:.0055)+Math.sin(TAU*(chorus?.32:.12)*time+(chorus?c*Math.PI/2:0))*depth;
-          const wet=this.delay[c].read(delay*this.rate);this.delay[c].write(x+wet*(chorus?.08:.55*v));
-          const mix=.5*Math.sqrt(v);y=x*(1-mix)+wet*mix;break;
+        case 'chorus':y=this.motion.chorus(c,x,v,time,this.delay[c]);break;
+        case 'flange':y=this.motion.flanger(c,x,v,time,this.delay[c]);break;
+        case 'phaser':y=this.motion.phaser(c,x);break;
+        case 'tape':{
+          const wow=.0018*Math.sin(TAU*.61*time)+.00014*Math.sin(TAU*6.8*time);
+          const wet=this.delay[c].read((.005+v*wow)*this.rate);
+          this.delay[c].write(f.tick(Math.tanh(x*(1+2*v))/(1+1.6*v)));
+          const mix=Math.min(1,4*v);
+          y=x*(1-mix)+wet*mix;break;
         }
-        case 'phaser':{
-          let wet=x+this.repeatLow[c]*.4*v;
-          for(let i=0;i<phaseRatios.length;i++){const index=c*phaseRatios.length+i,a=this.phaseA[i],next=a*wet+this.phaseState[index];this.phaseState[index]=flush(wet-a*next);wet=next;}
-          this.repeatLow[c]=wet;const mix=.5*Math.sqrt(v);y=x*(1-mix)+wet*mix;break;
+        case 'rotary':{
+          if(c===0)this.rotaryPhase=(this.rotaryPhase+TAU*(.5+6*v*v)/this.rate)%TAU;
+          const phase=this.rotaryPhase+c*Math.PI;
+          const wet=this.delay[c].read((.003+.00072*Math.sin(phase))*this.rate);
+          this.delay[c].write(x);
+          const mix=Math.min(1,2*v);
+          y=x*(1-mix)+wet*mix*(1+.76*v*Math.cos(phase))/Math.sqrt(1+.29*v*v);
+          break;
+        }
+        case 'distortion':{
+          const input=f.tick(x),scale=Math.max(.00001,this.envelope);
+          const drive=(1+9*v*v)/scale;
+          let wet=0;
+          for(let step=1;step<=4;step++){
+            const sample=this.previousInput[c]+(input-this.previousInput[c])*step/4;
+            wet=this.saturator[c].tick(clamp(sample*drive,-1,1));
+          }
+          this.previousInput[c]=input;
+          y=x*(1-v)+g.tick(wet)*scale*(1.05-.45*v)*v;break;
         }
         case 'saturation':{
           const drive=1+v*7,normal=Math.tanh(drive*.25)/.25;
@@ -245,6 +304,10 @@ export class StereoEffects {
         }
       }
       if(c===0)outL=y;else outR=y;
+    }
+    if(kind==='phaser'||kind==='flange'||kind==='chorus'||kind==='distortion'){
+      const gain=1+(this.motion.compensation(l,r,outL,outR)-1)*Math.min(1,strength*6);
+      outL*=gain;outR*=gain;
     }
     const mix=this.gate*(1-this.bypass);
     // At neutral use the exact dry samples (filters still keep their state warm).

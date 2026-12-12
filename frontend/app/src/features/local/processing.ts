@@ -1,3 +1,5 @@
+import { analyzeInWorker } from '../stems/player/effects/musicClient';
+import { sampleMusic } from '../stems/player/effects/songAnalysis';
 import { encodeMp3InWorker } from './audio/mp3Client';
 import { decodeWavInWorker } from './audio/decodeClient';
 import { getInput, saveMp3, setTrackStatus } from './libraryClient';
@@ -23,9 +25,15 @@ export async function processLocalTrack(id: string, separator: Separator,
     const original = await decodeWavInWorker(bytes, cancelled);
     const result = await separator.separateStereo(original, onProgress);
     if (cancelled()) return;
+    // Sample before the encoder transfers ownership of the PCM. Analysis runs
+    // alongside encoding and can be retried on playback if the worker fails.
+    const { drums, other, bass } = result;
+    const scan = analyzeInWorker(sampleMusic(drums.sampleRate, [drums.left, drums.right],
+      [other.left, other.right, bass.left, bass.right])).catch(() => undefined);
     const encoded = await encode(original, result, cancelled, onProgress);
+    const music = await scan;
     if (cancelled()) return;
-    await storage.saveMp3(id, encoded.files, result.metadata, encoded.encoding);
+    await storage.saveMp3(id, encoded.files, { ...result.metadata, music }, encoded.encoding);
     committed = true;
   } catch (error) {
     if (!cancelled()) {

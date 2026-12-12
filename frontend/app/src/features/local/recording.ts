@@ -1,9 +1,10 @@
+import { isSongMusic, type SongMusic } from '../stems/player/effects/music';
 import { validEffectSettings, type EffectSettings } from '../stems/player/effects/catalog';
 import { validTempo, validPitch } from '../stems/player/tempo';
 /** Portable performances contain instructions only. Times use seconds, never wall-clock dates. */
 export const MAX_RECORDING_BYTES = 4 * 1024 * 1024;
 export type MixerSnapshot = {
-  tempo?: number; pitch?: number;
+  tempo?: number; pitch?: number; music?: SongMusic;
   visualizer: string;
   stems: { name: string; input: boolean; volume: number; mute: boolean; deafen: boolean; locked?: boolean; effect: string; value: number; effectSettings?: EffectSettings }[];
   spotlight: { intent: { kind: 'input' | 'output'; name?: string }; level: 'track' | 'track-with-selectors' } | null;
@@ -22,6 +23,7 @@ export const spotifyTrackId = (v: unknown): v is string => typeof v === 'string'
 export const spotifyContext = (v: unknown): v is string => typeof v === 'string' && /^(playlist|album)\/[a-zA-Z0-9]{22}$/.test(v);
 export function validSnapshot(v: unknown): v is MixerSnapshot {
   if (!object(v) || !str(v.visualizer, 80) || !Array.isArray(v.stems) || v.stems.length < 1 || v.stems.length > 8) return false;
+  if (v.music !== undefined && !isSongMusic(v.music)) return false;
   if ((v.tempo !== undefined && !validTempo(v.tempo)) || (v.pitch !== undefined && !validPitch(v.pitch))) return false;
   const names = new Set<string>();
   for (const s of v.stems) {
