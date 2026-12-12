@@ -1,3 +1,5 @@
+import { capturedMusic, fallbackMusic, type SongMusic } from './effects/music';
+import { musicForBuffers } from './effects/musicClient';
 import { useSpacePlayback } from '../../local/useSpacePlayback';
 import { loadPlateArtwork, musicNoteArtwork } from './visuals/plateArtwork';
 import { CombinedVisualizerPanel } from './CombinedVisualizerPanel';
@@ -7,14 +9,14 @@ import { resizeVisualizer, canvasVisible } from './visuals/canvas';
 import { createStereoTap, type StereoTap } from './visuals/analysis';
 import { drawSpectrogram, resetSpectrogram } from './visuals/spectrogram';
 import { drawStereoBloom } from './visuals/stereoBloom';
-import { resetGta6 } from './visuals/gta6';
+import { MixTools } from './MixTools';
 import { isCombinedVisualizer, drawCombinedVisualizer, resetCombinedVisualizer } from './visuals/combinedVisualizers';
 import { getLogarithmicVolumeGain } from './mixerGain';
 import { connectStemEffects } from './stemGraph';
 import { TempoEngine } from './tempoEngine';
 import { createMasterAudio, type MasterAudio } from './masterAudio';
 import { validTempo, validPitch } from './tempo';
-import type { MixerSnapshot } from '../../local/recording';
+import type { MixerControl, MixerSnapshot } from '../../local/recording';
 import {
   type PointerEvent,
   useCallback,
@@ -30,7 +32,7 @@ import {
   getCachedChordTimeline,
 } from "../services/indexedDbClient";
 import {
-  applyAudioEffect,
+  applyAudioEffect, setStemGain, transposedTonic,
   audioEffectOptions,
   type AudioEffectType,
   createEffectNodes, prepareAudioEffects, disposeAudioEffects, syncAudioEffects, defaultEffectSettings, type EffectSettings, isAudioEffect,
@@ -76,7 +78,7 @@ type SpotlightState = {
 };
 
 export default function Player({
-  record, replaying = false, keyboardPlayback = true, onControls, initialSettings, onSettingsChange,
+  record, sceneTravel, replaying = false, keyboardPlayback = true, onControls, initialSettings, onSettingsChange,
   combinedVisualizerExpanded, onCombinedVisualizerExpandedChange,
   masterVolume = 1, tempoSupported = true, onPlaybackError,
   title,
@@ -95,6 +97,8 @@ export default function Player({
   onRecordingEvent,
   onRegisterRecordingFlush,
 }: PlayerProps) {
+  const localController=useRef<MixerControl|null>(null);
+  const undoMix=useRef<MixerSnapshot|null>(null);
   const inheritedSettings = useRef(initialSettings);
   const controlsCallback = useRef(onControls); controlsCallback.current=onControls;
   useEffect(() => () => controlsCallback.current?.(null), []);
@@ -110,11 +114,19 @@ export default function Player({
   const [tempo, setTempo] = useState(initialSettings?.tempo ?? 1);
   const [pitch, setPitch] = useState(initialSettings?.pitch ?? 0);
   const tempoRef = useRef(tempo), pitchRef = useRef(pitch);
+  // The library may refresh its metadata object while the same song plays.
+  const { bpm, tonic, minor } = capturedMusic(trackMetadata) ?? {};
+  const captureMusic = useMemo(() =>
+    bpm !== undefined && tonic !== undefined && minor !== undefined ? {bpm, tonic, minor} : undefined,
+    [bpm, tonic, minor]);
+  const musicRef = useRef<SongMusic | undefined>(captureMusic ?? fallbackMusic);
+  const fromRecording = useRef(false);
   const applyTempoPitch = useCallback((rate: number, semitones: number) => {
     if (!validTempo(rate) || !validPitch(semitones)) throw new Error('Invalid tempo or pitch.');
     engine.current?.set(rate, semitones);
     const context=audioCtxRef.current;
     if(context)Object.values(effectNodesRef.current).forEach(nodes=>{
+      nodes.node.parameters.get('tonic')!.setValueAtTime(transposedTonic(musicRef.current,semitones),context.currentTime);
       nodes.node.parameters.get('tempo')!.setValueAtTime(rate,context.currentTime);
       const playing=nodes.node.parameters.get('clockRate')!.value>0;
       syncAudioEffects(nodes,engine.current?.position ?? startOffsetRef.current,playing?rate:0,context.currentTime);
@@ -452,7 +464,7 @@ export default function Player({
       const targetVolume = getEffectiveVolume(trackId, baseVolume);
       const now = context.currentTime;
 
-      gainNode.gain.setTargetAtTime(targetVolume, now, 0.01);
+      setStemGain(gainNode, effectNodesRef.current[trackId], targetVolume, now);
     },
     [ensureAudioContext, getEffectiveVolume]
   );
@@ -477,7 +489,7 @@ export default function Player({
         context,
         nodes: effectNodes,
         effect: effectType,
-        value: effectValue, settings: effectSettingsRef.current[trackId], tempo: tempoRef.current,
+        value: effectValue, music: musicRef.current, pitch: pitchRef.current, settings: effectSettingsRef.current[trackId], tempo: tempoRef.current,
       });
     },
     [ensureAudioContext]
@@ -579,7 +591,7 @@ export default function Player({
   }, [flushDebouncedRecordingEvents, onRegisterRecordingFlush]);
 
   const snapshot = useCallback((): MixerSnapshot => ({
-    tempo: tempoRef.current, pitch: pitchRef.current,
+    tempo: tempoRef.current, pitch: pitchRef.current, music: musicRef.current,
     visualizer: visualizerType,
     stems: tracks.map(track => ({name:track.name,input:track.isInput,volume:volumesRef.current[track.id] ?? 1,
       locked:trackLockStatesRef.current[track.id] ?? false,
@@ -587,6 +599,8 @@ export default function Player({
       effect:effectTypesRef.current[track.id] ?? 'wah',value:effectValuesRef.current[track.id] ?? getDefaultEffectValue('wah'),effectSettings:{...(effectSettingsRef.current[track.id] ?? defaultEffectSettings)}})),
     spotlight: spotlightState,
   }), [tracks,visualizerType,spotlightState]);
+  const snapshotRef = useRef(snapshot);
+  useLayoutEffect(() => { snapshotRef.current = snapshot; }, [snapshot]);
 
   useEffect(() => {
 
@@ -617,6 +631,8 @@ export default function Player({
   useEffect(() => {
     flushDebouncedRecordingEvents();
 
+    musicRef.current = captureMusic ?? fallbackMusic;
+    fromRecording.current = false;
     const initialVolumes: Record<string, number> = {};
     const initialMuteStates: Record<string, boolean> = {};
     const initialDeafenStates: Record<string, boolean> = {};
@@ -679,7 +695,7 @@ export default function Player({
         URL.revokeObjectURL(track.url);
       });
     };
-  }, [flushDebouncedRecordingEvents, stopAllSources, disposeStemNodes, tracks]);
+  }, [flushDebouncedRecordingEvents, stopAllSources, disposeStemNodes, tracks, captureMusic]);
 
   useEffect(() => {
     const activeIds = new Set(tracks.map((track) => track.id));
@@ -763,9 +779,9 @@ export default function Player({
         effectNodesRef.current[track.id] = effectNodes;
         analyserNodesRef.current[track.id] = analyser;
         analysisBranchesRef.current[track.id] = { delay, sink };
-        gain.gain.setValueAtTime(
+        setStemGain(gain, effectNodes,
           getEffectiveVolumeFromRefs(track.id, volumesRef.current[track.id]),
-          context.currentTime
+          context.currentTime, true
         );
         const startingEffect =
           effectTypesRef.current[track.id] ?? ("wah" as AudioEffectType);
@@ -863,6 +879,19 @@ export default function Player({
         }, () => playbackEnded.current(), masterAudio.current!.latencySeconds);
         if (isCancelled) { next.dispose(); return; }
         engine.current = next; next.set(tempoRef.current, pitchRef.current); setEngineReady(true);
+        if (!captureMusic) {
+          void musicForBuffers(record.md5, tracks, buffersRef.current).then(music => {
+            if (isCancelled || fromRecording.current) return;
+            musicRef.current = music;
+            for (const track of tracks) applyEffectValue(track.id);
+            // A fast recording start may have captured the default before this scan finished.
+            if (isRecordingRef.current) onRecordingEventRef.current?.({
+              type: 'mixer_snapshot',
+              trackTimeSeconds: next.position,
+              payload: { snapshot: snapshotRef.current() },
+            });
+          }).catch(error => console.warn('Could not estimate tempo and key', error));
+        }
       } catch (reason) { if (!isCancelled) setTransportError(`Could not prepare tempo processing: ${String(reason)}`); }
     })();
 
@@ -878,6 +907,7 @@ export default function Player({
     inputTrackId,
     record.md5,
     record.playbackGain,
+    captureMusic,
     tracks,
   ]);
 
@@ -949,10 +979,13 @@ export default function Player({
       pitchTimelines.current?.setTime(playbackTime);
       if (isCombinedVisualizer(visualizerType)) {
         const canvas = combinedCanvas.current;
-        if (canvas && canDraw(canvas)) drawCombinedVisualizer(visualizerType, canvas, tracks.flatMap(track => {
+        if (!canvas || !canDraw(canvas)) return;
+        const sceneTime=sceneTravel ? sceneTravel.frame(visualizerType,canvas,playbackTime,isPlaying,now) : playbackTime;
+        if(sceneTime===null){settleUntil=now+1500;return;}
+        drawCombinedVisualizer(visualizerType, canvas, tracks.flatMap(track => {
           const analyser = analyserNodesRef.current[track.id];
           return analyser ? [{name: track.name, input: track.isInput, analyser, audible: getEffectiveVolumeFromRefs(track.id) > 0}] : [];
-        }), playbackTime, isPlaying, plateArtwork.current);
+        }), sceneTime, isPlaying, plateArtwork.current);
         return;
       }
       const sampleRate = audioCtxRef.current?.sampleRate ?? 44100;
@@ -977,7 +1010,7 @@ export default function Player({
       if (drawAnimationFrameRef.current !== null) cancelAnimationFrame(drawAnimationFrameRef.current);
       observer.disconnect(); document.removeEventListener("visibilitychange", visibilityChanged); taps.forEach(tap => tap.dispose());
     };
-  }, [amplitudeEnvelopes, amplitudeMaximums, currentPresentationTime, duration, getEffectiveVolumeFromRefs, isPlaying, tracks, visualizerType]);
+  }, [amplitudeEnvelopes, amplitudeMaximums, currentPresentationTime, duration, getEffectiveVolumeFromRefs, isPlaying, tracks, visualizerType,sceneTravel]);
 
   useLayoutEffect(() => {
     playbackEnded.current = () => {
@@ -1094,7 +1127,8 @@ export default function Player({
   const commitSeek = useCallback(
     async (targetTime: number) => {
       Object.values(canvasRefs.current).forEach(canvas => { if (canvas) { resetVisualizerState(canvas); resetSpectrogram(canvas); } });
-      if (combinedCanvas.current) resetGta6(combinedCanvas.current);
+      sceneTravel?.clear();
+      if (combinedCanvas.current) resetCombinedVisualizer(combinedCanvas.current);
       visualRevision.current++;
       const clampedTime = Math.max(0, Math.min(targetTime, duration || 0));
 
@@ -1107,7 +1141,7 @@ export default function Player({
         setCurrentTime(clampedTime);
       }
     },
-    [duration, isPlaying, schedulePlayback, stopAllSources]
+    [duration, isPlaying, schedulePlayback, stopAllSources, sceneTravel]
   );
 
   const handleSeekChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1242,9 +1276,10 @@ export default function Player({
         next: nextVisualizerType,
       });
       if (isCombinedVisualizer(nextVisualizerType)) setSpotlightState(null);
+      else if(combinedVisualizerExpanded)onCombinedVisualizerExpandedChange(false);
       setVisualizerType(nextVisualizerType);
     },
-    [emitRecordingEvent, visualizerType]
+    [emitRecordingEvent, visualizerType,combinedVisualizerExpanded,onCombinedVisualizerExpandedChange]
   );
 
   useEffect(() => {
@@ -1254,43 +1289,12 @@ export default function Player({
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
           (target instanceof Element && target.closest('input,textarea,select,button,a,[contenteditable="true"],[role="slider"]'))) return;
       if (event.repeat) return;
-      if (event.code === "ArrowRight" || event.key === "ArrowRight") {
-        event.preventDefault();
-        const currentIndex = visualizerOptions.findIndex(
-          (option) => option.value === visualizerType
-        );
-
-        if (currentIndex === -1) {
-          selectVisualizerType(visualizerOptions[0]?.value ?? "time-ribbon");
-          return;
-        }
-
-        selectVisualizerType(
-          visualizerOptions[
-            (currentIndex + 1) % visualizerOptions.length
-          ]?.value
-        );
-        return;
-      }
-
-      if (event.code === "ArrowLeft" || event.key === "ArrowLeft") {
-        event.preventDefault();
-        const currentIndex = visualizerOptions.findIndex(
-          (option) => option.value === visualizerType
-        );
-
-        if (currentIndex === -1) {
-          selectVisualizerType(visualizerOptions[0]?.value ?? "time-ribbon");
-          return;
-        }
-
-        selectVisualizerType(
-          visualizerOptions[
-            (currentIndex - 1 + visualizerOptions.length) %
-            visualizerOptions.length
-          ]?.value
-        );
-      }
+      const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      if (!step) return;
+      event.preventDefault();
+      const options = combinedVisualizerExpanded ? visualizerOptions.filter(o => isCombinedVisualizer(o.value)) : visualizerOptions;
+      const current = options.findIndex(o => o.value === visualizerType);
+      selectVisualizerType(options[current < 0 ? 0 : (current + step + options.length) % options.length].value);
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -1298,7 +1302,7 @@ export default function Player({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [selectVisualizerType, visualizerType,replaying]);
+  }, [selectVisualizerType, visualizerType,replaying,combinedVisualizerExpanded]);
 
   const handleVolumeChange = (trackId: string, sliderPosition: number) => {
     const previous = volumesRef.current;
@@ -1337,13 +1341,6 @@ export default function Player({
         value: clamped,
       })
     );
-  };
-
-  const handleEffectSettingsChange = (trackId:string,settings:EffectSettings) => {
-    effectSettingsRef.current={...effectSettingsRef.current,[trackId]:settings};
-    setEffectSettings(effectSettingsRef.current);
-    applyEffectValue(trackId);
-    emitRecordingEvent('effect_value_change',getStemRecordingPayload(trackId));
   };
 
   const handleEffectTypeChange = (
@@ -1434,14 +1431,15 @@ export default function Player({
   }, [areTracksReady, replaying, onSettingsChange, snapshot, tempo, pitch, volumes, trackMuteStates, trackDeafenStates, trackLockStates, effectValues, effectTypes, effectSettings]);
 
   useEffect(() => {
-    onControls?.({
+    const controller:MixerControl={
       trackId:record.md5,ready:areTracksReady,position:currentPlaybackTime,snapshot,playing:()=>isPlaying,
       togglePlayback:handlePlayPause,
       play:async () => { stopAllSources(); await schedulePlayback(startOffsetRef.current); },
       pause:pausePlayback,
       seek:async position => {
         Object.values(canvasRefs.current).forEach(canvas => { if (canvas) { resetVisualizerState(canvas); resetSpectrogram(canvas); } });
-        if (combinedCanvas.current) resetGta6(combinedCanvas.current);
+        sceneTravel?.clear();
+        if (combinedCanvas.current) resetCombinedVisualizer(combinedCanvas.current);
         visualRevision.current++;
         const resume = isPlaying;
         stopAllSources();
@@ -1450,6 +1448,8 @@ export default function Player({
         if (resume) await schedulePlayback(startOffsetRef.current);
       },
       apply:value => {
+        fromRecording.current = true;
+        musicRef.current = value.music;
         applyTempoPitch(value.tempo ?? 1, value.pitch ?? 0);
         if (!supportsVisualizer(value.visualizer) || value.stems.length !== tracks.length) throw new Error('Recording requires an unsupported mixer layout.');
         const locks: Record<string,boolean> = {};
@@ -1468,14 +1468,23 @@ export default function Player({
         setVisualizerType(value.visualizer as VisualizerType);setSpotlightState(value.spotlight as SpotlightState | null);
         for (const track of tracks) {
           const gain = gainNodesRef.current[track.id], ctx = audioCtxRef.current;
-          if (gain && ctx) gain.gain.setTargetAtTime(getEffectiveVolumeFromRefs(track.id),ctx.currentTime,0.01);
+          if (gain && ctx) setStemGain(gain,effectNodesRef.current[track.id],getEffectiveVolumeFromRefs(track.id),ctx.currentTime);
           applyEffectValue(track.id,x[track.id],e[track.id]);
         }
       },
-    });
+    };
+    localController.current=controller;
+    onControls?.(controller);
+  }, [onControls,sceneTravel,handlePlayPause,applyTempoPitch,record.md5,areTracksReady,currentPlaybackTime,snapshot,stopAllSources,schedulePlayback,pausePlayback,isPlaying,duration,tracks,applyEffectValue,getEffectiveVolumeFromRefs]);
 
-  }, [onControls,handlePlayPause,applyTempoPitch,record.md5,areTracksReady,currentPlaybackTime,snapshot,stopAllSources,schedulePlayback,pausePlayback,isPlaying,duration,tracks,applyEffectValue,getEffectiveVolumeFromRefs]);
-
+  function restoreMix(mix:MixerSnapshot|null){
+    if(!mix||!areTracksReady||replaying)return;
+    undoMix.current=snapshot();
+    if (combinedVisualizerExpanded && supportsVisualizer(mix.visualizer) && !isCombinedVisualizer(mix.visualizer))
+      onCombinedVisualizerExpandedChange(false);
+    localController.current?.apply({...settingsForTracks(mix,tracks),music:musicRef.current});
+    fromRecording.current=false;
+  }
   const recordingButtonDisabled = isRecording
     ? !onStopRecording
     : replaying || !areTracksReady || isPlaying || !onStartRecording;
@@ -1547,6 +1556,7 @@ export default function Player({
         await schedulePlayback(0);
         emitRecordingEvent('transport_play', undefined, 0);
       } catch (error) {
+        playbackErrorRef.current?.(error instanceof Error ? error.message : 'Could not play next track.');
         console.error("Failed to auto-play next track", error);
       } finally {
         onAutoPlayOnReadyHandled?.();
@@ -1578,6 +1588,12 @@ export default function Player({
 
   return (
     <div
+      onPointerDownCapture={e=>{
+        if((e.target as Element).closest('.player-track-row__header,.player-tuning'))undoMix.current=snapshot();
+      }}
+      onKeyDownCapture={e=>{
+        if(!e.repeat&&(e.target as Element).closest('.player-track-row__header,.player-tuning'))undoMix.current=snapshot();
+      }}
       className={`player-shell${spotlightTrackId ? " player-shell--spotlight" : ""}`}
       style={{
         padding: 0,
@@ -1712,7 +1728,7 @@ export default function Player({
                   onPointerCancel={handleSeekEnd}
                   onLostPointerCapture={handleSeekEnd}
                   onBlur={finishSeek}
-                  style={{ width: "100%", verticalAlign: "middle", touchAction: "none" }}
+                  style={{ flex: 1, minWidth: 0, verticalAlign: "middle", touchAction: "none" }}
                 />
                 <span style={{ whiteSpace: "nowrap", minWidth: "100px", fontSize: "0.85em" }}>
                   {formatPlaybackTime(currentTime)} / {formatPlaybackTime(duration)}
@@ -1720,17 +1736,17 @@ export default function Player({
               </div>
               <div className="player-tuning" aria-label="Tempo and pitch">
                 <label>Tempo<input type="range" aria-label="Tempo" min="0.5" max="1.5" step="0.01" value={tempo}
-                  disabled={!areTracksReady || !tempoSupported || replaying} title={!tempoSupported ? 'Update the ktv420 extension to change tempo.' : 'Change tempo, preserve pitch'}
-                  onChange={event => { const rate = Number(event.target.value); applyTempoPitch(rate,pitchRef.current); }} /></label>
-                <button type="button" className="player-tuning-reset" aria-label="Reset tempo" disabled={!tempoSupported || replaying} onClick={() => { applyTempoPitch(1,pitchRef.current); }}>{tempo.toFixed(2)}×</button>
-                <label>Pitch<input type="range" aria-label="Pitch" min="-12" max="12" step="1" value={pitch} disabled={!areTracksReady || replaying}
-                  onChange={event => applyTempoPitch(tempoRef.current,Number(event.target.value))} /></label>
-                <button type="button" className="player-tuning-reset" aria-label="Reset pitch" disabled={replaying} onClick={() => applyTempoPitch(tempoRef.current,0)}>{pitch > 0 ? '+' : ''}{pitch} st</button>
+                  disabled={!areTracksReady || !tempoSupported || replaying} title={!tempoSupported ? 'Update the ktv420 extension to change tempo.' : 'Change tempo, preserve pitch. Double-click to reset'}
+                  onDoubleClick={() => applyTempoPitch(1,pitchRef.current)} onChange={event => { const rate = Number(event.target.value); applyTempoPitch(rate,pitchRef.current); }} /></label>
+                <span className="player-tuning-value">{tempo.toFixed(2)}×</span>
+                <label>Pitch<input type="range" aria-label="Pitch" title="Double-click to reset" min="-12" max="12" step="1" value={pitch} disabled={!areTracksReady || replaying}
+                  onDoubleClick={() => applyTempoPitch(tempoRef.current,0)} onChange={event => applyTempoPitch(tempoRef.current,Number(event.target.value))} /></label>
+                <span className="player-tuning-value">{pitch > 0 ? '+' : ''}{pitch} st</span>
               </div>
               {transportError && <p role="status">{transportError}</p>}
               <div className="player-song-heading">
               <h3>{playerTitle}</h3>
-              <div
+              {inputTrack && <div
                 style={{
                   alignItems: "center",
                   background: "var(--ktv-control-bg)",
@@ -1776,7 +1792,7 @@ export default function Player({
                       ? "Re-run harmony scan"
                       : "Analyze harmony"}
                 </button>
-              </div>
+              </div>}
               </div>
             </>
           ) : (
@@ -1793,6 +1809,14 @@ export default function Player({
       </div>
       {tracks.length ? (
         <>
+          {isCombinedVisualizer(visualizerType) && <CombinedVisualizerPanel type={visualizerType} canvasRef={combinedCanvas}
+            expanded={combinedVisualizerExpanded} onExpandedChange={onCombinedVisualizerExpandedChange}
+            ready={areTracksReady} playing={isPlaying} playback={()=>void handlePlayPause()} change={selectVisualizerType}/>}
+          {shouldShowVisualizerPicker && <MixTools scene={visualizerOptions.find(item=>item.value===visualizerType)?.label??'Visuals'}
+            watch={isCombinedVisualizer(visualizerType)?onCombinedVisualizerExpandedChange:undefined} expanded={combinedVisualizerExpanded}
+            disabled={replaying||!areTracksReady} snapshot={snapshot} undo={()=>restoreMix(undoMix.current)} apply={restoreMix}>
+            <VisualizerPicker value={visualizerType} onChange={selectVisualizerType}/>
+          </MixTools>}
           <div className="player-track-list" style={{ marginTop: "1rem" }}>
             {tracks.filter((track) => !track.isInput).map((track) => (
               <TrackRow
@@ -1810,7 +1834,6 @@ export default function Player({
                 }
                 effectOptions={audioEffectOptions}
                 effectSettings={effectSettings[track.id] ?? defaultEffectSettings}
-                onEffectSettingsChange={handleEffectSettingsChange}
                 onVolumeChange={handleVolumeChange}
                 onVolumeReset={handleVolumeReset}
                 onEffectValueChange={handleEffectValueChange}
@@ -1827,9 +1850,6 @@ export default function Player({
               />
             ))}
           </div>
-          {isCombinedVisualizer(visualizerType) && <CombinedVisualizerPanel type={visualizerType} canvasRef={combinedCanvas}
-            expanded={combinedVisualizerExpanded} onExpandedChange={onCombinedVisualizerExpandedChange} />}
-          <VisualizerPicker value={visualizerType} onChange={selectVisualizerType} hidden={!shouldShowVisualizerPicker} />
         </>
       ) : null}
     </div>

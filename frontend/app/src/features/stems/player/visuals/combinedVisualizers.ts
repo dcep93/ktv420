@@ -1,3 +1,4 @@
+import { drawCinema, isCinema, resetCinema } from './cinema/render';
 import type { PlateArtwork } from './plateArtwork';
 import { drawArtScene, resetArtScene } from './artScenes';
 import { drawHighway, resetHighway } from './highway';
@@ -29,10 +30,11 @@ export function isCombinedVisualizer(type: VisualizerType): type is CombinedVisu
   return Object.hasOwn(combinedVisualizers, type);
 }
 export function drawCombinedVisualizer(type: CombinedVisualizerType, canvas: HTMLCanvasElement, voices: StemVoice[], time: number, playing: boolean, artwork?: PlateArtwork) {
+  if (isCinema(type) && drawCinema(type, canvas, voices, time, playing)) return;
   if (type === 'stem-weather') drawStemWeather(canvas, voices, time, playing);
   else if (type === 'highway') drawHighway(canvas, voices, time, playing);
   else if (type === 'gta-6' || type === 'gta-party') drawGta6(canvas, voices, time, playing, type === 'gta-party');
   else if (type === 'signal-loom' || type === 'ink-tank' || type === 'resonance-plate' || type === 'glassworks' || type === 'beach' || type === 'aquarium' || type === 'rock-show' || type === 'disco-ball') drawArtScene(type, canvas, voices, time, playing, artwork);
   else drawStemScene(type, canvas, voices, time, playing);
 }
-export function resetCombinedVisualizer(canvas: HTMLCanvasElement) { resetArtScene(canvas); resetWeather(canvas); resetStemScene(canvas); resetHighway(canvas); resetGta6(canvas); }
+export function resetCombinedVisualizer(canvas: HTMLCanvasElement) { resetCinema(canvas); resetArtScene(canvas); resetWeather(canvas); resetStemScene(canvas); resetHighway(canvas); resetGta6(canvas); }

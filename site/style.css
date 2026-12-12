@@ -62,3 +62,19 @@ footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-top: 1.25rem; 
 @media (max-width: 60rem) {
   .page-layout { grid-template-columns: minmax(0, 1fr); max-width: 35rem; }
 }
+
+.install-panel header, .demo { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.demo { background:#ff8dc9; color:#29111f; padding:14px 18px; border-radius:13px; text-decoration:none; font-weight:600; }
+.demo:hover { color:#29111f; background:#ffacd7; }
+.install-panel h2 { font-size:1.05rem; margin:1.35rem 0 .55rem; }
+.install-steps { margin:1rem 0; }
+.install-steps b { color:var(--ww-title-pink); }
+.install-panel nav { padding-top:.7rem; font-size:.94rem; }
+.install-panel nav a { margin-right:.4rem; }
+.install-panel nav a + a { margin-left:.4rem; }
+.architecture-panel { background:linear-gradient(155deg,#30241ecc,#191311e6); }
+.diagram-node rect { stroke-width:1.4; fill:#291f1c; }
+.diagram-node text { font-size:14.5px; }
+.diagram-node .diagram-detail { fill:#d4bbab; }
+.diagram-privacy { fill:#ffacd7; font-weight:600; }
+@media(max-width:60rem){body{padding:1rem}.install-panel,.architecture-panel{padding:1rem}}

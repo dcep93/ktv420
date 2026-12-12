@@ -92,6 +92,7 @@ export type VisualizerType =
   | "delay-pedal";
 
 export type PlayerProps = {
+  sceneTravel?: import('./visuals/sceneTravel').SceneTravel;
   combinedVisualizerExpanded: boolean;
   onCombinedVisualizerExpandedChange: (expanded: boolean) => void;
   initialSettings?: MixerSnapshot | null;

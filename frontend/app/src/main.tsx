@@ -4,4 +4,4 @@ import './index.css';
 import AppServices from './app/AppServices';
 import AppRoutes from './app/AppRoutes';
 import RecoveryBoundary from './app/RecoveryBoundary';
-createRoot(document.getElementById('root')!).render(<RecoveryBoundary><AppRoutes /><AppServices /></RecoveryBoundary>);
+createRoot(document.getElementById('root')!).render(<RecoveryBoundary><AppRoutes />{!/^\/demo\/?$/.test(location.pathname) && <AppServices />}</RecoveryBoundary>);

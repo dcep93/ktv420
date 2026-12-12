@@ -59,7 +59,7 @@ export function loadPlateArtwork(src: string, signal: AbortSignal): Promise<Plat
     image.onerror = () => finish();
     image.onload = () => {
       try {
-        const scale = PLATE_SIZE / Math.max(image.naturalWidth, image.naturalHeight);
+        const scale = 192 / Math.max(image.naturalWidth, image.naturalHeight);
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
         canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));

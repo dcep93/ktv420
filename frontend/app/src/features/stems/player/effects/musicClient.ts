@@ -26,8 +26,8 @@ export async function analyzeInWorker(sample: MusicSample): Promise<SongMusic> {
 
 const pending = new Map<string, Promise<SongMusic>>();
 
-/** Old tracks and bundled demos have no capture metadata. Keep their cache
- * separate from the library so finishing a scan never reloads the player. */
+/** Some older tracks lack capture metadata. Store estimates separately
+ * from the track record so a scan never reloads the player. */
 export function cachedMusic(id: string, sample: () => MusicSample) {
   const key = 'music-v1/' + id;
   const active = pending.get(key);

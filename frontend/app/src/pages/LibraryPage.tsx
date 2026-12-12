@@ -1,3 +1,7 @@
+import { SceneTravel } from '../features/stems/player/visuals/sceneTravel';
+import { PlaylistTools } from './PlaylistTools';
+import { matchesStatus } from '../features/local/playlistFilter';
+import { recentTracks, rememberPosition } from '../features/local/recents';
 import { collectionLink } from '../features/local/savedCollections';
 import { separationStatus, separationProgressLabel } from '../features/local/separationStatus';
 import { libraryChanges } from '../features/local/libraryChanges';
@@ -32,10 +36,15 @@ import type { SeparationProgress } from '../features/local/inference/types';
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
 const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 export default function LibraryPage() {
+  const [sceneTravel]=useState(()=>new SceneTravel());
+  useEffect(()=>()=>sceneTravel.clear(),[sceneTravel]);
   const mp3Export = useReplayExport();
   const exportController = mp3Export.controller;
   const [storedTracks, setTracks] = useState<LocalTrack[]>([]);
   const [libraryReady,setLibraryReady] = useState(false);
+  const [query,setQuery]=useState('');
+  const [filter,setFilter]=useState('All');
+  const resumeAt=useRef<{id:string;seconds:number}|null>(null);
   const [selected, setSelected] = useState('');
   const [selectedRowIndex, setSelectedRowIndex] = useState<number | null>(null);
   const [record, setRecord] = useState<PlaybackRecord | null>(null);
@@ -258,8 +267,30 @@ export default function LibraryPage() {
       control.pause();saveMix();setError('Recording saved at the file-size limit. Start another recording to continue.');
     }
   }, [tracks,saveMix]);
+  const trackDuration = activeTrack && activeTrack.sampleRate ? activeTrack.frames/activeTrack.sampleRate : 0;
+  useEffect(()=>{
+    if(spotify.replay||!selected||selectedRowIndex===null||!spotify.standalone)return;
+    let previous = 0;
+    const save=()=>{
+      const control=mixer.current;
+      if(!control?.ready||control.trackId!==selected)return;
+      const position=control.position();
+      // Completed tracks should start over instead of resuming on the final beat.
+      const seconds=trackDuration && position>=trackDuration-2 ? 0 : Math.floor(position);
+      if(seconds===previous)return;
+      previous=seconds;
+      rememberPosition({path:spotify.spotifyPath,row:selectedRowIndex,id:selected,seconds});
+    };
+    const id=setInterval(save,2000);
+    window.addEventListener('pagehide',save);
+    return ()=>{clearInterval(id);window.removeEventListener('pagehide',save);};
+  },[selected,selectedRowIndex,spotify.spotifyPath,spotify.standalone,spotify.replay,trackDuration]);
   const onControls = useCallback((control: MixerControl | null) => {
     mixer.current=control;
+    if(control?.ready&&resumeAt.current?.id===control.trackId){
+      const {seconds}=resumeAt.current;resumeAt.current=null;
+      void control.seek(seconds).catch(reason=>setError(errorText(reason)));
+    }
     const current=mix.current;
     if(!control?.ready || !current) return;
     const id=control.trackId.replace(/^spotify-/,'');
@@ -288,8 +319,8 @@ export default function LibraryPage() {
   }, [captureOffset,saveMix]);
   const pauseForEntry = useCallback(() => {
 
-    mixer.current?.pause(); setAutoPlay(false);
-  }, []);
+    sceneTravel.clear();mixer.current?.pause(); setAutoPlay(false);
+  }, [sceneTravel]);
   useEffect(() => {
     const navigation = spotify.navigation;
     if (!navigation || spotify.replay || appliedNavigation.current === navigation.revision) return;
@@ -305,17 +336,25 @@ export default function LibraryPage() {
     const id = row && `spotify-${row.trackId}`;
     if (capture.active || spotify.starting || !id || !tracks.some(track => track.id === id && (!spotify.standalone || track.status === 'ready'))) return;
     appliedNavigation.current = navigation.revision;
+    if (spotify.standalone && new URLSearchParams(location.search).has('resume')) {
+      const saved = recentTracks().find(r=>r.path===spotify.spotifyPath && r.id===id && r.row===row.rowIndex);
+      if(saved)resumeAt.current={id,seconds:saved.seconds};
+      const url = new URL(location.href);
+      url.searchParams.delete('resume');
+      history.replaceState(history.state,'',url);
+    }
     pauseForEntry();
     if (selected !== id || selectedRowIndex !== row.rowIndex) { loadedRevision.current = ''; setRecord(null); setSelected(id); setSelectedRowIndex(row.rowIndex); viewScroll.current.player = 0; }
     setViewMode('player');
-  }, [spotify.navigation, spotify.tracks, spotify.replay, capture.active, spotify.starting, tracks, selected, selectedRowIndex, pauseForEntry, stopRecording, spotify.standalone]);
+  }, [spotify.navigation, spotify.tracks, spotify.replay, capture.active, spotify.starting, tracks, selected, selectedRowIndex, pauseForEntry, stopRecording, spotify.standalone, spotify.spotifyPath]);
   const onPlaybackError = useCallback((message: string) => {
-    setError(message);
-  }, []);
+    sceneTravel.clear();setError(message);
+  }, [sceneTravel]);
   const navigateTrack = (offset: number) => {
     const next = playbackTracks[selectedIndex + offset];
     if (!next || recording) return;
 
+    sceneTravel.bridge();
     loadedRevision.current = ''; setRecord(null); setSelected(next.id); setSelectedRowIndex(next.rowIndex); setAutoPlay(true); syncTrackUrl(next.id, true, next.rowIndex);
   };
   const allDisplayTracks: (Omit<LocalTrack, 'status'> & { status: LocalTrack['status'] | 'missing' })[] = spotify.tracks.map(item => tracks.find(track => track.id === `spotify-${item.trackId}`) || {
@@ -323,11 +362,20 @@ export default function LibraryPage() {
       status: 'missing', source: 'spotify', bytes: 0, frames: 0, sampleRate: 44100, metadata: { trackArtworkSrc: item.trackArtworkSrc },
     });
   const displayTracks = spotify.replay ? required.map(item => allDisplayTracks.find(t => `spotify-${item.id}`===t.id) || tracks.find(t => `spotify-${item.id}`===t.id) || {id:`spotify-${item.id}`,title:item.title,artist:'',createdAt:0,status:'missing' as const,source:'spotify' as const,bytes:0,frames:0,sampleRate:44100,metadata:undefined,error:undefined}) : allDisplayTracks;
+  const stagedRows = new Map(spotify.librarySummary.filter(row=>row.location!=='website').map(row=>[row.id,row]));
+  const rows = displayTracks.map((track,index)=>{
+    const staged = track.status==='ready' ? undefined : stagedRows.get(track.id);
+    const queueStatus = staged ? separationStatus(staged,autoProcessing,staged.error) : null;
+    const status = queueStatus ? (queueStatus.failed?'error':'processing') : track.status;
+    return {track,index,staged,queueStatus,status};
+  });
+  const visibleRows = spotify.replay ? rows : rows.filter(({track,status})=>
+    matchesStatus(status,filter) && (track.title+' '+track.artist).toLowerCase().includes(query.trim().toLowerCase()));
   // Cancel replay's pending async actions before hiding/unmounting its player.
   closeRef.current = () => {
     mp3Export.cancel(); replay.stop();
     if (mix.current) void stopRecording({type:'record_stop',trackTimeSeconds:mixer.current?.position() || 0});
-    mixer.current?.pause(); setAutoPlay(false); setViewMode('tracks');
+    resumeAt.current=null;sceneTravel.clear();mixer.current?.pause(); setAutoPlay(false); setViewMode('tracks');
   };
   const close = useCallback(() => {
     const fromPlayer = viewMode === 'player' || viewMode === 'settings' && previousView.current === 'player';
@@ -346,6 +394,7 @@ export default function LibraryPage() {
   const openTrack = useCallback((id: string, rowIndex?: number, allowCaptured = false) => {
     const track = tracks.find(track => track.id === id);
     if (!track || (!allowCaptured && track.status !== 'ready') || deleting.current || (recording && selected !== id)) return;
+    if(resumeAt.current?.id!==id)resumeAt.current=null;
     if (selected !== id || selectedRowIndex !== rowIndex) { loadedRevision.current = ''; setRecord(null); setSelected(id); setSelectedRowIndex(rowIndex ?? null); viewScroll.current.player = 0; }
     pauseForEntry(); syncTrackUrl(id, false, rowIndex);
     setViewMode('player');
@@ -363,13 +412,14 @@ export default function LibraryPage() {
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === 'Escape' && page.current?.querySelector('.combined-visualizer--expanded') && viewMode==='player') { event.preventDefault();setCombinedVisualizerExpanded(false);return; }
       if (event.key === 'Escape') { event.preventDefault(); close(); return; }
       if (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,button,[contenteditable="true"]')) return;
       if (event.key === 'Enter' && viewMode === 'tracks' && canUseLogo) { event.preventDefault(); onLogoClick(); }
     };
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
-  }, [close, viewMode, canUseLogo, onLogoClick]);
+  }, [close, viewMode, canUseLogo, onLogoClick,setCombinedVisualizerExpanded]);
   useSpacePlayback(() => {
     if (mp3Export.busy) return;
     if (replay.active) { void replay.togglePause(); return; }
@@ -401,14 +451,15 @@ export default function LibraryPage() {
       <button type="button" className="iframe-logo-button" aria-label={viewMode === 'player' ? 'Back to playlist' : firstCapturedTrack ? 'Open first track' : spotify.standalone ? 'No prepared tracks' : 'Start or stop ktv420 capture'}
         title={viewMode === 'player' ? 'Back to playlist' : firstCapturedTrack ? 'Open first track' : spotify.standalone ? 'No prepared tracks' : capture.active ? 'Stop capture' : 'Start capture'}
         aria-disabled={viewMode !== 'player' && !canUseLogo} disabled={viewMode !== 'player' && !canUseLogo}
-        aria-pressed={viewMode === 'player' || firstCapturedTrack ? undefined : capture.active} onClick={onLogoClick}><img alt="" src={`${import.meta.env.BASE_URL}favicon.svg`} /></button>
+        aria-pressed={viewMode === 'player' || firstCapturedTrack ? undefined : capture.active} onClick={onLogoClick}><img alt="" src={`${import.meta.env.BASE_URL}favicon.svg`} /><span>{viewMode==='player'?'Playlist':firstCapturedTrack?'First track':spotify.standalone?'Playlist':'Capture'}</span></button>
       <button type="button" className="iframe-settings-button" aria-label="Toggle settings view" title={viewMode === 'settings' ? 'Back to music' : 'Settings'}
         aria-pressed={viewMode === 'settings'} onClick={toggleSettings}><OverlayIcon name="settings" /></button>
     </div>
     <label className="iframe-master-volume"><span>Volume <output>{Math.round(masterVolume * 100)}%</output></span>
       <input type="range" min="0" max="1" step="0.01" aria-label="Listening volume" value={masterVolume}
+        onDoubleClick={()=>{setMasterVolume(1);transportCommand({action:'volume',volume:1});}}
         onChange={event => { const volume = Number(event.target.value); setMasterVolume(volume); transportCommand({action:'volume',volume}); }} />
-      <small>{capture.active ? 'Capture' : record ? 'Stems' : 'Muted'}</small>
+      <small>{capture.active ? 'Capture' : record ? 'Stems' : ''}</small>
     </label></div>
     </header>
     <div className="iframe-content">
@@ -472,11 +523,25 @@ export default function LibraryPage() {
         </li>)}</ol>
       </section>
     </section>}
+    {viewMode==='tracks' && !spotify.replay && spotify.standalone && <PlaylistTools path={spotify.spotifyPath} title={spotify.info.title} artwork={spotify.info.artwork}
+      rows={rows.map(({track,status})=>({...track,status}))} query={query} filter={filter} search={setQuery} choose={setFilter}
+      resume={(index,seconds)=>{
+        const row=allDisplayTracks[index];
+        if(recording||mp3Export.busy||deletingAudio)return;
+        if(mixer.current?.ready&&selected===row.id&&selectedRowIndex===index){
+          openTrack(row.id,index);void mixer.current.seek(seconds).catch(reason=>setError(errorText(reason)));
+        }else{resumeAt.current={id:row.id,seconds};openTrack(row.id,index);}
+      }}/>}
     {viewMode === 'tracks' && <ol className="iframe-track-list" aria-label="Playlist tracks">
-      {displayTracks.map((track, index) => {
-        const staged = spotify.librarySummary.find(row => row.id === track.id && row.location !== 'website');
-        const queueStatus = staged ? separationStatus(staged, autoProcessing, staged.error) : null;
+      {!!rows.length && !visibleRows.length && <li role="status">No matches</li>}
+      {visibleRows.map(({track,index,staged,queueStatus,status}) => {
         const ready = track.status === 'ready';
+        const failed = status === 'error';
+        const retry = () => {
+          if (staged || (track.source === 'spotify' && spotify.queueEnabled !== null))
+            void spotify.configureQueue(true, true).catch(reason => setError(errorText(reason)));
+          else void processTracks([track.id]);
+        };
         const available = ready && !mp3Export.busy && !deletingAudio && (!recording || selected === track.id);
         const capture = spotify.captureProgress?.trackId === track.id.replace(/^spotify-/, '') ? spotify.captureProgress : null;
         const saving = capture?.phase === 'saving' || track.status === 'missing' && spotify.savingTrackIds.includes(track.id.replace(/^spotify-/, ''));
@@ -489,21 +554,21 @@ export default function LibraryPage() {
         const icon = ready ? 'play' : track.status === 'error' || queueStatus?.failed ? 'alert' : progressKind ? 'processing' : 'clock';
         const artwork = (typeof track.metadata?.trackArtworkSrc === 'string' ? track.metadata.trackArtworkSrc : '') ||
           spotify.tracks.find(item => `spotify-${item.trackId}` === track.id)?.trackArtworkSrc || '';
-        return <li key={`${track.id}-${index}`}><button type="button" className="iframe-track-row" data-state={track.status} data-progress={progressKind}
-          aria-label={`${track.title} — ${queueStatus?.failed ? 'Retry separation' : label}`} disabled={!available && !queueStatus?.failed}
+        return <li key={`${track.id}-${index}`}><button type="button" className="iframe-track-row" aria-current={selectedRowIndex===index?'true':undefined} data-state={status} data-progress={progressKind}
+          aria-label={`${track.title} — ${failed ? 'Retry separation' : label}`} disabled={failed ? !!active || deletingAudio || recording || mp3Export.busy : !available}
           title={staged?.progress?.message || staged?.error || track.error || (active === track.id ? progress?.message : available ? 'Open stem mixer' : label)}
-          onClick={() => queueStatus?.failed ? void spotify.configureQueue(true, true).catch(reason => setError(errorText(reason))) : openTrack(track.id, spotify.replay ? undefined : spotify.tracks[index]?.rowIndex)}>
+          onClick={() => failed ? retry() : openTrack(track.id, spotify.replay ? undefined : spotify.tracks[index]?.rowIndex)}>
           {progressKind && <span className="iframe-track-fill" data-indeterminate={fraction === null} style={{ width: fraction === null ? '35%' : `${fraction * 100}%` }} aria-hidden="true" />}
           <span className="iframe-track-state"><OverlayIcon name={icon} /></span>
           {artwork ? <img className="iframe-track-artwork" alt="" src={artwork} crossOrigin="anonymous" /> : <span className="iframe-track-artwork iframe-artwork-placeholder"><OverlayIcon name="music" /></span>}
           <span className="iframe-track-copy"><span className="iframe-track-name">{track.title}</span><span className="iframe-track-artist">{track.artist}</span></span>
-          <span className="iframe-track-status">{queueStatus?.failed ? 'Retry separation' : label}</span>
+          <span className="iframe-track-status">{failed ? 'Retry separation' : label}</span>
         </button></li>;
       })}
     </ol>}
     <PlayerViewport contentKey={activeTrack && record && record.md5 === selected ? `${record.md5}/${selectedRowIndex}` : null} hidden={viewMode !== 'player'}>
     {activeTrack && record && record.md5 === selected && <>
-      <div className={replay.active ? "replay-mixer" : undefined} inert={!!spotify.replay || mp3Export.busy}><Player keyboardPlayback={false} key={`${record.md5}/${selectedRowIndex}/${spotify.replay ? 'replay' : 'manual'}`} record={record} title={activeTrack.title} replaying={replay.active || mp3Export.busy} onControls={onControls}
+      <div className={replay.active ? "replay-mixer" : undefined} inert={!!spotify.replay || mp3Export.busy}><Player sceneTravel={spotify.replay?undefined:sceneTravel} keyboardPlayback={false} key={`${record.md5}/${selectedRowIndex}/${spotify.replay ? 'replay' : 'manual'}`} record={record} title={activeTrack.title} replaying={replay.active || mp3Export.busy} onControls={onControls}
         combinedVisualizerExpanded={combinedVisualizerExpanded} onCombinedVisualizerExpandedChange={setCombinedVisualizerExpanded}
         initialSettings={spotify.replay ? undefined : mixerSettings.current} onSettingsChange={spotify.replay ? undefined : rememberMixerSettings}
         masterVolume={capture.active ? 0 : masterVolume}
@@ -513,6 +578,9 @@ export default function LibraryPage() {
         onPreviousTrack={() => navigateTrack(-1)} onNextTrack={() => navigateTrack(1)} onTrackEnd={() => navigateTrack(1)}
         autoPlayOnReady={autoPlay} onAutoPlayOnReadyHandled={() => setAutoPlay(false)} trackMetadata={activeTrack.metadata} isRecording={recording}
         onStartRecording={startRecording} onStopRecording={stopRecording} onRecordingEvent={recordEvent} onRegisterRecordingFlush={callback => { flush.current = callback; }} /></div>
+      {!spotify.replay && selectedIndex>=0 && selectedIndex+1<playbackTracks.length && <details className="iframe-player-exports queue"><summary>Up next · {playbackTracks[selectedIndex+1].title}</summary>
+        {playbackTracks.slice(selectedIndex+1).map((track,i)=><button key={track.rowIndex} disabled={recording||mp3Export.busy} onClick={()=>navigateTrack(i+1)}>{track.title} · {track.artist}</button>)}
+      </details>}
       <details className="iframe-player-exports"><summary>Export audio</summary>{record.files.map(file => <button key={file.path}
         onClick={() => downloadBlob(file.blob, `${activeTrack.title}-${file.name}`)}>{file.name.replace(/\.(wav|mp3)$/i, '')}</button>)}</details>
     </>}

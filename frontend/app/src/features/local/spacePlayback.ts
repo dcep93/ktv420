@@ -3,6 +3,9 @@ export function bindSpacePlayback(target: EventTarget, toggle: () => void): () =
   const handle = (raw: Event) => {
     const event = raw as KeyboardEvent;
     if (event.code !== 'Space' && event.key !== ' ') return;
+    const field = event.target as HTMLElement | null;
+    if (field?.isContentEditable || field?.tagName === 'TEXTAREA' ||
+        (field?.tagName === 'INPUT' && ['text','search','email','url','password','tel'].includes((field as HTMLInputElement).type))) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (event.type === 'keydown' && !event.repeat) toggle();

@@ -6,12 +6,14 @@ The optional [Chrome extension](https://chromewebstore.google.com/detail/ktv420/
 
 ## Getting started
 
+- [Play Out Of The Woods](https://ktv420.web.app/demo) in the mixer. Opening the demo downloads four prepared MP3s (36 MiB total) from Firebase Hosting. No account, extension or model is required.
+
 - **Import:** Catalog → Import playlist → ZIP or extracted folder. Open the imported playlist, then a prepared song. Entering a track starts paused; track endings advance normally.
-- **Capture:** install extension 7.7.1, reload Spotify, open a playlist/album, click **k** to open the overlay, then click its central **k**. The overlay chooses missing songs; Spotify records one at a time. Separation continues after closing either view and Settings pauses/resumes the same queue. Finished tracks appear directly in the website library, with no import step or second prepared-audio copy. Monitor volume does not change captured samples. Raw audio is staged during playback; only the verified tail and commit remain at handoff. The scheduler receives completion immediately. Settings → Download capture diagnostics exports the last 20 capture traces locally, including startup retries and media-boundary handoff timings. Reconnecting only the view preserves an active recording and resumes its playlist queue.
+- **Capture:** install extension 7.7.1, reload Spotify, open a playlist/album, click **k** to open the overlay, then click **Start capture**. The overlay chooses missing songs; Spotify records one at a time. Separation continues after closing either view and Settings pauses/resumes the same queue. Finished tracks appear directly in the website library, with no import step or second prepared-audio copy. Monitor volume does not change captured samples. Raw audio is staged during playback; only the verified tail and commit remain at handoff. The scheduler receives completion immediately. Settings → Download capture diagnostics exports the last 20 capture traces locally, including startup retries and media-boundary handoff timings. Reconnecting only the view preserves an active recording and resumes its playlist queue.
 - **Share:** Catalog → Export → Save ZIP. Upload to Dropbox yourself. Your friend downloads and imports the ZIP or extracted folder. No Dropbox integration, extension, model download or separation is needed for imported prepared audio.
 - **Replay:** `/replay` accepts a recorded mix JSON. Import the required playlist audio, then open the recording in the website mixer. Export MP3 renders the performance locally.
 
-`/` and `/catalog` show the library. `/playlist?id=album.ID` and `/playlist?id=playlist.ID` open a saved collection. Append `&ktv420=1` for its first track (one-based). Close returns to the catalog on the website; in Spotify, it closes the overlay and pauses playback/capture. Spotify links support `?ktv420` and one-based `?ktv420=1`. No Spotify tab IDs are used in URLs.
+`/` shows setup and the architecture diagram. `/catalog` shows the library. `/playlist?id=album.ID` and `/playlist?id=playlist.ID` open a saved collection. Append `&ktv420=1` for its first track (one-based). Close returns to the catalog on the website; in Spotify, it closes the overlay and pauses playback/capture. Spotify links support `?ktv420` and one-based `?ktv420=1`. No Spotify tab IDs are used in URLs.
 
 ## Clean break in version 7
 
@@ -34,6 +36,10 @@ Capture verifies the actual Spotify media is paused at zero, arms capture, then 
 Raw capture is limited to 1 GiB per song. Processing preserves Float32 precision until a local worker encodes the original and four stems as 320 kbps stereo MP3. All files share timing, gapless metadata and a common headroom gain, restored on playback. Four minutes across five MP3s takes about 48 MB. MP3 storage is lossy; ZIP export adds no new compression loss. Large playlist exports stream to disk, and imports commit one song at a time.
 
 The mixer retains independent tempo/pitch, effects, linked faders, mute, spotlight, visualizers, fullscreen scenes, JSON performance recording and MP3 performance export. A shared master compressor and soft safety ceiling let the existing faders boost the combined mix while keeping rendered sample peaks below −1 dBFS. All stems receive the same approximately 6 ms master delay; visual timing accounts for it and MP3 performance export removes it without shortening the recording. Individual effects retain their intentional timing behavior. Strong boosts can audibly compress or saturate; the sample ceiling is not a true-peak guarantee after MP3 encoding. Settings carry between tracks. Playback and replay do not depend on Spotify transport, browser-extension IDs or an extension connection.
+
+Each effect has a single percentage slider. Zero bypasses the effect. Double-click a slider to reset it. Separation estimates tempo and key from up to 36 seconds of drums and accompaniment. Older tracks use a local analysis cache. The demo includes the measured values.
+
+Choose a scene and click **Watch** for a full window. The arrows change scenes, Space toggles playback and Escape returns to the mixer. Beach, Aquarium, Highway, GTA 6 and GTA Party use WebGL2 where available, with Canvas fallback. For a local timing and context-recovery check, open `/cinema-preview.html` on the Vite development server.
 
 ## Development
 

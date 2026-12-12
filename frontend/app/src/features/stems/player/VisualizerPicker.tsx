@@ -12,6 +12,7 @@ export function VisualizerPicker({ value, onChange, hidden = false }: {
         {group.options.map(option => <button key={option.value} type="button"
           onClick={() => onChange(option.value)} style={getVisualizerButtonStyle(value === option.value)}
           aria-pressed={value === option.value} aria-label={`${option.label} ${option.hint}`} title={option.hint}>
+          {group.label === 'Scenes' && <span aria-hidden="true" className={'scene-sample sample-'+option.value}/>}
           {option.label}
         </button>)}
       </div>

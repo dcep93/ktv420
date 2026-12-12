@@ -1,6 +1,6 @@
 # KTV420 mixer and television scenes
 
-Approved for implementation with the December 12 refinements. Keep the Store package at 7.7.1 and change only the hosted experience. Keep the pink brand, a visible local architecture diagram and short capture steps. The homepage prioritizes capture, library, import and direct demo access. No hero visual, marketing copy, favorites or advanced effect controls. The demo uses the real mixer and four prepared parts without writes to the catalog, account, extension or model. Prefer the requested local recording when present. Public audio must be explicitly cleared for distribution. Keep private reference files out of version control.
+Approved for implementation with the December 12 refinements. Keep the Store package at 7.7.1 and change only the hosted experience. Keep the pink brand, a visible local architecture diagram and short capture steps. The homepage prioritizes capture, library, import and direct demo access. No hero visual, marketing copy, favorites or advanced effect controls. The demo uses the real mixer and four prepared parts without writes to the catalog, account, extension or model. The project owner confirmed permission for public distribution of the four prepared Out Of The Woods stems. Serve those versioned files on demand through Firebase Hosting and link to GitHub Issues for contact. Keep other recordings and private reference files out of version control.
 
 ## Library and player
 

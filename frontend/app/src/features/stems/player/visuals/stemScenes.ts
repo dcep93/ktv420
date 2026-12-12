@@ -16,6 +16,16 @@ function halo(ctx: CanvasRenderingContext2D, x: number, y: number, radius: numbe
 
 function nightCity({ ctx, w, h, time, state: { levels, pulse, vocalWave } }: Scene) {
   if (levels.other > .001) {
+    // Two depths of slanting rain catch the light above the roofs.
+    ctx.strokeStyle = color('other', levels.other * .29);
+    ctx.beginPath();
+    for (let i = 0; i < 125; i++) {
+      const speed = .24 + seed(i+39)*.43;
+      const y = ((seed(i)+time*speed)%1.06-.04)*h;
+      const x = seed(i+61)*w - y*.09;
+      ctx.moveTo(x,y);ctx.lineTo(x-speed*h*.005,y+speed*h*.052);
+    }
+    ctx.stroke();
     for (let layer = 0; layer < 4; layer++) {
       const y = h * (.22 + layer * .12);
       halo(ctx, w * (.2 + layer * .2) + Math.sin(time * .12 + layer) * w * .05, y, h * .65,
@@ -89,6 +99,18 @@ function stemGarden({ ctx, w, h, time, state: { levels, pulse, vocalWave } }: Sc
       ctx.strokeStyle = color('other', levels.other * .08); ctx.lineWidth = .7;
       ctx.beginPath(); ctx.moveTo(center, ground);
       ctx.bezierCurveTo(center, ground - p * h * .2, x, y + h * .08, x, y); ctx.stroke();
+      if (i % 3 === 1 && levels.vocals > .001) {
+        halo(ctx, x, y, length, '255,100,187', levels.vocals*.57);
+        ctx.fillStyle = color('vocals', levels.vocals*.53);
+        ctx.beginPath();
+        for (let petal=0; petal<6; petal++) {
+          const a = petal*TAU/6+angle;
+          const r = length*(.13+.16*levels.vocals);
+          ctx.moveTo(x,y);
+          ctx.ellipse(x+r*Math.cos(a),y+r*Math.sin(a),r,r*.46,a,0,TAU);
+        }
+        ctx.fill();
+      }
       ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
       ctx.fillStyle = color('other', levels.other * (.12 + seed(i) * .3));
       ctx.strokeStyle = color('other', levels.other * .55); ctx.lineWidth = 1;
@@ -158,6 +180,18 @@ function stemOrbit({ ctx, w, h, time, state: { levels, pulse, strikeTime, vocalW
   }
   if (levels.bass > .001) {
     const radius = unit * (.2 + levels.bass * .22);
+    for (let j=0;j<3;j++) {
+      const angle = time*(.36-.088*j)+j*2.16;
+      const x = cx + Math.cos(angle)*unit*(1.25+j*.83);
+      const y = cy + Math.sin(angle)*unit*(.32+j*.25) - .18*(x-cx);
+      const r = radius*(.28-j*.06);
+      halo(ctx,x,y,r*2.5,'201,151,95',levels.bass*.42);
+      const moon = ctx.createRadialGradient(x-r*.42,y-r*.42,0,x,y,r);
+      moon.addColorStop(0,color('original',levels.bass));
+      moon.addColorStop(.79,color('bass',levels.bass*.63));
+      moon.addColorStop(1,color('bass',levels.bass*.1));
+      ctx.fillStyle=moon;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+    }
     halo(ctx, cx, cy, radius * 3.5, '201,151,95', levels.bass * .3);
     const gradient = ctx.createRadialGradient(cx - radius * .3, cy - radius * .3, 0, cx, cy, radius);
     gradient.addColorStop(0, color('original', levels.bass)); gradient.addColorStop(.65, color('bass', levels.bass * .85)); gradient.addColorStop(1, color('bass', levels.bass * .15));

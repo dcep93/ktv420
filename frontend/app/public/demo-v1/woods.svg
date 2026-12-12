@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#261a59"/><stop offset=".61" stop-color="#ff7597"/><stop offset="1" stop-color="#f9bd69"/></linearGradient>
+  <path id="fir" d="M0 0L-24 75 -11 69 -42 128 -22 120 -60 195 -7 184 -6 218 6 218 7 184 60 195 22 120 42 128 11 69 24 75Z"/>
+  <g id="ridge"><use href="#fir"/><use href="#fir" x="57" y="36"/><use href="#fir" x="108" y="-18"/><use href="#fir" x="159" y="27"/></g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H512V512H0Z"/>
+ <circle fill="#ffefac" cx="289" cy="188" r="111"/>
+ <path fill="#94578a" d="M0 113L138 231 194 206 288 298 456 201 512 210V512H0Z"/>
+ <g fill="#5d94be"><use href="#ridge" transform="translate(12 180)"/><use href="#ridge" transform="translate(194 262)"/><use href="#ridge" transform="translate(402 208)"/></g>
+ <path fill="#215863" d="M0 327L287 408 512 337V512H0Z"/>
+ <g fill="#153e4f"><use href="#ridge" transform="translate(33 123) scale(1.6)"/><use href="#ridge" transform="translate(476 92) scale(-1.47 1.74)"/></g>
+ <g fill="#0e0922"><use href="#fir" transform="translate(480 5) scale(2.5)"/><use href="#fir" transform="translate(51 33) scale(2.6)"/><use href="#fir" transform="translate(167 283) scale(1.23)"/><use href="#fir" transform="translate(352 273) scale(1.47)"/></g>
+</svg>

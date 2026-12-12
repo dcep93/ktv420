@@ -1,0 +1,159 @@
+import { beginVisualizer } from '../canvas';
+import type { StemVoice } from '../stemScene';
+import { createMusicalMotion, musicalHistory, musicalPulse, updateMusicalMotion } from '../musicalMotion';
+import { light } from './light';
+import { coast, reef } from './water';
+import { drive } from './drive';
+import { shore, tank } from './foreground';
+import { motor } from './motor';
+
+const sources = {
+  beach: coast,
+  aquarium: reef,
+  highway: 'const bool desert=true, party=false;' + drive,
+  'gta-6': 'const bool desert=false, party=false;' + drive,
+  'gta-party': 'const bool desert=false, party=true;' + drive,
+};
+export type Cinema = keyof typeof sources;
+export function isCinema(name: string): name is Cinema {
+  return Object.hasOwn(sources, name);
+}
+
+function compile(gl: WebGL2RenderingContext, source: string) {
+  const program = gl.createProgram()!;
+  const shader = (stage: number, src: string) => {
+    const obj = gl.createShader(stage)!;
+    gl.shaderSource(obj, src);
+    gl.compileShader(obj);
+    gl.attachShader(program, obj);
+    gl.deleteShader(obj);
+  };
+  shader(
+    gl.VERTEX_SHADER,
+    `#version 300 es
+  void main(){vec2 v=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(v,0.,1.);}`,
+  );
+  shader(gl.FRAGMENT_SHADER, light + '\n' + source);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    const errors = gl.getAttachedShaders(program)?.map((obj) => gl.getShaderInfoLog(obj));
+    gl.deleteProgram(program);
+    throw Error('Scene shader: ' + errors);
+  }
+  const loc = (name: string) => gl.getUniformLocation(program, name);
+  return {
+    program,
+    time: loc('t'),
+    res: loc('res'),
+    music: loc('music'),
+    hits: loc('hits'),
+    bands: loc('bands'),
+    phrase: loc('phrase[0]'),
+  };
+}
+
+function surface() {
+  const surface = document.createElement('canvas');
+  surface.className = 'scene-sky';
+  surface.setAttribute('aria-hidden', 'true');
+  const gl = surface.getContext('webgl2', { alpha: false, depth: false, stencil: false, antialias: false });
+  if (!gl) return null;
+  const programs = new Map<Cinema, ReturnType<typeof compile>>();
+  const failed = new Set<Cinema>();
+  surface.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    surface.remove();
+  });
+  surface.addEventListener('webglcontextrestored', () => {
+    programs.clear();
+    failed.clear();
+  });
+  return { surface, gl, programs, failed, history: new Float32Array(32) };
+}
+// One GPU context for the active player, reused across track and scene changes.
+let gpu: ReturnType<typeof surface> | undefined;
+const states = new WeakMap<HTMLCanvasElement, ReturnType<typeof newState>>();
+function newState(type: Cinema) {
+  return { type, m: createMusicalMotion(), scale: 1, last: 0, frames: 0, elapsed: 0 };
+}
+export function resetCinema(canvas: HTMLCanvasElement) {
+  states.delete(canvas);
+}
+export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: StemVoice[], t: number, playing: boolean) {
+  if (typeof document === 'undefined' || !canvas.ownerDocument) return false;
+  if (gpu === undefined) gpu = surface();
+  if (!gpu || gpu.gl.isContextLost() || gpu.failed.has(type)) return false;
+  const { surface: world, gl, programs, history } = gpu;
+  let program = programs.get(type);
+  if (!program) {
+    try {
+      program = compile(gl, sources[type]);
+      programs.set(type, program);
+    } catch (error) {
+      console.warn(error);
+      gpu.failed.add(type);
+      world.remove();
+      return false;
+    }
+  }
+  let state = states.get(canvas);
+  if (state?.type !== type) {
+    state = newState(type);
+    states.set(canvas, state);
+  }
+  const { m } = state;
+  updateMusicalMotion(m, voices, t, playing);
+  const layer = beginVisualizer(canvas);
+  if (!layer) return false;
+  const { context: c, width: w, height: h } = layer;
+  try {
+    // Keep the foreground sharp even if a busy GPU needs a lower shader resolution.
+    const now = performance.now(),
+      dt = now - state.last;
+    state.last = now;
+    if (playing && dt > 0 && dt < 160) {
+      state.elapsed += dt;
+      state.frames++;
+      if (state.frames === 75) {
+        const ms = state.elapsed / state.frames;
+        if (ms > 24) state.scale = Math.max(0.55, state.scale - 0.15);
+        else if (ms < 17.7) state.scale = Math.min(1, state.scale + 0.05);
+        state.elapsed = state.frames = 0;
+      }
+    }
+    const width = Math.max(1, Math.round(canvas.width * state.scale)),
+      height = Math.max(1, Math.round(canvas.height * state.scale));
+    if (world.width !== width) world.width = width;
+    if (world.height !== height) world.height = height;
+    const host = canvas.parentElement?.querySelector('.scene-world');
+    if (host && world.parentElement !== host) host.replaceChildren(world);
+    gl.viewport(0, 0, width, height);
+    gl.useProgram(program.program);
+    gl.uniform1f(program.time, t);
+    gl.uniform2f(program.res, width, height);
+    const { drums, bass, vocals, other } = m.levels;
+    gl.uniform4f(program.music, drums, bass, vocals, other);
+    gl.uniform4f(
+      program.hits,
+      musicalPulse(m, 'drums', 8),
+      musicalPulse(m, 'bass', 5),
+      musicalPulse(m, 'vocals', 4),
+      0,
+    );
+    gl.uniform3fv(program.bands, m.texture);
+    if (program.phrase) {
+      for (let i = 0; i < 32; i++) history[i] = musicalHistory(m, 'vocals', i * 0.079);
+      gl.uniform1fv(program.phrase, history);
+    }
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (host) c.clearRect(0, 0, w, h);
+    else c.drawImage(world, 0, 0, w, h);
+    const frame = { c, w, h, t, m };
+    if (type === 'beach') shore(frame);
+    else if (type === 'aquarium') tank(frame);
+    else motor(frame, type === 'highway', type === 'gta-party');
+    return true;
+  } finally {
+    c.restore();
+  }
+}

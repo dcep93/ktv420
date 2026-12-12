@@ -9,6 +9,7 @@
       "ktv420-extension.zip.sha256"
     ],
     "rewrites": [
+      { "source": "/demo{,/**}", "destination": "/player/index.html" },
       {
         "source": "/separation-worker",
         "destination": "/player/index.html"
@@ -136,6 +137,8 @@
           }
         ]
       },
+      { "source": "/demo{,/**}", "headers": [{"key":"Cache-Control", "value":"no-cache"}] },
+      { "source": "/player/demo-v1/**", "headers": [{"key":"Cache-Control", "value":"public,max-age=86400"}] },
       {
         "source": "/catalog{,/**}",
         "headers": [

@@ -210,8 +210,7 @@ export function TrackRow({
               style={{ width: "102px" }}
             />
           </label>
-          <button type="button" className="stem-effect-value" aria-label={`Reset ${label} effect`} title="Reset to 0%"
-            onClick={()=>onResetEffect(track.id)}>{amountLabel}</button>
+          <span className="stem-effect-value">{amountLabel}</span>
         </div>
       </div>
       {!hideCanvas && <div className="player-track-row__canvas" style={{ marginTop: "0.34rem" }}>

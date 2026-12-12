@@ -1,6 +1,9 @@
+import { listTracks } from '../features/local/library';
+import { summarizeCollections } from '../features/local/savedCollections';
+import { recentTracks } from '../features/local/recents';
 import { localPlaylistLink } from '../features/local/playlistPage';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { savedCollections, deleteCollectionAudio } from '../features/local/collections';
+import { listCollections, deleteCollectionAudio } from '../features/local/collections';
 import { STORE_URL } from '../features/local/extensionConnection';
 import { collectionLink, type SavedCollectionSummary } from '../features/local/savedCollections';
 import OverlayIcon from './OverlayIcon';
@@ -8,6 +11,8 @@ import './saved.css';
 
 export default function SavedPage() {
   const transferLink = (path?: string) => { const params = new URLSearchParams(); const extension = new URLSearchParams(location.search).get('extension'); if (extension) params.set('extension', extension); if (path) params.set('export', path.replace('/', '.')); return `/transfer${params.size ? `?${params}` : ''}`; };
+  const [query,setQuery]=useState('');
+  const [songs,setSongs]=useState<{path:string;id:string;row:number;title:string;artist:string}[]>([]);
   const [collections, setCollections] = useState<SavedCollectionSummary[] | null>(null);
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState('');
@@ -17,7 +22,14 @@ export default function SavedPage() {
   const refresh = useCallback(async () => {
     const revision = ++refreshRevision.current;
     try {
-      const response = {collections:await savedCollections()};
+      const [lists,tracks]=await Promise.all([listCollections(),listTracks()]);
+      if(revision!==refreshRevision.current)return;
+      const byID = new Map(tracks.map(t=>[t.id,t]));
+      setSongs(lists.flatMap(list=>list.trackIds.flatMap((id,row)=>{
+        const track=byID.get('spotify-'+id);
+        return track?.status==='ready'?[{path:list.path,id:track.id,row,title:track.title,artist:track.artist}]:[];
+      })));
+      const response = {collections:summarizeCollections(lists,tracks)};
       if (revision === refreshRevision.current) { setCollections(response.collections); setError(''); }
     } catch (reason) { if (revision === refreshRevision.current) setError(reason instanceof Error ? reason.message : String(reason)); }
   }, []);
@@ -39,17 +51,24 @@ export default function SavedPage() {
     window.addEventListener('focus', visible);
     return () => { clearTimeout(timer); clearInterval(poll); window.removeEventListener('focus', visible); };
   }, [refresh]);
+  const needle=query.trim().toLowerCase();
+  const matches=needle?songs.filter(t=>(t.title+' '+t.artist).toLowerCase().includes(needle)):
+    recentTracks().flatMap(r=>songs.filter(t=>t.path===r.path&&t.row===r.row&&t.id===r.id)).slice(0,3);
   return <main className="iframe-page saved-page"><section className="saved-content">
-    <header><a className="app-title" href="/">ktv420</a><h1>Catalog</h1><p>Playlists and albums on this computer.</p><a className="transfer-import" href={transferLink()}>Import playlist</a><a href={STORE_URL} target="_blank" rel="noreferrer">Spotify extension</a></header>
+    <header><a className="app-title" href="/">ktv420</a><h1>Catalog</h1><a href="/demo">Demo</a> <a className="transfer-import" href={transferLink()}>Import playlist</a><a href={STORE_URL} target="_blank" rel="noreferrer">Spotify extension</a></header>
+    {!!collections?.length&&<input className="catalog-search" type="search" aria-label="Search catalog" placeholder="Playlist, song or artist" value={query} onChange={e=>setQuery(e.target.value)}/>}
+    {needle && !matches.length && !collections?.some(c=>c.title.toLowerCase().includes(needle)) && <p role="status">No matches</p>}
+    {!!matches.length&&<section className="recent"><h2>{needle?'Tracks':'Recent'}</h2>{matches.map(track=>
+      <a key={track.path+'/'+track.row} href={localPlaylistLink(track.path,new URLSearchParams(location.search).get('extension'))+'&ktv420='+(track.row+1)+(needle?'':'&resume')}>{track.title} <small>{track.artist}</small></a>)}</section>}
     {error ? <div className="saved-empty"><p role="status">{error}</p><nav><button onClick={() => void refresh()}>Refresh</button></nav></div>
       : collections === null ? <p role="status">Loading…</p> : collections.length === 0 ? <div className="saved-empty"><p>Capture or import a playlist or album to add it here.</p><a href="https://open.spotify.com/">Open Spotify</a></div>
-      : <ol className="saved-collections">{collections.map(collection => <li key={collection.path}><div className="saved-row"><a href={localPlaylistLink(collection.path, new URLSearchParams(location.search).get('extension'))}>
+      : <ol className="saved-collections">{collections.filter(c=>c.title.toLowerCase().includes(needle)).map(collection => <li key={collection.path}><div className="saved-row"><a href={localPlaylistLink(collection.path, new URLSearchParams(location.search).get('extension'))}>
         {collection.artwork ? <img src={collection.artwork} alt="" /> : <span className="saved-artwork"><OverlayIcon name="music" /></span>}
         <span className="saved-copy"><strong>{collection.title || (collection.path.startsWith('album/') ? 'Saved album' : 'Saved playlist')}</strong>
           <span>{collection.captured} of {collection.total} captured · {collection.ready} ready</span></span>
         <span className="saved-arrow" aria-hidden="true">↗</span>
-      </a><a className="saved-local-link" href={collectionLink(collection.path)} aria-label={`Open ${collection.title || 'collection'} in Spotify`}>{collection.captured < collection.total ? 'Finish capturing in Spotify' : 'Spotify'}</a><a className="saved-local-link" href={transferLink(collection.path)} aria-label={`Export ${collection.title || 'collection'}`}>Export</a><button className="saved-delete" aria-label={`Delete local audio for ${collection.title || 'this collection'}`} title="Delete local audio"
-        disabled={!collection.captured || !!deleting} onClick={() => { setConfirmDelete(collection.path); setDeleteError(''); }}><OverlayIcon name="trash" /></button></div>
+      </a><a className="saved-local-link" href={collectionLink(collection.path)} aria-label={`Open ${collection.title || 'collection'} in Spotify`}>{collection.captured < collection.total ? 'Finish capturing in Spotify' : 'Spotify'}</a><a className="saved-local-link" href={transferLink(collection.path)} aria-label={`Export ${collection.title || 'collection'}`}>Export</a><details className="catalog-more"><summary aria-label={`More for ${collection.title}`}>•••</summary><button className="saved-delete" aria-label={`Delete local audio for ${collection.title || 'this collection'}`} title="Delete local audio"
+        disabled={!collection.captured || !!deleting} onClick={() => { setConfirmDelete(collection.path); setDeleteError(''); }}><OverlayIcon name="trash" /> Delete audio</button></details></div>
       {confirmDelete === collection.path && <div className="saved-confirm">
         <p>Delete this collection’s local originals and stems? Songs shared with other playlists will be kept.</p>
         {deleteError && <p role="alert">{deleteError}</p>}

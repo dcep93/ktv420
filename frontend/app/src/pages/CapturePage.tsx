@@ -76,15 +76,15 @@ export default function CapturePage() {
     <header className="iframe-overlay-header">
       <div className="iframe-status-slot">{message && <p className="iframe-status-message" data-kind={error || spotify.error ? 'error' : 'notice'} role="status"><OverlayIcon name={error || spotify.error ? 'alert' : 'music'} /><span>{message}</span>{spotify.error && <button onClick={spotify.reconnect}>Reconnect</button>}{(Object.keys(failures).length > 0 || spotify.librarySummary.some(track => track.status === 'error' && track.location !== 'website')) && <button onClick={resume}>Retry separation</button>}</p>}</div>
       <div className="iframe-actions-shell"><div className="iframe-actions">
-        <button className="iframe-close-button" aria-label="Close" onClick={spotify.close}><OverlayIcon name="close" /></button>
+        <button className="iframe-close-button" aria-label="Close" title={capture.active ? "Close and stop capture" : "Close"} onClick={spotify.close}><OverlayIcon name="close" /></button>
         <button className="iframe-logo-button" aria-label={capture.active ? 'Stop capture' : allCaptured ? 'Open first track in ktv420' : 'Start capture'}
           title={capture.active ? 'Stop capture' : allCaptured ? 'Open first track in ktv420' : 'Start capture'}
           disabled={!capture.active && !canStart} aria-pressed={capture.active}
-          onClick={() => capture.active ? capture.cancel() : allCaptured ? open(1) : capture.toggle()}><img alt="" src={`${import.meta.env.BASE_URL}favicon.svg`} /></button>
+          onClick={() => capture.active ? capture.cancel() : allCaptured ? open(1) : capture.toggle()}><img alt="" src={`${import.meta.env.BASE_URL}favicon.svg`} /><span>{capture.active?'Stop capture':allCaptured?'First track':'Start capture'}</span></button>
         <button className="iframe-settings-button" aria-label="Toggle settings view" aria-pressed={settings} onClick={() => setSettings(!settings)}><OverlayIcon name="settings" /></button>
       </div><label className="iframe-master-volume"><span>Volume <output>{volume == null ? '—' : `${Math.round(volume * 100)}%`}</output></span>
         <input type="range" min="0" max="1" step="0.01" aria-label="Listening volume" value={volume ?? 0} disabled={volume == null}
-          onChange={event => { const next = Number(event.target.value); spotify.transport({ action: 'volume', volume: next }); }} />
+          onDoubleClick={()=>spotify.transport({action:'volume',volume:1})} onChange={event => { const next = Number(event.target.value); spotify.transport({ action: 'volume', volume: next }); }} />
         <small>{capture.active ? 'Capture' : 'Muted'}</small>
       </label></div>
     </header>

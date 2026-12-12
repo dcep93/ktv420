@@ -1,0 +1,222 @@
+import { musicalPulse, type MusicalMotion } from '../musicalMotion';
+import { seed } from '../artSceneState';
+export type Frame = { c: CanvasRenderingContext2D; w: number; h: number; t: number; m: MusicalMotion };
+const tau = Math.PI * 2;
+export function glow(c: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number) {
+  if (alpha < 0.002 || r <= 0) return;
+  const fill = c.createRadialGradient(x, y, 0, x, y, r);
+  fill.addColorStop(0, color);
+  fill.addColorStop(1, color + '00');
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  c.globalAlpha = Math.min(1, alpha);
+  c.fillStyle = fill;
+  c.fillRect(x - r, y - r, r * 2, r * 2);
+  c.restore();
+}
+export function palm(c: CanvasRenderingContext2D, x: number, y: number, h: number, wind: number, side: number) {
+  c.save();
+  c.translate(x, y);
+  c.scale(h * side, h);
+  c.fillStyle = '#111326';
+  c.strokeStyle = '#111326';
+  c.beginPath();
+  c.moveTo(-0.043, 0);
+  c.quadraticCurveTo(-0.045, -0.64, 0.143, -1);
+  c.lineTo(0.17, -1);
+  c.quadraticCurveTo(0.009, -0.63, 0.035, 0);
+  c.fill();
+  c.translate(0.153, -0.99);
+  c.rotate(wind);
+  const { spines, leaves } = (crown ??= palmCrown());
+  c.lineWidth = 0.006;
+  c.stroke(spines);
+  c.fill(leaves, 'nonzero');
+  c.restore();
+}
+let crown: ReturnType<typeof palmCrown> | undefined;
+function palmCrown() {
+  const spines = new Path2D(),
+    leaves = new Path2D();
+  for (let i = 0; i < 12; i++) {
+    const dx = (0.22 + seed(i + 7) * 0.26) * (i % 2 ? 1 : -1),
+      dy = 0.5 * seed(i + 38) - 0.16;
+    spines.moveTo(0, 0);
+    spines.quadraticCurveTo(dx * 0.6, dy * 0.5 - 0.26, dx, dy);
+    for (let j = 0; j < 24; j++) {
+      const a = j / 24,
+        b = a + 0.072,
+        u = dx * a * (1.2 - 0.2 * a),
+        v = a * dy - 0.52 * a * (1 - a);
+      const length = (0.035 + 0.096 * Math.sin(a * 3.14)) * (0.66 + 0.44 * seed(i * 31 + j));
+      leaves.moveTo(u, v);
+      leaves.quadraticCurveTo(u + dx * 0.09, v + 0.02, u + dx * 0.18, v + length);
+      leaves.quadraticCurveTo(u + dx * 0.12, v + 0.018, dx * b * (1.2 - 0.2 * b), b * dy - 0.52 * b * (1 - b));
+      leaves.closePath();
+    }
+  }
+  return { spines, leaves };
+}
+export function shore({ c, w, h, t, m }: Frame) {
+  const beat = musicalPulse(m, 'drums', 6),
+    size = Math.min(w, h);
+  palm(c, w * 0.012, h * 0.88, Math.min(h * 0.678, w * 0.42), Math.sin(t * 0.51) * (0.022 + m.levels.other * 0.05), 1);
+  c.fillStyle = '#131627';
+  c.beginPath();
+  c.moveTo(0, h * 0.84);
+  c.quadraticCurveTo(w * 0.15, h * 0.87, w * 0.27, h);
+  c.lineTo(0, h);
+  c.fill();
+  for (let i = 0; i < 9; i++) {
+    const x = w * ((seed(i + 80) + t * 0.007) % 1),
+      y = h * (0.087 + seed(i + 19) * 0.2) + Math.sin(t * 0.6 + i) * 6;
+    const r = size * (0.006 + 0.009 * seed(i + 17)),
+      wing = Math.sin(t * 3 + i) * r * 0.49;
+    c.beginPath();
+    c.moveTo(x - r, y - wing);
+    c.quadraticCurveTo(x - r * 0.4, y - r * 0.4, x, y);
+    c.quadraticCurveTo(x + r * 0.4, y - r * 0.4, x + r, y - wing);
+    c.quadraticCurveTo(x + r * 0.5, y - r * 0.18, x, y + r * 0.18);
+    c.fill();
+  }
+  c.fillStyle = 'rgba(230,255,252,.75)';
+  for (let i = 0; i < 140 && beat > 0; i++) {
+    const x = seed(i + 381) * w,
+      y = h * (0.802 + seed(i + 55) * 0.07 - 0.135 * beat * seed(i + 88));
+    c.beginPath();
+    c.arc(x, y, size * 0.0035 * beat * seed(i + 84), 0, tau);
+    c.fill();
+  }
+}
+function fish(c: CanvasRenderingContext2D, x: number, y: number, r: number, dx: number, phase: number, v: number) {
+  c.save();
+  c.translate(x, y);
+  c.scale(r * dx, r);
+  c.rotate(0.13 * Math.sin(phase * 0.27));
+  const tail = 0.35 + 0.23 * Math.sin(phase);
+  c.fillStyle = '#fead69';
+  c.beginPath();
+  c.moveTo(-0.62, 0);
+  c.lineTo(-1.37, -tail);
+  c.lineTo(-1.22, 0);
+  c.lineTo(-1.37, tail);
+  c.fill();
+  c.beginPath();
+  c.moveTo(-0.69, -0.14);
+  c.quadraticCurveTo(-0.4, -0.59, 0.24, -0.42);
+  c.lineTo(0.42, -0.17);
+  c.fill();
+  const body = c.createLinearGradient(0, -0.38, 0, 0.4);
+  body.addColorStop(0, '#0c3c6b');
+  body.addColorStop(0.32, '#39cfe5');
+  body.addColorStop(0.54, '#ffdf9f');
+  body.addColorStop(0.67, '#f57669');
+  body.addColorStop(1, '#4b3c6a');
+  c.fillStyle = body;
+  c.globalAlpha = 0.54 + 0.46 * v;
+  c.beginPath();
+  c.moveTo(-0.89, 0);
+  c.bezierCurveTo(-0.22, -0.55, 0.48, -0.57, 0.92, -0.03);
+  c.bezierCurveTo(0.5, 0.48, -0.15, 0.45, -0.89, 0);
+  c.fill();
+  c.fillStyle = '#031627';
+  c.beginPath();
+  c.arc(0.55, -0.074, 0.088, 0, tau);
+  c.fill();
+  c.restore();
+}
+export function tank({ c, w, h, t, m }: Frame) {
+  const { bass, vocals, other, drums } = m.levels,
+    beat = musicalPulse(m, 'drums', 6),
+    size = Math.min(w, h);
+  const impact = musicalPulse(m, 'bass', 4);
+  for (let i = 0; i < 5; i++) {
+    const x = w * (0.11 + 0.19 * i + 0.068 * Math.sin(0.22 * t + i)),
+      y = h * (0.33 + 0.19 * Math.sin(0.25 * t + i * 14) - 0.042 * impact);
+    const r = size * (0.05 + seed(i + 8) * 0.055) * (1 + bass * 0.38 - impact * 0.31 + 0.074 * Math.cos(t * 1.6 + i));
+    glow(c, x, y, r * 2.2, '#d653ff', 0.12 + bass * 0.55);
+    for (let k = 0; k < 14; k++) {
+      c.strokeStyle = 'rgba(230,149,255,' + (0.16 + 0.45 * bass) + ')';
+      c.lineWidth = Math.max(0.65, r * 0.018);
+      c.beginPath();
+      for (let j = 0; j <= 18; j++) {
+        const a = j / 18;
+        c.lineTo(
+          x + ((k - 6.5) * 0.12 + Math.sin(t * 1.53 - 9 * a + k * 0.44) * 0.33 * a) * r,
+          y + r * a * (1.42 + seed(k + 6) * 1.44),
+        );
+      }
+      c.stroke();
+    }
+    const bell = c.createRadialGradient(x, y, 0, x, y, r);
+    bell.addColorStop(0, '#ffc3f399');
+    bell.addColorStop(0.73, '#c25df12e');
+    bell.addColorStop(1, '#efb9ffcc');
+    c.fillStyle = bell;
+    c.beginPath();
+    c.arc(x, y, r, Math.PI, tau);
+    for (let j = 1; j <= 8; j++)
+      c.quadraticCurveTo(x + r * (1.125 - j * 0.25), y + r * 0.21, x + r * (1 - j * 0.25), y);
+    c.fill();
+  }
+  // A percussive pressure wave parts the school, then it regroups.
+  const hits = m.gestures.drums;
+  for (let i = 0; i < hits.count; i++) {
+    const age = m.time - hits.times[i];
+    if (age < 0 || age > 0.62) continue;
+    const radius = size * (0.04 + 0.89 * age);
+    c.strokeStyle = 'rgba(118,240,255,' + hits.strengths[i] * (0.62 - age) * 0.57 + ')';
+    c.lineWidth = 1 + size * 0.008 * age;
+    c.beginPath();
+    c.ellipse(w * 0.5, h * 0.51, radius, radius * 0.65, 0, 0, tau);
+    c.stroke();
+  }
+  for (let i = 0; i < 72; i++) {
+    const group = i % 3,
+      dir = group === 1 ? -1 : 1,
+      phase = i * 8.62 + t * 5;
+    const x = ((t * 0.044 + group * 0.33 + seed(i + 534) * 0.32) % 1.5) - 0.25;
+    const y =
+      0.29 + 0.17 * group + Math.sin(x * 6 + t * 0.65 + group) * (0.04 + 0.125 * vocals) + (seed(i + 80) - 0.5) * 0.14;
+    const split = (i % 2 ? 1 : -1) * beat * (0.05 + 0.12 * seed(i + 92));
+    fish(
+      c,
+      (dir === 1 ? x : 1 - x) * w + dir * beat * size * 0.044,
+      (y + split) * h,
+      size * (0.012 + 0.02 * seed(i + 8)),
+      dir,
+      phase,
+      vocals,
+    );
+  }
+  for (let i = 0; i < 63; i++) {
+    const x = w * seed(i + 191),
+      len = h * (0.05 + 0.24 * seed(i + 15)),
+      sway = len * (0.23 + bass * 0.4) * Math.sin(t * 0.7 + x * 0.015);
+    c.strokeStyle = i % 3 ? '#0a454d' : '#0c6262';
+    c.lineWidth = size * 0.006;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(x, h);
+    c.bezierCurveTo(x - sway, h - len * 0.47, x + sway, h - len * 0.62, x + sway * 0.67, h - len);
+    c.stroke();
+    const strength = m.texture[i % 3] * 1.8;
+    glow(
+      c,
+      x + sway * 0.67,
+      h - len,
+      size * (0.018 + 0.036 * strength),
+      i % 2 ? '#f25ca8' : '#52fdde',
+      0.11 + strength + other * 0.21,
+    );
+  }
+  for (let i = 0; i < 80; i++) {
+    const p = (seed(i + 19) + t * (0.075 + seed(i) * 0.055)) % 1;
+    const x = (0.11 + (i % 4) * 0.255 + 0.02 * Math.sin(p * 11 + i) + seed(i) * 0.04) * w;
+    c.strokeStyle = 'rgba(180,244,255,' + (0.09 + drums * 0.48 + beat * 0.32) + ')';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.arc(x, h * (1 - p), size * (0.001 + seed(i) * 0.007) * (1 + beat * 1.8), 0, tau);
+    c.stroke();
+  }
+}

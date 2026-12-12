@@ -37,6 +37,7 @@ export function usePlaylist(onClose?: () => void) {
   });
   const [replay, setReplay] = useState<PerformanceRecording | null>(null);
   const [librarySummary, setLibrarySummary] = useState<LibrarySummary[]>([]);
+  const [info,setInfo]=useState({title:'',artwork:''});
   const [summaryReady, setSummaryReady] = useState(false);
   const [sharedLibrary, setSharedLibrary] = useState(false);
   const shared = useRef(false);
@@ -66,6 +67,7 @@ export function usePlaylist(onClose?: () => void) {
           collection = await loadPlaylistCollection(path);
         }
         if (!disposed) {
+          setInfo({title:collection.title,artwork:collection.artwork});
           setTracks(collection.tracks);
           setComplete(true);
           setLoadError('');
@@ -241,7 +243,7 @@ export function usePlaylist(onClose?: () => void) {
     // Status polls can recover independently; they must not erase a failed load.
     error: loadError || error,
     notice: '',
-    spotifyPath: path,
+    info, spotifyPath: path,
     navigation,
     active,
     starting: false,

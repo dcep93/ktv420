@@ -1,6 +1,6 @@
 const MAX_PIXELS = 1_500_000;
-export function canvasResolution(width: number, height: number, deviceRatio: number) {
-  const ratio = Math.min(2, Math.max(1, deviceRatio || 1), Math.sqrt(MAX_PIXELS / Math.max(1, width * height)));
+export function canvasResolution(width: number, height: number, deviceRatio: number, maxPixels = MAX_PIXELS) {
+  const ratio = Math.min(2, Math.max(1, deviceRatio || 1), Math.sqrt(maxPixels / Math.max(1, width * height)));
   return { width: Math.max(1, Math.round(width * ratio)), height: Math.max(1, Math.round(height * ratio)) };
 }
 type Surface = { width: number; height: number; background: string; text: string; font: string };
@@ -8,7 +8,7 @@ const surfaces = new WeakMap<HTMLCanvasElement, Surface>();
 export function resizeVisualizer(canvas: HTMLCanvasElement) {
   const width = canvas.clientWidth, height = canvas.clientHeight;
   if (!width || !height) return;
-  const size = canvasResolution(width, height, window.devicePixelRatio);
+  const size = canvasResolution(width, height, window.devicePixelRatio, canvas.dataset?.cinema ? 8_294_400 : MAX_PIXELS);
   if (canvas.width !== size.width) canvas.width = size.width;
   if (canvas.height !== size.height) canvas.height = size.height;
   const style = getComputedStyle(canvas);

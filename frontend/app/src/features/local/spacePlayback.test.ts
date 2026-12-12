@@ -35,3 +35,11 @@ test('Other keys work, key fallback works, and cleanup removes both handlers', (
   }
   assert.equal(toggles, 1);
 });
+
+test('typing spaces in playlist search and mix names keeps playback untouched', () => {
+  for(const type of ['text','search']){
+    const field=Object.assign(new EventTarget(),{tagName:'INPUT',type});
+    bindSpacePlayback(field,()=>assert.fail('unexpected playback'));
+    for(const event of [key(),key('keyup')])assert.ok(field.dispatchEvent(event));
+  }
+});
