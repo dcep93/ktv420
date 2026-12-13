@@ -1,7 +1,8 @@
 import { kaleidoscope } from './kaleidoscope';
+import { highwaySunlight } from '../highwayAtmosphere';
 import { beginVisualizer } from '../canvas';
 import type { StemVoice } from '../stemScene';
-import { createMusicalMotion, musicalHistory, musicalRoles, musicalPulse, updateMusicalMotion } from '../musicalMotion';
+import { createMusicalMotion, musicalRoles, musicalPulse, updateMusicalMotion } from '../musicalMotion';
 import { harbor, storm } from './skylines';
 import { light } from './light';
 import { coast, reef } from './water';
@@ -62,7 +63,6 @@ function compile(gl: WebGL2RenderingContext, source: string) {
     music: loc('music'),
     hits: loc('hits'),
     bands: loc('bands'),
-    phrase: loc('phrase[0]'),
   };
 }
 
@@ -82,7 +82,7 @@ function surface() {
     programs.clear();
     failed.clear();
   });
-  return { surface, gl, programs, failed, history: new Float32Array(32) };
+  return { surface, gl, programs, failed };
 }
 // One GPU context for the active player, reused across track and scene changes.
 let gpu: ReturnType<typeof surface> | undefined;
@@ -113,7 +113,7 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
   if (typeof document === 'undefined' || !canvas.ownerDocument) return false;
   if (gpu === undefined) gpu = surface();
   if (!gpu || gpu.gl.isContextLost() || gpu.failed.has(type)) return false;
-  const { surface: world, gl, programs, history } = gpu;
+  const { surface: world, gl, programs } = gpu;
   let program = programs.get(type);
   if (!program) {
     try {
@@ -139,6 +139,10 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
   const ease = (a: number, b: number, rate: number) =>
     !b || dt < 0 || dt > 0.5 ? b : a + (b - a) * (1 - Math.exp(-rate * dt));
   for (const role of musicalRoles) {
+    if (type === 'highway' && role === 'vocals') {
+      flow.vocals = m.levels.vocals ? highwaySunlight(flow.vocals, m.targets.vocals, dt) : 0;
+      continue;
+    }
     const rate = underwater && role === 'drums' ? 4.6 : (responseRates[type] ?? (role === 'bass' ? 8 : 17));
     flow[role] = ease(flow[role], m.levels[role], rate);
   }
@@ -174,18 +178,8 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     gl.uniform2f(program.res, width, height);
     const { drums, bass, vocals, other } = flow;
     gl.uniform4f(program.music, drums, bass, vocals, other);
-    gl.uniform4f(
-      program.hits,
-      state.strike,
-      pulse,
-      musicalPulse(m, 'vocals', 4),
-      Math.max(-1, m.gestures.drums.lastHit),
-    );
+    gl.uniform3f(program.hits, state.strike, pulse, Math.max(-1, m.gestures.drums.lastHit));
     gl.uniform3fv(program.bands, m.texture);
-    if (program.phrase) {
-      for (let i = 0; i < 32; i++) history[i] = musicalHistory(m, 'vocals', i * 0.079);
-      gl.uniform1fv(program.phrase, history);
-    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (host) c.clearRect(0, 0, w, h);
     else c.drawImage(world, 0, 0, w, h);

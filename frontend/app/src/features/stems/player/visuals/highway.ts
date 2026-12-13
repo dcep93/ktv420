@@ -1,4 +1,4 @@
-import { createHighwayAtmosphere, updateHighwayAtmosphere, highwayDesert } from './highwayAtmosphere';
+import { createHighwayAtmosphere, updateHighwayAtmosphere, highwayDesert, highwaySunlight } from './highwayAtmosphere';
 import { beginVisualizer } from './canvas';
 import { createStemSceneState, seed, updateStemScene, type StemVoice } from './stemScene';
 
@@ -36,7 +36,11 @@ export function drawHighway(canvas: HTMLCanvasElement, voices: StemVoice[], time
   const { levels, pulse } = updateStemScene(state.audio, voices, time, playing);
   const bass = Math.min(1, levels.bass + levels.original * .6);
   const drums = Math.min(1, levels.drums + levels.original * .35);
-  const vocals = Math.min(1, levels.vocals + levels.original * .5);
+  const vocalTarget = state.audio.targets.vocals + state.audio.targets.original * .5;
+  state.sky.sunlight = levels.vocals || levels.original
+    ? highwaySunlight(state.sky.sunlight, vocalTarget, delta)
+    : 0;
+  const vocals = state.sky.sunlight;
   const other = Math.min(1, state.audio.targets.other + state.audio.targets.original * .6);
   const { daylight, density } = updateHighwayAtmosphere(state.sky, other, time, playing);
   const desert = highwayDesert(time);
@@ -85,8 +89,8 @@ export function drawHighway(canvas: HTMLCanvasElement, voices: StemVoice[], time
     c.fillRect(horizon.x-radius,cy-radius,radius*2,radius*2);
     if (vocals > .001) {
       const sun=c.createLinearGradient(0,cy-radius,0,cy+radius);
-      sun.addColorStop(0,color(40,90,78,Math.sqrt(vocals)*.95));
-      sun.addColorStop(1,color(-15,85,63,Math.sqrt(vocals)*.85));
+      sun.addColorStop(0,color(40,90,78,vocals*.95));
+      sun.addColorStop(1,color(-15,85,63,vocals*.85));
       c.fillStyle=sun;
       // Broad upper disc, progressively sliced lower half.
       c.fillRect(horizon.x-radius,cy-radius,radius*2,radius*.95);

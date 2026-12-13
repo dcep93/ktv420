@@ -26,7 +26,7 @@ vec3 scene(vec2 p){
  col=mix(col,shade,edge);
  col+=mix(vec3(.88,.71,.53),vec3(1.,.4,.38),V)*exp(-31.*abs(bank))*(.16+.93*O)*(.4+curl);
  // The channel holds its position for the duration of the strike.
- float origin=hash(vec2(hits.w,2.))-.5;
+ float origin=hash(vec2(hits.z,2.))-.5;
  float x=p.x-origin*1.32;
  col+=vec3(.54,.59,.9)*kick*edge*exp(-5.*length(vec2(x,y-.31)))*curl;
  if(kick>.008 && y>0. && y<.56){

@@ -39,19 +39,15 @@ vec3 scene(vec2 p){
  if(desert){
   vec2 u=skyP-vec2(0.,.092);
   float r=length(u);
-  float voice=smoothstep(.012,.79,V);
   float radius=.198;
   float stripe=u.y;
   float cut=smoothstep(.02,.04,stripe)+smoothstep(-.012,.012,.83+stripe*2.-fract(stripe*43.));
   float curtains=.29+.043*sin(7.*skyP.x+.38*t)+.085*noise(vec2(skyP.x*7.,t*.1));
   sky+=edge*O*exp(-13.*abs(curtains-cy))*(.25+.64*noise(vec2(skyP.x*69.+t,cy)));
   sky+=vec3(1.,.38,.23)*.28*exp(-5.*r);
+  // The same exposure across the whole disk keeps the stripes and rim still.
   vec3 disk=mix(vec3(1.,.13,.48),vec3(1.,.97,.55),smoothstep(-.06,.19,u.y));
-  float phraseLevel=history(sat((.2-u.y)*2.4));
-  float flare=exp(-sq((u.y+.093-.25*phraseLevel)*20.));
-  disk+=vec3(.37,.34,.17)*(flare*V+.74*hits.z);
-  disk=mix(vec3(.72,.04,.29),disk,.29+.68*voice+.39*hits.z);
-  sky=mix(sky,mix(zenith*.7,disk,sat(voice+.35*hits.z)),sat(cut)*(1.-smoothstep(radius,radius+.003,r)));
+  sky=mix(sky,mix(zenith*.7,disk,V),sat(cut)*(1.-smoothstep(radius,radius+.003,r)));
   for(int i=0;i<4;i++){
    float j=float(i),q=skyP.x*(4.+j)+sin(.033*t)*(j+1.)+j*20.;
    float high=.04+.29*cloud(vec2(q,.8*j))-.032*j;

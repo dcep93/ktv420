@@ -5,9 +5,8 @@ precision highp float;
 uniform vec2 res;
 uniform float t;
 uniform vec4 music;
-uniform vec4 hits;
+uniform vec3 hits;
 uniform vec3 bands;
-uniform float phrase[32];
 out vec4 pixel;
 #define D music.x
 #define B music.y
@@ -35,9 +34,6 @@ vec3 hue(float phase){return .52+.48*cos(phase+vec3(0.,4.19,2.09));}
 float stars(vec2 p){
  p*=155.; float id=hash(floor(p));
  return step(.965,id)*pow(max(0.,1.-length(fract(p)-.5)*2.),5.)*(.5+.5*sin(id*500.+t));
-}
-float history(float x){
- float p=clamp(x,0.,.999)*31.;int i=int(p);return mix(phrase[i],phrase[i+1],fract(p));
 }
 vec3 scene(vec2 p);
 void main(){
