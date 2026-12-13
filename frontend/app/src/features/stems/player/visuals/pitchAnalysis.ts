@@ -55,7 +55,26 @@ export class PitchEstimator {
       if (lag === minLag) return null;
       const curvature = left - 2 * mid + right;
       const offset = curvature > 1e-12 ? Math.max(-0.5, Math.min(0.5, (left - right) / (2 * curvature))) : 0;
-      const hz = rate / (lag + offset);
+      let hz = rate / (lag + offset);
+      // A strong second harmonic can make half a vocal cycle look periodic.
+      // Check just the doubled period, with fractional sample alignment so
+      // integer rounding alone cannot make a pure tone drop an octave.
+      if (vocal && hz >= 120 && hz <= 1600 && mid > 0.02) {
+        const errorAt = (length: number) => {
+          const whole = Math.floor(length),
+            fraction = length - whole;
+          const begin = Math.floor((count - window - length) / 2);
+          let error = 0;
+          for (let j = begin; j < begin + window; j++) {
+            const other = this.samples[j + whole] * (1 - fraction) + this.samples[j + whole + 1] * fraction;
+            error += (this.samples[j] - other) ** 2;
+          }
+          return error;
+        };
+        const length = lag + offset;
+        const error = errorAt(length);
+        if (error > ((energy * window) / count) * 0.025 && errorAt(2 * length) < error * 0.4) hz *= 0.5;
+      }
       return hz >= 30 && hz <= 1600 ? hz : null;
     }
     return null;

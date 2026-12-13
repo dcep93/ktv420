@@ -58,19 +58,20 @@ function preparedTimeline() {
   const count=6000;
   return {pitches:Float32Array.from({length:count},(_,i)=>Math.log2(55)+(Math.floor(i/12)%5)/6),
     levels:Float32Array.from({length:count},(_,i)=>i%48>40?0:.04),hues:new Float32Array(count).fill(35),
-    ready:new Uint8Array(count).fill(1),revision:1,failed:false};
+    ready:new Uint8Array(count).fill(1),failed:false};
 }
-test('one scale spans both passages of a stem and ignores isolated octave errors',()=>{
-  const timeline=preparedTimeline();
-  timeline.pitches[13]=Math.log2(1500);
-  const before=pitchRange(timeline);
-  assert.ok((2/12)/(before.high-before.low)>.075);
-  assert.ok(before.high<Math.log2(1500));
-  timeline.pitches.fill(Math.log2(440),3000);
-  timeline.revision++;
-  const range=pitchRange(timeline);
-  assert.ok(range.low<Math.log2(55) && range.high>Math.log2(440));
-  assert.equal(pitchRange(timeline),range);
+test('pitch registers stay fixed through silence, seeks and late analysis of lower or higher passages',()=>{
+  for(const role of ['bass','vocals','other'] as const){
+    const timeline={...preparedTimeline(),role};
+    timeline.ready.fill(0);
+    const before=pitchRange(timeline);
+    timeline.ready.fill(1,2000,2400);
+    assert.equal(pitchRange(timeline),before);
+    timeline.pitches.fill(Math.log2(1100),2400);
+    timeline.ready.fill(1);
+    assert.equal(pitchRange(timeline),before);
+    assert.ok(before.high>before.low);
+  }
 });
 test('preloaded renderer shows the future while paused, preserves geometry on seek, and offsets pitch',()=>{
   let depth=0,trace:unknown[][]=[];

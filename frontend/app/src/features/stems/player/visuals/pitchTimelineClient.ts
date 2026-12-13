@@ -40,7 +40,7 @@ export class PitchTimelineClient {
         levels: new Float32Array(count),
         hues: new Float32Array(count),
         ready: new Uint8Array(count),
-        revision: 0,
+        role,
         failed: false,
       },
     });
@@ -158,7 +158,6 @@ export class PitchTimelineClient {
       entry.timeline.ready.fill(1, first, first + count);
       entry.chunks[chunk] = 1;
     }
-    entry.timeline.revision++;
     this.active = null;
     this.onChange();
     this.schedule();
@@ -169,7 +168,6 @@ export class PitchTimelineClient {
     this.active = null;
     for (const entry of this.entries.values()) {
       entry.timeline.failed = true;
-      entry.timeline.revision++;
     }
     this.onChange();
   }

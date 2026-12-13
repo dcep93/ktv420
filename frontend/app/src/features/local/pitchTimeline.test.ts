@@ -108,7 +108,7 @@ test('a quiet 50ms break between equal tones stays silent', () => {
   assert.ok(Math.abs(2 ** pitches[at(0.45)] - 110) < 1 && Math.abs(2 ** pitches[at(0.55)] - 110) < 1);
 });
 
-test('a short treble crash between old frames survives alongside a kick', () => {
+test('an isolated treble tick over a sustained low tone does not invent a kick or a crash', () => {
   const source = Float32Array.from({ length: rate }, (_, i) => {
     const t = i / rate;
     return (
@@ -119,16 +119,88 @@ test('a short treble crash between old frames survives alongside a kick', () => 
   const { drums, pitches } = analyzePitchChunk({
     channels: [source],
     sampleRate: rate,
-    startFrame: 0,
     first: 0,
+    startFrame: 0,
     count: at(1),
     role: 'drums',
   });
-  assert.ok(drums);
-  const [low, mid, high] = drums;
-  assert.ok(low[at(0.525)] > 0.025 && high[at(0.525)] > 0.025);
-  assert.ok(high[at(0.25)] < 0.001 && mid[at(0.25)] < 0.002);
+  const [low, , high, tails] = drums!;
+  assert.ok(high[at(0.525)] > 0.01);
+  assert.equal(low[at(0.525)], 0);
+  assert.ok(tails.every((x) => !x));
   assert.ok(pitches.every(Number.isNaN));
+});
+
+test('a crash rings over two distinct kicks even on opposite stereo channels and across a chunk seam', () => {
+  const channels = [0, 1].map((channel) =>
+    Float32Array.from({ length: rate * 2 }, (_, i) => {
+      const t = i / rate - 1;
+      if (t < 0) return 0;
+      if (channel) return 0.045 * Math.sin(t * 2 * Math.PI * 7400) * Math.exp(-t * 4);
+      const beat = t < 0.275 ? t : t - 0.275;
+      return 0.32 * Math.sin(beat * 2 * Math.PI * 68) * Math.exp(-beat * 14);
+    }),
+  );
+  const input = { channels, sampleRate: rate, first: 0, startFrame: 0, count: at(2), role: 'drums' as const };
+  const hits = analyzePitchChunk(input).drums!;
+  const [low, , high, tails] = hits;
+  const times = (row: Float32Array) => Array.from(row).flatMap((v, i) => (v ? [i] : []));
+  assert.equal(times(low).length, 2);
+  assert.equal(times(high).length, 1);
+  assert.equal(times(tails).length, 1);
+  assert.ok(tails[times(high)[0]] >= 7);
+  for (const [i, t] of [1, 1.275].entries()) assert.ok(Math.abs(times(low)[i] - at(t)) <= 1);
+  for (const first of [0, at(1)]) {
+    const startFrame = Math.max(0, first * rate * PITCH_STEP - 0.4 * rate);
+    const chunk = analyzePitchChunk({
+      ...input,
+      channels: channels.map((row) => row.slice(startFrame, (first * PITCH_STEP + 1.4) * rate)),
+      first,
+      startFrame,
+      count: at(1),
+    });
+    assert.deepEqual(
+      chunk.drums,
+      hits.map((row) => row.slice(first, first + at(1))),
+    );
+  }
+});
+
+test('Other retains a quieter hard-panned note when the louder channel switches', () => {
+  const channels = [261.63, 392].map((hz, side) =>
+    Float32Array.from({ length: rate }, (_, i) => {
+      const amplitude = Math.floor((i / rate) * 8) % 2 === side ? 0.14 : 0.043;
+      return amplitude * Math.sin((2 * Math.PI * i * hz) / rate);
+    }),
+  );
+  const { pitches, harmony } = analyzePitchChunk({
+    channels,
+    sampleRate: rate,
+    first: 0,
+    startFrame: 0,
+    count: at(1),
+    role: 'other',
+  });
+  for (let i = 4; i < at(1) - 4; i++) {
+    const tones = [pitches, ...harmony!].map((line) => 2 ** line[i]);
+    for (const hz of [261.63, 392]) assert.ok(tones.some((t) => Math.abs(t - hz) < 2));
+  }
+});
+
+test('a brief dominant overtone leaves the sung fundamental in place', () => {
+  const source = Float32Array.from({ length: rate }, (_, i) => {
+    const angle = (i * 2 * Math.PI * 220) / rate;
+    return 0.1 * (Math.sin(angle) * 0.16 + Math.sin(2 * angle));
+  });
+  const { pitches } = analyzePitchChunk({
+    channels: [source],
+    sampleRate: rate,
+    first: 0,
+    startFrame: 0,
+    count: at(1),
+    role: 'vocals',
+  });
+  assert.ok(Math.abs(2 ** pitches[at(0.5)] - 220) < 2);
 });
 
 test('Other resolves a major triad without stacking a single note’s overtones', () => {
@@ -210,4 +282,14 @@ test('stem-specific pitch layers stay aligned across worker chunks at 44.1 kHz',
         whole[key]?.map((row) => row.slice(first, first + count)),
       );
   }
+});
+
+test('a chord voice can disappear under louder notes for two frames, never across a rest', async () => {
+  const { sustainedTones } = await import('../stems/player/visuals/pitchSpectrum');
+  const frames = Array.from({ length: 16 }, (_, i) => (i === 7 || i === 8 ? [8] : [8, 9]));
+  const levels = new Float32Array(16).fill(0.1);
+  for (const i of [7, 8]) assert.deepEqual(sustainedTones(frames, levels, i), [8, 9]);
+  levels[8] = 0;
+  assert.deepEqual(sustainedTones(frames, levels, 7), [8]);
+  assert.deepEqual(sustainedTones(frames, levels, 8), []);
 });

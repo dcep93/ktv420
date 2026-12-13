@@ -1,10 +1,10 @@
 import type { VisualizerInputs } from '../visualizers';
 import { PAST_WINDOW_SECONDS } from '../types';
 import { beginVisualizer } from './canvas';
+import { DRUM_CONTEXT } from './pitchDrums';
 import { PITCH_STEP, type PitchTimeline } from './pitchTimeline';
 import { rememberRibbonFrame, ribbonRange, ribbonX, RIBBON_WINDOW } from './ribbonTimeline';
 export type PitchRange = { low: number; high: number };
-const ranges = new WeakMap<PitchTimeline, { revision: number; range: PitchRange }>();
 
 export function pitchHeight(hz: number, range: PitchRange = { low: Math.log2(55), high: Math.log2(3520) }) {
   return Math.max(0, Math.min(1, (Math.log2(hz) - range.low) / (range.high - range.low)));
@@ -15,28 +15,14 @@ export function pitchOpacity(rms: number) {
   return 0.8 * gate * gate * (3 - 2 * gate) + 0.2 * Math.max(0, Math.min(1, Math.log2(rms / 0.006) / 5));
 }
 
-// Use one register across the stem so the same note stays at the same
-// height as the playhead moves. Ignore isolated extreme estimates.
+// Fixed musical registers, even when the first chunk is a rest or a seek
+// loads the chorus first. Leave the margins for notes outside the usual range.
+const register = (low: number, octaves: number) => ({ low: Math.log2(low), high: Math.log2(low) + octaves });
+const ranges = { bass: register(27.5, 3), vocals: register(82.41, 3.5), other: register(55, 5) };
 export function pitchRange(timeline: PitchTimeline): PitchRange {
-  const cached = ranges.get(timeline);
-  if (cached?.revision === timeline.revision) return cached.range;
-  const tones: number[] = [];
-  for (const line of [timeline.pitches, ...(timeline.harmony ?? [])]) {
-    for (let i = 0; i < line.length; i++)
-      if (Number.isFinite(line[i]) && timeline.ready[i] && timeline.levels[i] >= 0.004) tones.push(line[i]);
-  }
-  tones.sort((a, b) => a - b);
-  const low = tones[Math.floor(tones.length * 0.05)] ?? Math.log2(110);
-  const high = tones[Math.floor(tones.length * 0.95)] ?? Math.log2(440);
-  const center = Math.round((low + high) * 2) / 4,
-    radius = Math.max(1, (high - low) / 2 + 0.35);
-  const range = { low: center - radius, high: center + radius };
-  ranges.set(timeline, { revision: timeline.revision, range });
-  return range;
+  return timeline.role === 'bass' ? ranges.bass : timeline.role === 'vocals' ? ranges.vocals : ranges.other;
 }
 
-// Percussion shares the same time axis. Each band has its own baseline,
-// so a cymbal tail stays visible over a repeating kick.
 function drawDrums(
   c: CanvasRenderingContext2D,
   timeline: PitchTimeline,
@@ -47,19 +33,59 @@ function drawDrums(
   step: number,
   maximum: number,
 ) {
-  const colors = ['#79dce7', '#ffa096', '#ffe299'];
-  timeline.drums!.forEach((band, n) => {
-    const base = h * (0.96 - 0.32 * n);
-    c.fillStyle = colors[n];
-    for (let i = first; i <= last; i++) {
-      if (!timeline.ready[i]) continue;
-      const level = band[i] / maximum;
-      if (level < 0.005) continue;
-      const height = h * 0.29 * Math.min(1, Math.sqrt(level * (1 + n)));
-      c.globalAlpha = Math.min(1, 0.19 + Math.sqrt(level) * 1.55);
-      c.fillRect(x(i) - step / 2, base - height, step + 0.25, height);
+  const [kick, snare, top, tail] = timeline.drums!;
+  const size = Math.min(h * 0.14, Math.max(3, step * 2.65));
+  const high = h * 0.23,
+    middle = h * 0.5,
+    low = h * 0.76;
+  c.fillStyle = 'rgba(255,255,255,.08)';
+  for (const row of [low, high]) c.fillRect(0, row, (step * RIBBON_WINDOW) / PITCH_STEP, 1);
+  for (let i = first; i <= last; i++) {
+    if (!timeline.ready[i]) continue;
+    const at = x(i);
+    if (kick[i] > 0.045 * maximum) {
+      const strength = Math.min(1, Math.sqrt(kick[i] / maximum));
+      const r = size * (0.49 + 0.51 * strength);
+      c.fillStyle = '#65e5f1';
+      c.globalAlpha = 0.46 + 0.54 * strength;
+      c.beginPath();
+      c.arc(at, low, r, 0, 2 * Math.PI);
+      c.fill();
     }
-  });
+    if (snare[i] > 0.061 * maximum) {
+      c.globalAlpha = Math.min(0.93, 0.4 + (snare[i] * 1.55) / maximum);
+      c.fillStyle = '#ff9d94';
+      c.fillRect(at - size * 0.35, middle - size * 0.72, size * 0.7, size * 1.44);
+    }
+    if (top[i] > 0.013 * maximum) {
+      const strength = Math.min(1, Math.sqrt((5 * top[i]) / maximum));
+      if (!tail[i]) {
+        c.globalAlpha = 0.19 + 0.42 * strength;
+        c.fillStyle = '#ffdb83';
+        c.fillRect(at - 1, high - size * 0.46, 2, size * 0.92);
+        continue;
+      }
+      const end = at + tail[i] * step;
+      const trail = c.createLinearGradient(at, 0, end, 0);
+      trail.addColorStop(0, '#ffbc57bb');
+      trail.addColorStop(1, '#ffc55200');
+      c.globalAlpha = 0.65 + 0.35 * strength;
+      c.fillStyle = trail;
+      c.beginPath();
+      c.moveTo(at, high - size * 0.64);
+      c.lineTo(end, high);
+      c.lineTo(at, high + size * 0.64);
+      c.fill();
+      c.fillStyle = '#ffe69b';
+      c.beginPath();
+      for (let j = 0; j < 8; j++) {
+        const a = (j * Math.PI) / 4,
+          r = (j % 2 ? 0.49 : 1.86) * size * (0.7 + 0.3 * strength);
+        c.lineTo(at + Math.cos(a) * r, high + Math.sin(a) * r);
+      }
+      c.fill();
+    }
+  }
   c.globalAlpha = 1;
 }
 
@@ -74,13 +100,15 @@ function drawHarmony(
   y: (pitch: number) => number,
 ) {
   const voices = [timeline.pitches, ...timeline.harmony!];
-  c.strokeStyle = '#e7b9ff';
-  c.lineWidth = 1.9;
   c.lineCap = 'round';
-  c.beginPath();
-  for (let i = first + 1; i <= last; i++) {
-    if (!timeline.ready[i] || !timeline.ready[i - 1] || timeline.levels[i] < 0.003) continue;
-    for (const line of voices) {
+  // Keep quieter chord tones behind the most prominent line.
+  for (const line of voices.slice().reverse()) {
+    const lead = line === timeline.pitches;
+    c.strokeStyle = lead ? '#efcaff' : '#c0a6f7aa';
+    c.lineWidth = lead ? 2.8 : 1.8;
+    c.beginPath();
+    for (let i = first + 1; i <= last; i++) {
+      if (!timeline.ready[i] || !timeline.ready[i - 1] || timeline.levels[i] < 0.003) continue;
       const pitch = line[i];
       if (!Number.isFinite(pitch)) continue;
       let nearest = NaN,
@@ -93,11 +121,14 @@ function drawHarmony(
         }
       }
       if (!Number.isFinite(nearest)) continue;
+      // A two-sample fragment is barely a pixel at mixer size.
+      if (!voices.some((row) => Math.abs(row[i - 2] - nearest) < 1.25 / 12 || Math.abs(row[i + 1] - pitch) < 1.25 / 12))
+        continue;
       c.moveTo(x(i - 1), y(nearest));
       c.lineTo(x(i), y(pitch));
     }
+    c.stroke();
   }
-  c.stroke();
 }
 
 export function drawPitchRibbon({
@@ -114,15 +145,19 @@ export function drawPitchRibbon({
     c.fillStyle = background;
     c.fillRect(0, 0, w, h);
     rememberRibbonFrame(canvas, currentTime);
-    const margin = Math.min(16, h / 9),
-      plotHeight = h - margin * 2.5,
+    const margin = h * 0.08,
+      plotHeight = h * 0.745,
       shift = pitchSemitones / 12;
-    const sourceRange =
-      timeline && !timeline.drums ? pitchRange(timeline) : { low: Math.log2(110), high: Math.log2(440) };
-    // Keep the source reference while allowing the transposed contour to fit.
-    const range = { low: sourceRange.low + Math.min(0, shift), high: sourceRange.high + Math.max(0, shift) };
-    const y = (pitch: number) => margin + ((range.high - pitch) / (range.high - range.low)) * plotHeight;
-    if (!timeline?.drums) {
+    const range = timeline ? pitchRange(timeline) : ranges.other;
+    const y = (pitch: number) => {
+      const distance = (range.high - pitch) / (range.high - range.low);
+      // Extend smoothly into the spare margin for transposition and outliers.
+      if (distance < 0) return margin * Math.exp((distance * plotHeight) / margin);
+      if (distance > 1)
+        return margin + plotHeight + margin * 0.5 * (1 - Math.exp(((1 - distance) * plotHeight * 2) / margin));
+      return margin + distance * plotHeight;
+    };
+    if (timeline && !timeline.drums) {
       const c0 = Math.log2(440) - 4 - 9 / 12;
       c.lineWidth = 1;
       c.strokeStyle = 'rgba(255,255,255,.09)';
@@ -142,7 +177,7 @@ export function drawPitchRibbon({
     const step = (w * PITCH_STEP) / RIBBON_WINDOW;
     if (timeline?.drums && last >= first) {
       available = timeline.ready.subarray(first, last + 1).some(Boolean);
-      drawDrums(c, timeline, first, last, xAt, h, step, Math.max(0.0015, amplitudeMaximum));
+      drawDrums(c, timeline, Math.max(0, first - DRUM_CONTEXT), last, xAt, h, step, Math.max(0.0015, amplitudeMaximum));
     } else if (timeline && last >= first) {
       // A separate level strip keeps unpitched attacks visible without
       // implying a melody. It uses the same time axis as the notes.
@@ -157,7 +192,7 @@ export function drawPitchRibbon({
           c.fillRect(xAt(i) - step / 2, h - rise, step, rise);
         }
         if (opacity && !timeline.harmony)
-          gradient.addColorStop(Math.max(0, Math.min(1, xAt(i) / w)), `hsla(${timeline.hues[i]},75%,65%,${opacity})`);
+          gradient.addColorStop(Math.max(0, Math.min(1, xAt(i) / w)), `hsla(${timeline.hues[i]},80%,72%,${opacity})`);
         available ||= !!timeline.ready[i];
       }
       c.save();
@@ -168,7 +203,7 @@ export function drawPitchRibbon({
         drawHarmony(c, timeline, first, last, xAt, (pitch) => y(pitch + shift));
       } else {
         c.strokeStyle = gradient;
-        c.lineWidth = 2;
+        c.lineWidth = timeline.role === 'vocals' ? 3.4 : 2;
         c.lineCap = 'round';
         c.lineJoin = 'round';
         c.beginPath();
