@@ -35,7 +35,7 @@ export function updateMusicalMotion(s: MusicalMotion, voices: readonly StemVoice
     const role = stemRole(voice.name, voice.input), roles = role === 'original' ? musicalRoles : [role as MusicalRole];
     roles.forEach(r => enabled.add(r));
     if (!playing && !reset) continue;
-    const rms = visualRms(voice.analyser, waveform(voice.analyser));
+    const rms = visualRms(voice.analyser, waveform(voice.analyser), voice.stereoRms);
     const level = Math.pow(1 - Math.exp(-8 * rms), 1.25);
     roles.forEach(r => { s.targets[r] = Math.min(1, s.targets[r] + level); });
     if (role === 'other' || role === 'original') {

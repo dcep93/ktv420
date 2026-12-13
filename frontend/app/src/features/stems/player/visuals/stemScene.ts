@@ -2,7 +2,7 @@ import { visualRms, waveform } from './analysis';
 
 export const stemRoles = ['drums', 'bass', 'vocals', 'other', 'original'] as const;
 export type StemRole = typeof stemRoles[number];
-export type StemVoice = { name: string; input: boolean; analyser: AnalyserNode; audible: boolean };
+export type StemVoice = { name: string; input: boolean; analyser: AnalyserNode; audible: boolean; stereoRms?: number };
 export type StemResponse = { attack: number; release: number };
 export function stemRole(name: string, input: boolean): StemRole {
   if (input) return 'original';
@@ -28,7 +28,7 @@ export function updateStemScene(state: StemSceneState, voices: readonly StemVoic
   for (const voice of voices) {
     if (!voice.audible) continue;
     const role = stemRole(voice.name, voice.input), samples = waveform(voice.analyser);
-    const energy = visualRms(voice.analyser, samples) * 3.5;
+    const energy = visualRms(voice.analyser, samples, voice.stereoRms) * 3.5;
     state.targets[role] = Math.min(1, state.targets[role] + energy);
     if (role === 'vocals') state.vocalWave = samples;
   }

@@ -1,3 +1,4 @@
+import { AMPLITUDE_WINDOW_SECONDS } from '../types';
 // Arrays belong to their analyser, so switching views does not allocate each frame.
 const byteBuffers = new WeakMap<AnalyserNode, Map<number, Uint8Array<ArrayBuffer>>>();
 const floatBuffers = new WeakMap<AnalyserNode, Float32Array<ArrayBuffer>>();
@@ -66,8 +67,17 @@ export function calibrateVisuals(analyser: AnalyserNode, envelope: readonly numb
   return gain;
 }
 
-export function visualRms(analyser: AnalyserNode, samples: Float32Array) {
-  const rms = signalRms(samples);
+// The mono analyser can cancel out-of-phase bass. Interpolate the existing
+// stereo RMS windows at their midpoints, using song time even between scenes.
+export function stereoEnvelopeAt(envelope: readonly number[] | undefined, time: number) {
+  if (!envelope?.length || time < 0 || time >= envelope.length * AMPLITUDE_WINDOW_SECONDS) return 0;
+  const position = Math.max(0, time / AMPLITUDE_WINDOW_SECONDS - .5);
+  const index = Math.floor(position), a = envelope[index];
+  return a + ((envelope[index+1] ?? a) - a) * (position - index);
+}
+
+export function visualRms(analyser: AnalyserNode, samples: Float32Array, stereoRms = 0) {
+  const rms = Math.max(stereoRms, signalRms(samples));
   const gain = visualGains.get(analyser);
   if (gain === undefined) return rms;
   const u = Math.max(0, Math.min(1, (rms - .0005) / .003));

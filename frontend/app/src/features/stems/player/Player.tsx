@@ -1,4 +1,5 @@
-import { calibrateVisuals } from './visuals/analysis';
+import { stemRole } from './visuals/stemScene';
+import { calibrateVisuals, stereoEnvelopeAt } from './visuals/analysis';
 import { capturedMusic, fallbackMusic, type SongMusic } from './effects/music';
 import { musicForBuffers } from './effects/musicClient';
 import { useSpacePlayback } from '../../local/useSpacePlayback';
@@ -978,7 +979,11 @@ export default function Player({
         if(sceneTime===null){settleUntil=now+1500;return;}
         drawCombinedVisualizer(visualizerType, canvas, tracks.flatMap(track => {
           const analyser = analyserNodesRef.current[track.id];
-          return analyser ? [{name: track.name, input: track.isInput, analyser, audible: getEffectiveVolumeFromRefs(track.id) > 0}] : [];
+          const gain = getEffectiveVolumeFromRefs(track.id);
+          const recoverBass = (visualizerType === 'ink-tank' || visualizerType === 'stem-orbit') &&
+            stemRole(track.name, track.isInput) === 'bass';
+          const stereoRms = recoverBass ? gain * stereoEnvelopeAt(amplitudeEnvelopes[track.id], playbackTime) : 0;
+          return analyser ? [{name: track.name, input: track.isInput, analyser, audible: gain > 0, stereoRms}] : [];
         }), sceneTime, isPlaying, plateArtwork.current);
         return;
       }

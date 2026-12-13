@@ -1,3 +1,4 @@
+import { drawKaleidoscope, resetKaleidoscope } from './kaleidoscope';
 import { drawCinema, isCinema, resetCinema } from './cinema/render';
 import type { PlateArtwork } from './plateArtwork';
 import { drawArtScene, resetArtScene } from './artScenes';
@@ -16,6 +17,7 @@ export const combinedVisualizers = {
   'signal-loom': { label: 'Signal Loom' },
   'ink-tank': { label: 'Ink Tank' },
   'resonance-plate': { label: 'Resonance Plate' },
+  kaleidoscope: { label: 'Kaleidoscope' },
   glassworks: { label: 'Glassworks' },
   highway: { label: 'Highway' },
   'gta-6': { label: 'GTA 6' },
@@ -31,10 +33,11 @@ export function isCombinedVisualizer(type: VisualizerType): type is CombinedVisu
 }
 export function drawCombinedVisualizer(type: CombinedVisualizerType, canvas: HTMLCanvasElement, voices: StemVoice[], time: number, playing: boolean, artwork?: PlateArtwork) {
   if (isCinema(type) && drawCinema(type, canvas, voices, time, playing)) return;
-  if (type === 'stem-weather') drawStemWeather(canvas, voices, time, playing);
+  if (type === 'kaleidoscope') drawKaleidoscope(canvas,voices,time,playing);
+  else if (type === 'stem-weather') drawStemWeather(canvas, voices, time, playing);
   else if (type === 'highway') drawHighway(canvas, voices, time, playing);
   else if (type === 'gta-6' || type === 'gta-party') drawGta6(canvas, voices, time, playing, type === 'gta-party');
   else if (type === 'signal-loom' || type === 'ink-tank' || type === 'resonance-plate' || type === 'glassworks' || type === 'beach' || type === 'aquarium' || type === 'rock-show' || type === 'disco-ball') drawArtScene(type, canvas, voices, time, playing, artwork);
   else drawStemScene(type, canvas, voices, time, playing);
 }
-export function resetCombinedVisualizer(canvas: HTMLCanvasElement) { resetCinema(canvas); resetArtScene(canvas); resetWeather(canvas); resetStemScene(canvas); resetHighway(canvas); resetGta6(canvas); }
+export function resetCombinedVisualizer(canvas: HTMLCanvasElement) { resetKaleidoscope(canvas); resetCinema(canvas); resetArtScene(canvas); resetWeather(canvas); resetStemScene(canvas); resetHighway(canvas); resetGta6(canvas); }

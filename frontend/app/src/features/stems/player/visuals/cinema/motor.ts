@@ -1,7 +1,8 @@
-import { musicalHistory } from '../musicalMotion';
+import { destination } from './destinations';
+import { highwaySpeed, citySpeed } from './drive';
 import { glow, type Frame } from './foreground';
 const paths = new Map<string, Path2D>();
-function coupe({ c, w, h, t, m, kick }: Frame, party: boolean) {
+export function coupe({ c, w, h, t, m, kick }: Frame, party: boolean) {
   const size = Math.min(h * 0.00138, w * 0.00178);
   const bass = m.levels.bass,
     beat = kick,
@@ -75,11 +76,11 @@ function coupe({ c, w, h, t, m, kick }: Frame, party: boolean) {
   c.fillText('KTV420', 0, 23);
   c.restore();
 }
-export function motor(frame: Frame, desert: boolean, party: boolean) {
+export function motor(frame: Frame, desert: boolean) {
   const { w, h, t, c, m } = frame,
     horizon = h * (desert ? 0.49 : 0.44),
-    travel = t * (desert || party ? 32 : 21);
-  const { drums, bass, other, vocals } = m.levels;
+    travel = t * (desert ? highwaySpeed : citySpeed);
+  const { drums } = m.levels;
   const kick = frame.kick;
   const lift = 0.083 * Math.sin(t * 0.38) + 0.059 * Math.sin(t * 0.19);
   const center = (z: number) => w * 0.5 + h * lift * (1 - Math.exp(-Math.max(0, z - 5) / 63));
@@ -96,7 +97,7 @@ export function motor(frame: Frame, desert: boolean, party: boolean) {
     steel.addColorStop(1, '#161327');
     c.fillStyle = steel;
     c.fillRect(center(distance) - 8.58 * scale, y - 1.5 * scale, 17.16 * scale, 1.5 * scale);
-    c.fillStyle = party ? '#f354df' : '#cd8268';
+    c.fillStyle = '#cd8268';
     c.fillRect(center(distance) - 8.58 * scale, y - 1.24 * scale, 17.16 * scale, 0.064 * scale);
     for (const side of [-1, 1]) {
       const x = center(distance) + side * 8.1 * scale;
@@ -104,7 +105,7 @@ export function motor(frame: Frame, desert: boolean, party: boolean) {
       c.fillRect(x - scale * 0.48, y, scale * 0.96, scale * 6.71);
       glow(c, x, y, 1.5 * scale, '#ff8b56', 0.36 + kick * 0.6);
     }
-    const exits = ['Ocean Drive', 'Marina', 'Airport', 'Port', 'Old Town', 'South Beach'];
+    // Every fourth gantry lies inside a tunnel.
     const exit = Math.round((travel + distance - 162) / 420);
     c.translate(center(distance), y);
     c.scale(scale / 100, scale / 100);
@@ -118,8 +119,8 @@ export function motor(frame: Frame, desert: boolean, party: boolean) {
       c.strokeRect(-294, -80, 588, 160);
       c.textAlign = 'center';
       c.fillStyle = '#fbffe0';
-      c.font = '600 66px sans-serif';
-      c.fillText(exits[(exit + (side === 1 ? 1 : 0)) % exits.length], 0, -6, 545);
+      c.font = '600 76px sans-serif';
+      c.fillText(destination(exit - Math.floor(exit / 4), side), 0, -6, 545);
       c.scale(100, 100);
       c.translate(0, 0.35);
       if (side === 1) c.rotate(-2.36);
@@ -144,11 +145,11 @@ export function motor(frame: Frame, desert: boolean, party: boolean) {
     // Poles stop at the tunnel entrance. The exit emerges in the distance.
     if (!desert && (travel % 1680) + z >= 1380 && (travel % 1680) + z < 1680) continue;
     const id = Math.round((z + travel) / 12);
-    if (!desert && !party && id % 2) continue;
+    if (!desert && id % 2) continue;
     for (const side of [-1, 1]) {
       const x = mid + side * k * (desert ? 6.12 : 6.78);
       if (x < -3 * k || x > w + 3 * k) continue;
-      const chase = !party && !desert ? kick * 0.82 : kick * (0.57 + 0.43 * Math.cos(id * 1.7 - 12 * t));
+      const chase = !desert ? kick * 0.82 : kick * (0.57 + 0.43 * Math.cos(id * 1.7 - 12 * t));
       const top = y - (desert ? 1 : 6.35) * k;
       const cx = x - side * k * (desert ? 0 : 1.2);
       if (desert && id % 3 === 1) {
@@ -173,62 +174,10 @@ export function motor(frame: Frame, desert: boolean, party: boolean) {
       c.lineTo(x, top + k * 0.41);
       c.quadraticCurveTo(x, top, cx, top);
       c.stroke();
-      glow(c, cx, top, Math.max(2, k * (0.8 + chase * 1.5)), party ? '#ff4582' : '#ff9a49', 0.26 + 0.4 * drums + chase);
+      glow(c, cx, top, Math.max(2, k * (0.8 + chase * 1.5)), '#ff9a49', 0.26 + 0.4 * drums + chase);
       c.fillStyle = 'rgba(255,242,188,' + Math.min(1, 0.4 + drums + 0.84 * chase) + ')';
       c.fillRect(cx - 0.14 * k, top, Math.max(1, k * 0.28), Math.max(1, k * 0.11));
-      if (party && other > 0.001) {
-        const amp = m.texture[id % 3],
-          height = (0.4 + amp * 6 + other * 2.8) * k;
-        if (id % 4 === 1 && z > 10 && z < 140) {
-          // Moving heads along the deck. Each bank sweeps in a different band.
-          c.save();
-          c.translate(x, y - height);
-          c.globalCompositeOperation = 'lighter';
-          const color = side === 1 ? '#86eeff' : '#ef70ff';
-          const beam = c.createLinearGradient(0, 0, 0, -k * 15);
-          beam.addColorStop(0, color);
-          beam.addColorStop(0.32, color + '68');
-          beam.addColorStop(1, color + '00');
-          c.fillStyle = beam;
-          c.globalAlpha = Math.min(0.78, (other + amp) * (0.53 + kick));
-          c.rotate(-side * (0.65 + 0.5 * Math.sin(t * 1.45 + id * 0.43)));
-          for (let j = 0; j < 5; j++) {
-            c.beginPath();
-            c.moveTo(0, 0);
-            c.lineTo(-k * 0.34, -k * 15);
-            c.lineTo(k * 0.34, -k * 15);
-            c.fill();
-            c.rotate(side * 0.156);
-          }
-          c.restore();
-        }
-        c.fillStyle = 'rgba(159,63,255,' + other * 0.64 + ')';
-        c.fillRect(x - 0.29 * k, y - height, 0.58 * k, height);
-        c.fillStyle = 'rgba(255,204,88,' + other + ')';
-        c.fillRect(x - 0.29 * k, y - height, 0.58 * k, 0.12 * k);
-      }
     }
   }
-  if (party && vocals > 0.001)
-    for (const side of [-1, 1]) {
-      c.beginPath();
-      for (let j = 0; j <= 132; j++) {
-        const p = j / 132,
-          z = 1 / (0.006 + p * 0.21),
-          a = musicalHistory(m, 'vocals', p * 2.7);
-        const y = horizon + h * p * (0.24 - 0.46 * a + 0.108 * Math.sin(12 * p + t * 2) * vocals);
-        c.lineTo(center(z) + side * h * (0.04 + p * 1.25), y);
-      }
-      for (const [width, alpha] of [
-        [0.05, 0.19],
-        [0.021, 0.54],
-        [0.004, 1],
-      ]) {
-        c.lineWidth = Math.max(0.75, h * width);
-        c.strokeStyle = 'rgba(255,83,182,' + alpha * vocals + ')';
-        c.stroke();
-      }
-    }
-  if (!desert) coupe(frame, party);
-  if (party && bass > 0) glow(c, w * 0.5, h * 0.94, h * 0.24, '#00a9ff', bass * 0.21);
+  if (!desert) coupe(frame, false);
 }

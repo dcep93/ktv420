@@ -34,12 +34,12 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
     { value: "ink-tank", label: "Ink Tank", hint: "Bouncing squares & corner hits" },
     { value: "rock-show", label: "Rock Show", hint: "Sweeping concert lights" },
     { value: "disco-ball", label: "Disco Ball", hint: "Turning mirrors and scattered light" },
+    { value: "kaleidoscope", label: "Kaleidoscope", hint: "Mirrored Lenses" },
     { value: "glassworks", label: "Glassworks", hint: "The mix lights stained glass" },
     { value: "resonance-plate", label: "Resonance Plate", hint: "Frequency becomes sand" },
   ] },
   { label: "Patterns", options: [
     { value: "contour-drift", label: "Contour Drift", hint: "Living topographic contours" },
-    { value: "kaleidoscope", label: "Kaleidoscope", hint: "Mirrored Lenses" },
     { value: "hippie-mirage", label: "Hippie Mirage", hint: "Tie-Dye Bloom" },
     { value: "ember-mandala", label: "Ember Mandala", hint: "Radiant Petals" },
     { value: "prism-bloom", label: "Prism Bloom", hint: "Radiant Arcs" },

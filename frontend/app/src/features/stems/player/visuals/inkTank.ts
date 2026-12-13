@@ -18,20 +18,47 @@ export function drawInk({ c, w, h, state }: ArtFrame) {
     size = Math.min(w, h);
   c.globalCompositeOperation = 'lighter';
   for (const [role, name] of musicalRoles.entries()) {
-    const level = music.levels[name];
+    const pigment = (value: number) => Math.pow(value, name === 'bass' ? 0.38 : 0.72);
+    const level = pigment(music.levels[name]);
     if (level < 0.001) continue;
     const width = size * [0.096, 0.145, 0.117, 0.084][role];
     const { x, y, age } = inkPosition(state.time, role);
     const left = x * (w - width),
       top = y * (h - width);
-    for (let i = 24; i > 0; i--) {
-      const lag = i * 0.073;
+    // Curl older pigment away from the path. The age coordinate follows
+    // each parcel of ink through a bounce, including around a corner.
+    for (let i = 34; i > 0; i--) {
+      const u = i / 35,
+        lag = u * 2.9;
+      const density = pigment(musicalHistory(music, name, lag)) * (1 - u);
+      if (density < 0.002) continue;
       const past = inkPosition(state.time - lag, role);
-      const alpha = musicalHistory(music, name, lag) * (1 - i / 25);
-      const inset = (width * i) / 64;
-      c.strokeStyle = color(name, alpha * 0.36);
-      c.lineWidth = Math.max(1, width * 0.029);
-      c.strokeRect(past.x * (w - width) + inset, past.y * (h - width) + inset, width - inset * 2, width - inset * 2);
+      const spin = 8 * u + role + state.time * 0.73;
+      const cx = past.x * (w - width) + width * (0.5 + u * 0.47 * Math.sin(spin));
+      const cy = past.y * (h - width) + width * (0.5 + u * 0.65 * Math.cos(1.42 * spin));
+      const r = width * (0.16 + 0.4 * density + 0.21 * u);
+      c.fillStyle = color(name, density * 0.038);
+      c.strokeStyle = color(name, density * 0.17);
+      c.lineWidth = width * 0.012;
+      c.beginPath();
+      for (let j = 0; j < 16; j++) {
+        const angle = (j * Math.PI) / 8;
+        const length = r * (1 + 0.2 * Math.sin(3 * angle + spin) + 0.1 * Math.cos(5 * angle - spin * 2));
+        c.lineTo(cx + length * Math.cos(angle), cy + length * Math.sin(angle));
+      }
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      c.arc(
+        cx + r * 1.48 * Math.cos(spin * 2),
+        cy + r * 1.48 * Math.sin(spin * 2),
+        r * (0.05 + 0.09 * u),
+        0,
+        Math.PI * 2,
+      );
+      c.fillStyle = color(name, density * 0.58);
+      c.fill();
     }
     const glow = c.createRadialGradient(
       left + width / 2,
@@ -50,10 +77,12 @@ export function drawInk({ c, w, h, state }: ArtFrame) {
     glass.addColorStop(0.52, color(name, level * 0.12));
     glass.addColorStop(1, color(name, level * 0.72));
     c.fillStyle = glass;
-    c.fillRect(left, top, width, width);
+    c.beginPath();
+    c.roundRect(left, top, width, width, width * 0.18);
+    c.fill();
     c.lineWidth = Math.max(1, width * 0.049);
     c.strokeStyle = color(name, Math.min(1, level * 2));
-    c.strokeRect(left, top, width, width);
+    c.stroke();
     if (age >= 2) continue;
     const corner = inkPosition(state.time - age, role);
     c.save();

@@ -206,3 +206,10 @@ test('paused art keeps its geometry even after analyser output goes silent', asy
   const muted = voice('vocals', 0); muted.audible = false;
   updateArtState(state, [muted], 1, false); assert.equal(state.audio.levels.vocals, 0);
 });
+
+test('Orbit keeps its planet through silent passages even without bass', () => {
+  const s = surface(900, 500);
+  drawStemScene('stem-orbit', s.canvas, [voice('vocals', 0)], 10, true);
+  assert.ok(s.read().marks > 1);
+  assert.equal(s.read().depth, 0);
+});

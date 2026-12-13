@@ -3,7 +3,6 @@ import { drawMoireSilk, resetMoireSilk } from "./visuals/moireSilk";
 import { drawContourDrift, resetContourDrift } from "./visuals/contourDrift";
 import type { PitchTimeline } from './visuals/pitchTimeline';
 import { drawPitchRibbon } from './visuals/pitchRibbon';
-import { drawKaleidoscope, resetKaleidoscope } from './visuals/kaleidoscope';
 import { seed } from './visuals/stemScene';
 import { drawTimeRibbon, resetTimeRibbon, smoothRibbonColor } from './visuals/timeRibbon';
 import { analysisBytes } from './visuals/analysis';
@@ -21,7 +20,6 @@ export function resetVisualizerState(canvas: HTMLCanvasElement) {
   resetTransientTrails(canvas);
   resetMoireSilk(canvas);
   resetContourDrift(canvas);
-  resetKaleidoscope(canvas);
   resetTimeRibbon(canvas);
 }
 
@@ -619,143 +617,41 @@ function drawLegacyVisualizer({
     analyser.getByteFrequencyData(dataArray);
     analyser.getByteTimeDomainData(waveformArray);
 
-    const centerX = width / 2;
-    const centerY = height / 2;
-    const maxRadius = Math.min(centerX, centerY) - 10;
-
-    const hueDrift = currentTime * 18;
-    const bgGradient = context.createRadialGradient(
-      centerX,
-      centerY,
-      16,
-      centerX,
-      centerY,
-      maxRadius
-    );
-    bgGradient.addColorStop(
-      0,
-      `hsla(${(hueDrift + 260) % 360}, 70%, 60%, 0.45)`
-    );
-    bgGradient.addColorStop(
-      0.55,
-      `hsla(${(hueDrift + 190) % 360}, 75%, 54%, 0.3)`
-    );
-    bgGradient.addColorStop(1, "#070910");
-
-    context.fillStyle = bgGradient;
-    context.fillRect(0, 0, width, height);
-
+    const radius=Math.min(width,height)*.48;
     context.save();
-    context.translate(centerX, centerY);
-
-    const petals = 12;
-    const ringCount = 16;
-    for (let ring = 0; ring < ringCount; ring++) {
-      const t = ring / ringCount;
-      const index = Math.floor(t * (bufferLength - 1));
-      const magnitude = (dataArray[index] ?? 0) / 255;
-      const radius =
-        32 +
-        t * maxRadius * 0.9 +
-        Math.sin(currentTime * 1.2 + ring * 0.8) * (4 + magnitude * 10);
-      const hue = (hueDrift + t * 200 + magnitude * 90) % 360;
-      const wobble = Math.sin(currentTime * 1.7 + ring * 0.6) * 0.16;
-
-      context.beginPath();
-      for (let p = 0; p < petals; p++) {
-        const angle = (p / petals) * Math.PI * 2 + t * 2.4 + currentTime * 0.35;
-        const pulse =
-          1 + Math.sin(angle * 1.6 + ring * 0.3) * 0.1 + magnitude * 0.3;
-        const r = radius * pulse * (1 + wobble * Math.sin(angle * 3));
-        const x = Math.cos(angle) * r;
-        const y = Math.sin(angle) * r;
-        if (p === 0) {
-          context.moveTo(x, y);
-        } else {
-          context.lineTo(x, y);
+    context.translate(width/2,height/2);
+    context.fillStyle="#120e27";
+    context.fillRect(-width/2,-height/2,width,height);
+    context.lineCap="round";
+    for(let ring=0;ring<2;ring++){
+      for(let arm=0;arm<9;arm++){
+        const direction=ring ? -1 : 1;
+        const magnitude=dataArray[Math.floor(bufferLength*(.003+.43*(arm/9)**2))]/255;
+        const hue=(currentTime*14+arm*40+ring*95)%360;
+        const angle=arm*Math.PI*2/9+direction*currentTime*.28;
+        context.beginPath();
+        for(let j=0;j<=110;j++){
+          const u=j/110;
+          const sample=waveformArray[Math.floor(u*(waveformArray.length-1))]/128-1;
+          const a=angle+direction*(u*4.7+.26*Math.sin(7*u-currentTime)+.21*magnitude);
+          const reach=radius*(.035+u*.93)*(ring?.64:1);
+          const curl=6.3*u*u*u;
+          const x=reach*Math.cos(a)+u*radius*.115*Math.cos(a+curl);
+          const y=reach*Math.sin(a)+u*radius*.115*Math.sin(a+curl)+sample*radius*.029;
+          context.lineTo(x,y);
         }
+        context.lineWidth=radius*.105;
+        context.strokeStyle=`hsla(${hue},86%,59%,${.045+.08*magnitude})`;
+        context.stroke();
+        context.lineWidth=Math.max(2,radius*.036);
+        context.strokeStyle="#1b102c";
+        context.stroke();
+        context.lineWidth=Math.max(1,radius*(.009+.012*magnitude));
+        context.strokeStyle=`hsl(${hue},91%,${59+magnitude*21}%)`;
+        context.stroke();
       }
-      context.closePath();
-      context.fillStyle = `hsla(${hue}, 82%, ${46 + magnitude * 26}%, ${
-        0.14 + magnitude * 0.28
-      })`;
-      context.shadowBlur = 6 + magnitude * 10;
-      context.shadowColor = `hsla(${hue}, 88%, 70%, 0.35)`;
-      context.fill();
     }
-
-    context.shadowBlur = 0;
-    const trailCount = 28;
-    for (let i = 0; i < trailCount; i++) {
-      const angle = (i / trailCount) * Math.PI * 2 + currentTime * 0.7;
-      const waveIndex = Math.floor(
-        (i / trailCount) * (waveformArray.length - 1)
-      );
-      const waveLevel = ((waveformArray[waveIndex] ?? 128) - 128) / 128;
-      const radius =
-        maxRadius * 0.25 + (i / trailCount) * maxRadius * 0.65 + waveLevel * 12;
-      const size = 1.8 + Math.abs(waveLevel) * 4;
-      const x = Math.cos(angle) * radius;
-      const y = Math.sin(angle) * radius;
-      context.beginPath();
-      context.arc(x, y, size, 0, Math.PI * 2);
-      context.fillStyle = `hsla(${(hueDrift + i * 5) % 360}, 88%, 72%, ${
-        0.28 + Math.abs(waveLevel) * 0.35
-      })`;
-      context.fill();
-    }
-
-    context.globalAlpha = 0.55;
-    context.rotate(Math.sin(currentTime * 0.45) * 0.32);
-    const bandCount = 4;
-    for (let band = 0; band < bandCount; band++) {
-      const gradient = context.createLinearGradient(
-        -maxRadius,
-        0,
-        maxRadius,
-        0
-      );
-      const hue = (hueDrift + band * 60) % 360;
-      gradient.addColorStop(0, `hsla(${hue}, 75%, 60%, 0)`);
-      gradient.addColorStop(0.5, `hsla(${hue + 30}, 85%, 64%, 0.3)`);
-      gradient.addColorStop(1, `hsla(${hue + 70}, 75%, 58%, 0)`);
-      context.fillStyle = gradient;
-      const y =
-        -maxRadius +
-        band * (maxRadius / 2.2) +
-        Math.sin(currentTime * 1.1 + band) * 10;
-      context.fillRect(-maxRadius, y, maxRadius * 2, maxRadius / 2.6);
-    }
-
     context.restore();
-
-    // canvas-wide tie-dye sweeps
-    const stripCount = 7;
-    const slice = width / waveformArray.length;
-    context.globalCompositeOperation = "screen";
-    for (let strip = 0; strip < stripCount; strip++) {
-      const verticalOffset = (strip / stripCount) * height;
-      const drift = Math.sin(currentTime * 0.9 + strip) * height * 0.06;
-      context.beginPath();
-      for (let i = 0; i < waveformArray.length; i += 3) {
-        const v = ((waveformArray[i] ?? 128) - 128) / 128;
-        const x = i * slice;
-        const y = verticalOffset + drift + v * height * 0.12;
-        if (i === 0) {
-          context.moveTo(x, y);
-        } else {
-          context.lineTo(x, y);
-        }
-      }
-      const hue = (hueDrift + strip * 40) % 360;
-      context.strokeStyle = `hsla(${hue}, 85%, 70%, 0.25)`;
-      context.lineWidth = 6;
-      context.shadowBlur = 10;
-      context.shadowColor = `hsla(${hue}, 85%, 65%, 0.4)`;
-      context.stroke();
-    }
-    context.shadowBlur = 0;
-    context.globalCompositeOperation = "source-over";
   } else if (visualizerType === "hollow-echoes") {
     const bufferLength = analyser.frequencyBinCount;
     const dataArray = analysisBytes(analyser, bufferLength);
@@ -1377,7 +1273,6 @@ export function drawVisualizer(inputs: VisualizerInputs) {
   if (inputs.visualizerType === "moire-silk") { drawMoireSilk(inputs); return; }
   if (inputs.visualizerType === "contour-drift") { drawContourDrift(inputs); return; }
   if (inputs.visualizerType === 'pitch-ribbon') { drawPitchRibbon(inputs); return; }
-  if (inputs.visualizerType === 'kaleidoscope') { drawKaleidoscope(inputs); return; }
   if (inputs.visualizerType === 'time-ribbon' || inputs.visualizerType === 'super-time-ribbon') { drawTimeRibbon(inputs); return; }
   const view = beginVisualizer(inputs.canvas);
   if (!view) return;

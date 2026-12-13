@@ -102,7 +102,7 @@ function stemGarden({ ctx, w, h, time, state: { levels, pulse, vocalWave } }: Sc
       ctx.bezierCurveTo(center, ground - p * h * .2, x - wind*w*.046, y + h * .08, x, y); ctx.stroke();
       if (i % 3 === 1 && levels.vocals > .001) {
         halo(ctx, x, y, length, '255,100,187', levels.vocals*.57);
-        ctx.fillStyle = color('vocals', levels.vocals*.53);
+        ctx.fillStyle = color('vocals', levels.vocals*.91);
         ctx.beginPath();
         for (let petal=0; petal<6; petal++) {
           const a = petal*TAU/6+angle+time*.28;
@@ -113,7 +113,7 @@ function stemGarden({ ctx, w, h, time, state: { levels, pulse, vocalWave } }: Sc
         ctx.fill();
       }
       ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
-      ctx.fillStyle = color('other', levels.other * (.12 + seed(i) * .3));
+      ctx.fillStyle = color('other', levels.other * (.26 + seed(i) * .43));
       ctx.strokeStyle = color('other', levels.other * .55); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, 0);
       ctx.bezierCurveTo(length * .2, -length * .55, length * .85, -length * .4, length, 0);
@@ -122,15 +122,27 @@ function stemGarden({ ctx, w, h, time, state: { levels, pulse, vocalWave } }: Sc
     }
   }
   if (levels.vocals > .001 && vocalWave) {
-    ctx.beginPath();
-    for (let i = 0; i <= 80; i++) {
-      const p = i / 80, sample = vocalWave[Math.floor(p * (vocalWave.length - 1))];
-      const x = center + Math.sin(p * 9 - time * .35) * w * .085 * p + sample * w * .027;
-      const y = ground - p * h * .65;
-      if (!i) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    const voice=Math.sqrt(levels.vocals);
+    const phase=time*3.25;
+    // Successive petals turn through the golden angle around the singing vine.
+    halo(ctx,center,h*.42,h*.55,'87,26,154',voice*.57);
+    for(let i=0;i<99;i++){
+      const a=i*2.39996+time*.23;
+      const reach=Math.sqrt(i/99)*(.36+.04*Math.sin(i*.065-time*1.4));
+      const x=center+w*.99*reach*Math.cos(a),y=h*(.43+reach*Math.sin(a));
+      ctx.fillStyle='hsla('+ (i*3+time*13)+',89%,68%,'+voice*(.64-.0035*i)+')';
+      ctx.beginPath();ctx.ellipse(x,y,h*.049,h*.012,a+reach*6+time*.29,0,TAU);ctx.fill();
     }
-    ctx.strokeStyle = color('vocals', levels.vocals * .15); ctx.lineWidth = 8; ctx.stroke();
-    ctx.strokeStyle = color('vocals', levels.vocals * 1.4); ctx.lineWidth = 2; ctx.stroke();
+    for(let strand=5;strand>=0;strand--){
+      ctx.beginPath();
+      for(let i=0;i<=64;i++){
+        const p=i/64,sample=vocalWave[Math.floor(p*(vocalWave.length-1))];
+        const x=center+w*(Math.sin(p*11-phase+strand*.23)*(.08+.088*voice)*p+sample*.032);
+        ctx.lineTo(x,ground-p*h*.67);
+      }
+      ctx.strokeStyle=strand ? 'hsla('+(318-strand*26)+',95%,69%,'+voice*.73+')' : color('vocals',voice*1.42);
+      ctx.lineWidth=Math.max(1,h*(strand?.006:.011));ctx.stroke();
+    }
   }
   if (levels.drums > .001) {
     const strength = Math.min(1, levels.drums + pulse);
@@ -179,33 +191,49 @@ function stemOrbit({ ctx, w, h, time, state: { levels, pulse, strikeTime, vocalW
       ctx.beginPath(); ctx.ellipse(cx, cy, unit * 1.7, unit * .55, -.18, a, a + .08 + levels.drums * .15); ctx.stroke();
     }
   }
-  if (levels.bass > .001) {
-    const radius = unit * (.2 + levels.bass * .22);
+  {
+    const power = Math.sqrt(levels.bass);
+    const radius = unit * .46;
     for (let j=0;j<3;j++) {
       const angle = time*(.36-.088*j)+j*2.16;
       const x = cx + Math.cos(angle)*unit*(1.25+j*.83);
       const y = cy + Math.sin(angle)*unit*(.32+j*.25) - .18*(x-cx);
       const r = radius*(.28-j*.06);
-      halo(ctx,x,y,r*2.5,'201,151,95',levels.bass*.42);
+      halo(ctx,x,y,r*2.5,'201,151,95',power*.42);
       const moon = ctx.createRadialGradient(x-r*.42,y-r*.42,0,x,y,r);
-      moon.addColorStop(0,color('original',levels.bass));
-      moon.addColorStop(.79,color('bass',levels.bass*.63));
-      moon.addColorStop(1,color('bass',levels.bass*.1));
+      moon.addColorStop(0,color('original',power));
+      moon.addColorStop(.79,color('bass',power*.63));
+      moon.addColorStop(1,color('bass',power*.1));
       ctx.fillStyle=moon;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
     }
     const rings = (start:number) => {
       for(let n=0;n<9;n++){
         const major=radius*(1.32+n*.096);
-        ctx.strokeStyle=color('bass',levels.bass*(n===5?.05:.22+.33*seed(n+7)));
+        ctx.strokeStyle=color('bass',(.27+power)*(n===5?.05:.22+.33*seed(n+7)));
         ctx.lineWidth=Math.max(.55,radius*.056);
         ctx.beginPath();ctx.ellipse(cx,cy,major,major*.287,-.22+.085*Math.sin(.19*time),start,start+Math.PI);ctx.stroke();
       }
     };
-    halo(ctx, cx, cy, radius * 3.5, '44,161,231', levels.bass * .44);
+    halo(ctx, cx, cy, radius * 3.5, '44,161,231', power * .44);
     rings(Math.PI);
-    const gradient = ctx.createRadialGradient(cx - radius * .3, cy - radius * .3, 0, cx, cy, radius);
-    gradient.addColorStop(0, color('original', levels.bass)); gradient.addColorStop(.65, color('bass', levels.bass * .85)); gradient.addColorStop(1, color('bass', levels.bass * .15));
-    ctx.fillStyle = gradient; ctx.beginPath(); ctx.arc(cx, cy, radius, 0, TAU); ctx.fill();
+    const gradient = ctx.createRadialGradient(-radius * .47, -radius * .45, 0, 0, 0, radius);
+    gradient.addColorStop(0,'#ffe9c4');
+    gradient.addColorStop(.36,'#b697b0');
+    gradient.addColorStop(.82,'#403c79');
+    gradient.addColorStop(1,'#16162f');
+    ctx.save(); ctx.translate(cx,cy);ctx.rotate(-.22);
+    ctx.beginPath();ctx.arc(0,0,radius,0,TAU);ctx.clip();
+    ctx.fillStyle=gradient;ctx.fill();
+    for(let i=-12;i<13;i++){
+      const y=radius*i/13, bend=radius*(.21+.042*Math.sin(time*.55+i));
+      ctx.strokeStyle=i%4 ? 'rgba(38,20,69,.26)' : color('bass',power*.8);
+      ctx.lineWidth=radius*(.025+.06*seed(i));
+      ctx.beginPath();ctx.moveTo(-radius,y);
+      ctx.quadraticCurveTo(0,y+bend,radius,y);ctx.stroke();
+    }
+    ctx.restore();
+    ctx.beginPath();ctx.arc(cx,cy,radius,0,TAU);
+    ctx.strokeStyle=color('bass',.15+.85*power);ctx.lineWidth=radius*(.01+.04*power);ctx.stroke();
     rings(0);
   }
   if (levels.vocals > .001 && vocalWave) {
@@ -231,6 +259,7 @@ export function drawStemScene(kind: NewStemScene, canvas: HTMLCanvasElement, voi
     const state = updateStemScene(entry.state, voices, time, playing);
     ctx.fillStyle = background; ctx.fillRect(0, 0, w, h);
     if (state.levels.original > .001) halo(ctx, w * .5, h * .5, Math.max(w, h) * .55, '226,190,141', state.levels.original * .25);
+    if (kind === 'stem-orbit' && !voices.some(voice => voice.audible)) return;
     painters[kind]({ ctx, w, h, time, state });
   } finally { ctx.restore(); }
 }

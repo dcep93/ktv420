@@ -28,12 +28,12 @@ export function drawHighway(canvas: HTMLCanvasElement, voices: StemVoice[], time
   const surface = beginVisualizer(canvas); if (!surface) return;
   const { context: c, width: w, height: h } = surface;
   let state = states.get(canvas);
-  if (!state) { state = { audio:createStemSceneState(), travel:time * .19, time, sky:createHighwayAtmosphere() }; states.set(canvas,state); }
+  if (!state) { state = { audio:createStemSceneState(), travel:time * .055, time, sky:createHighwayAtmosphere() }; states.set(canvas,state); }
   const delta = time - state.time;
-  if (delta < 0 || delta > .5) state.travel = time * .19;
-  else if (playing) state.travel += delta * (.17 + state.audio.levels.bass * .08);
+  if (delta < 0 || delta > .5) state.travel = time * .055;
+  else if (playing) state.travel += delta * .055;
   state.time = time;
-  const { levels, pulse, vocalWave } = updateStemScene(state.audio, voices, time, playing);
+  const { levels, pulse } = updateStemScene(state.audio, voices, time, playing);
   const bass = Math.min(1, levels.bass + levels.original * .6);
   const drums = Math.min(1, levels.drums + levels.original * .35);
   const vocals = Math.min(1, levels.vocals + levels.original * .5);
@@ -75,30 +75,24 @@ export function drawHighway(canvas: HTMLCanvasElement, voices: StemVoice[], time
     }
     c.fill();
   }
-  if (vocals > .001) {
+  {
     const radius=Math.min(w*.14,h*.215), cy=hy-radius*.61;
     const glow=c.createRadialGradient(horizon.x,cy,0,horizon.x,cy,radius*2.3);
-    glow.addColorStop(0,color(0,90,68,vocals*.24));glow.addColorStop(1,color(0,90,68,0));
+    glow.addColorStop(0,color(0,90,68,.08));glow.addColorStop(1,color(0,90,68,0));
     c.fillStyle=glow;c.fillRect(horizon.x-radius*2.3,cy-radius*2.3,radius*4.6,radius*4.6);
     c.save();c.beginPath();c.arc(horizon.x,cy,radius,0,TAU);c.clip();
-    const sun=c.createLinearGradient(0,cy-radius,0,cy+radius);
-    sun.addColorStop(0,color(40,90,78,Math.sqrt(vocals)*.95));
-    sun.addColorStop(1,color(-15,85,63,Math.sqrt(vocals)*.85));
-    c.fillStyle=sun;
-    // Broad upper disc, progressively sliced lower half.
-    c.fillRect(horizon.x-radius,cy-radius,radius*2,radius*.95);
-    for(let i=0;i<7;i++) c.fillRect(horizon.x-radius,cy+radius*(i*.145),radius*2,radius*(.095-i*.007));
-    c.restore();
-    if (vocalWave) {
-      c.beginPath();
-      for(let i=0;i<=100;i++){
-        const p=i/100,x=horizon.x-radius*1.7+p*radius*3.4;
-        const sample=vocalWave[Math.floor(p*(vocalWave.length-1))];
-        const y=cy+sample*radius*.24*Math.sin(p*Math.PI);
-        if(i)c.lineTo(x,y);else c.moveTo(x,y);
-      }
-      c.strokeStyle=color(20,85,80,vocals*.8);c.lineWidth=1.3;c.stroke();
+    c.fillStyle='#261937';
+    c.fillRect(horizon.x-radius,cy-radius,radius*2,radius*2);
+    if (vocals > .001) {
+      const sun=c.createLinearGradient(0,cy-radius,0,cy+radius);
+      sun.addColorStop(0,color(40,90,78,Math.sqrt(vocals)*.95));
+      sun.addColorStop(1,color(-15,85,63,Math.sqrt(vocals)*.85));
+      c.fillStyle=sun;
+      // Broad upper disc, progressively sliced lower half.
+      c.fillRect(horizon.x-radius,cy-radius,radius*2,radius*.95);
+      for(let i=0;i<7;i++) c.fillRect(horizon.x-radius,cy+radius*(i*.145),radius*2,radius*(.095-i*.007));
     }
+    c.restore();
   }
 
   // Distant mountains: slow parallax, without jumping camera or hue changes.

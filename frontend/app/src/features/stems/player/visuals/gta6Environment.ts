@@ -1,3 +1,4 @@
+import { destination } from './cinema/destinations';
 import { gta6HitPulse } from './gta6Effects';
 import { GTA6_CYCLE, GTA6_INTERVALS, gta6Point, gta6RoadSlope, gta6Sections, gta6Tunnel, type Gta6Point, type Gta6View } from './gta6Route';
 import { seed } from './stemScene';
@@ -21,8 +22,10 @@ export function drawGta6Sky(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gta
   const haze=c.createRadialGradient(w*.65,horizon,0,w*.65,horizon,w*.5);
   haze.addColorStop(0,'rgba(251,139,157,.18)');haze.addColorStop(1,'rgba(203,109,159,0)');c.fillStyle=haze;c.fillRect(0,0,w,horizon);
   const drift=gta6RoadSlope(d+v.carZ)*v.focal*.35;
+  c.fillStyle='#fff4d5'; c.beginPath(); c.arc(w*.62-drift,h*.118,h*.054,0,Math.PI*2);c.fill();
   // Seeded layered skyline: broad silhouettes, rooftop machinery and tiny windows.
-  for(let layer=0;layer<3;layer++)for(let i=-3;i<47;i++) {
+  for(let layer=0;layer<2;layer++)for(let i=-3;i<47;i++) {
+    if(seed(i+layer*69)<.43)continue;
     const bw=w/38*(.65+seed(i+layer*90)*.6),x=i*w/38-drift*(.2+layer*.2);
     if(x+bw<0||x>w)continue;
     const bh=h*(.04+seed(i+layer*110+51)*(.11+layer*.025)),y=horizon+h*.02-bh;
@@ -94,10 +97,10 @@ function destinationSign(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number
     const left=side<0?-.95:.08,right=side<0?-.08:.95,top=p(left,9.35),bottom=p(right,7.85);
     polygon(c,[top,p(right,9.35),bottom,p(left,7.85)],'#123544');
     stroke(c,[top,p(right,9.35),bottom,p(left,7.85),top],rgba('255,224,174',.45+l.drums*.5),Math.max(.5,scale*.045));
-    c.save();c.font=`600 ${Math.max(.5,scale*.29)}px sans-serif`;c.textAlign='center';c.textBaseline='middle';
+    c.save();c.font=`600 ${Math.max(.5,scale*.53)}px sans-serif`;c.textAlign='center';c.textBaseline='middle';
     c.fillStyle=rgba('255,243,218',.75+l.drums*.25);
     const label=p((left+right)/2,8.92);
-    c.fillText(side<0?'DOWNTOWN':'OCEAN DRIVE',label.x,label.y,Math.abs(bottom.x-top.x)*.85);
+    c.fillText(destination(Math.round((d+z-48)/192),side),label.x,label.y,Math.abs(bottom.x-top.x)*.85);
     c.restore();
     const mid=(left+right)/2;
     stroke(c,[p(mid,8.65),p(mid,8.03),p(mid-.05,8.32),p(mid,8.03),p(mid+.05,8.32)],rgba('255,226,179',.7+l.drums*.3),Math.max(.6,scale*.055));
@@ -159,12 +162,12 @@ export function drawGta6Road(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gt
       if(mark&&index%2===0) {
         stroke(c,[p(near,-1.12,0),p(near,-1.12,10),p(near,1.12,10),p(near,1.12,0)],'#4a4b62',Math.max(.6,v.focal/near*.22));
         for(const side of [-1,1]) {
-          polygon(c,[p(near,side*.54,9.96),p(near+5,side*.54,9.96),p(near+5,side*.64,9.96),p(near,side*.64,9.96)],rgba('218,231,245',.12+fixture*.85));
-          polygon(c,[p(near,side*.37),p(near+10,side*.37),p(near+10,side*.68),p(near,side*.68)],rgba('174,200,225',.01+fixture*.16));
+          polygon(c,[p(near,side*.54,9.96),p(near+5,side*.54,9.96),p(near+5,side*.64,9.96),p(near,side*.64,9.96)],rgba('218,231,245',.12+fixture*.66+beat*1.1));
+          polygon(c,[p(near,side*.37),p(near+10,side*.37),p(near+10,side*.68),p(near,side*.68)],rgba('174,200,225',.01+fixture*.16+beat*.28));
         }
       }
     } else if(mark) {
-      if(index%8===0)for(const side of [-1,1])building(c,v,d,near,side,(index+side*17+800)%400,l,audio);
+      if(index%16===0)for(const side of [-1,1])building(c,v,d,near,side,(index+side*17+800)%400,l,audio);
       if(index%4===0)for(const side of [-1,1])streetlight(c,v,d,near,side,fixtureLights);
       if(index%16===4)destinationSign(c,v,d,near,fixtureLights);
       // Low crash barriers continue the curve and catch city light.

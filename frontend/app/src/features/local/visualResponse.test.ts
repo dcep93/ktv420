@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calibrateVisuals, visualRms } from '../stems/player/visuals/analysis';
+import { destination, destinations } from '../stems/player/visuals/cinema/destinations';
+import { isCombinedVisualizer } from '../stems/player/visuals/combinedVisualizers';
+import { calibrateVisuals, stereoEnvelopeAt, visualRms } from '../stems/player/visuals/analysis';
 import { inkPosition } from '../stems/player/visuals/inkTank';
 import { supportsVisualizer, visualizerOptions } from '../stems/player/visualizerOptions';
 import { createMusicalMotion, updateMusicalMotion } from '../stems/player/visuals/musicalMotion';
@@ -64,4 +66,43 @@ test('retired patterns still play in saved recordings', () => {
     assert.ok(supportsVisualizer(id));
     assert.ok(!visualizerOptions.some((o) => o.value === id));
   }
+});
+
+test('GTA signs show the complete shuffled route before repeating, including across a seek', () => {
+  const read = (index: number) => destination(Math.floor(index / 2), index % 2 ? 1 : -1);
+  const signs = Array.from({ length: 100 }, (_, i) => read(i));
+  assert.equal(new Set(signs).size, 100);
+  assert.deepEqual(new Set(signs), new Set(destinations));
+  for (const place of ['Los Santos', 'New Donk City', 'Paradise City']) assert.ok(signs.some((name) => name === place));
+  assert.equal(read(100), signs[0]);
+  assert.equal(read(7), signs[7]);
+});
+
+test('Kaleidoscope uses one shared lens', () => {
+  assert.ok(isCombinedVisualizer('kaleidoscope'));
+});
+
+test('stereo bass survives mono cancellation, tracks the fader and clears on mute', () => {
+  const analyser = {
+    fftSize: 128,
+    getFloatTimeDomainData: (out: Float32Array) => out.fill(0),
+  } as unknown as AnalyserNode;
+  const env = [0.02, 0.06, 0.03, 0.01];
+  assert.equal(stereoEnvelopeAt(env, 0), 0.02);
+  assert.ok(Math.abs(stereoEnvelopeAt(env, 0.05) - 0.04) < 1e-8);
+  assert.equal(stereoEnvelopeAt(env, 0.2), 0);
+  assert.equal(stereoEnvelopeAt(undefined, 1), 0);
+  const rms = stereoEnvelopeAt(env, 0.075);
+  const state = createMusicalMotion();
+  const bass = { name: 'bass.mp3', input: false, audible: true, analyser, stereoRms: rms };
+  updateMusicalMotion(state, [bass], 1, true);
+  const full = state.levels.bass;
+  assert.ok(full > 0.2);
+  bass.stereoRms *= 0.5;
+  updateMusicalMotion(state, [bass], 2, true);
+  assert.ok(state.levels.bass > 0 && state.levels.bass < full);
+  bass.audible = false;
+  updateMusicalMotion(state, [bass], 2.01, true);
+  assert.equal(state.levels.bass, 0);
+  assert.ok(state.gestures.bass.history.every((level) => level === 0));
 });

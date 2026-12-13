@@ -1,15 +1,16 @@
 import './src/styles/theme.css';
 import './src/index.css';
-import { drawVisualizer } from './src/features/stems/player/visualizers';
+import { drawCombinedVisualizer } from './src/features/stems/player/visuals/combinedVisualizers';
 import { resizeVisualizer } from './src/features/stems/player/visuals/canvas';
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
 new ResizeObserver(() => resizeVisualizer(canvas)).observe(canvas);
 let time = 0, last = performance.now(), playing = true, muted = false;
 const analyser = { fftSize: 2048, frequencyBinCount: 1024,
-  getByteTimeDomainData(data: Uint8Array) {
+  context:{sampleRate:44100},
+  getFloatTimeDomainData(data: Float32Array) {
     const energy = Number(document.querySelector<HTMLInputElement>('#energy')!.value);
     const amplitude = muted || !playing ? 0 : energy * (.12 + .7 * Math.exp(-(time % .6) * 11));
-    for (let i = 0; i < data.length; i++) data[i] = 128 + Math.round(Math.sin(i * .08) * amplitude * 127);
+    for (let i = 0; i < data.length; i++) data[i] = Math.sin(i * .08) * amplitude;
   },
   getByteFrequencyData(data: Uint8Array) { data.fill(muted || !playing ? 0 : 100 + Math.round(130 * Math.exp(-(time % .6) * 10))); },
 } as unknown as AnalyserNode;
@@ -20,7 +21,7 @@ const timings: number[] = [];
 function frame(now: number) {
   if (playing) time += Math.min(.1, (now - last) / 1000); last = now;
   const start = performance.now();
-  drawVisualizer({ canvas, analyser, visualizerType: 'kaleidoscope', currentTime: time, duration: 300, isPlaying: playing, effectiveVolume: muted ? 0 : 1, sampleRate: 44100 });
+  drawCombinedVisualizer('kaleidoscope',canvas,[{name:'original',input:true,audible:!muted,analyser}],time,playing);
   timings.push(performance.now() - start);
   if (timings.length === 120) {
     timings.sort((a, b) => a - b);

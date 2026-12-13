@@ -1,3 +1,4 @@
+import { kaleidoscope } from './kaleidoscope';
 import { beginVisualizer } from '../canvas';
 import type { StemVoice } from '../stemScene';
 import { createMusicalMotion, musicalHistory, musicalRoles, musicalPulse, updateMusicalMotion } from '../musicalMotion';
@@ -6,16 +7,18 @@ import { light } from './light';
 import { coast, reef } from './water';
 import { drive } from './drive';
 import { shore, tank } from './foreground';
-import { motor } from './motor';
+import { race } from './race';
+import { motor, coupe } from './motor';
 
 const sources = {
+  kaleidoscope,
   'stem-weather': storm,
   'night-city': harbor,
   beach: coast,
   aquarium: reef,
-  highway: 'const bool desert=true, party=false;' + drive,
-  'gta-6': 'const bool desert=false, party=false;' + drive,
-  'gta-party': 'const bool desert=false, party=true;' + drive,
+  highway: 'const bool desert=true;' + drive,
+  'gta-6': 'const bool desert=false;' + drive,
+  'gta-party': race,
 };
 export type Cinema = keyof typeof sources;
 export function isCinema(name: string): name is Cinema {
@@ -159,7 +162,7 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     gl.uniform4f(
       program.hits,
       state.strike,
-      musicalPulse(m, 'bass', 5),
+      pulse,
       musicalPulse(m, 'vocals', 4),
       Math.max(-1, m.gestures.drums.lastHit),
     );
@@ -174,8 +177,8 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     const frame = { c, w, h, t, m: { ...m, levels: flow }, kick: state.strike };
     if (type === 'beach') shore(frame);
     else if (type === 'aquarium') tank(frame);
-    else if (type === 'highway' || type === 'gta-6' || type === 'gta-party')
-      motor(frame, type === 'highway', type === 'gta-party');
+    else if (type === 'gta-party') coupe(frame, true);
+    else if (type === 'highway' || type === 'gta-6') motor(frame, type === 'highway');
     return true;
   } finally {
     c.restore();
