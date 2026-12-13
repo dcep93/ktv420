@@ -285,3 +285,23 @@ test('overlapping underwater strokes stay bounded and relax between phrases', as
     assert.equal(previous, 0);
   }
 });
+
+test('Rock Show chases drum hits from the center to the wings and drops the chase on mute', async () => {
+  const { drumChase } = await import('../stems/player/visuals/rockShow');
+  const { createMusicalMotion, updateMusicalMotion } = await import('../stems/player/visuals/musicalMotion');
+  const music = createMusicalMotion();
+  const drums = [voice('drums')];
+  updateMusicalMotion(music, [], 0, true);
+  updateMusicalMotion(music, drums, .05, true);
+  updateMusicalMotion(music, [voice('drums', 0)], .075, true);
+  assert.ok(drumChase(music, 0) > .8);
+  assert.equal(drumChase(music, .5), 0);
+  updateMusicalMotion(music, drums, .24, true);
+  updateMusicalMotion(music, drums, .265, true);
+  assert.ok(drumChase(music, 0) > .8, 'the next hit starts immediately');
+  assert.ok(drumChase(music, 1) > .8, 'the previous hit still reaches the wings');
+  assert.ok(drumChase(music, .5) < .4);
+  updateMusicalMotion(music, [], .265, false);
+  assert.equal(drumChase(music, 0), 0);
+  assert.equal(drumChase(music, 1), 0);
+});
