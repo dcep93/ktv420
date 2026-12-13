@@ -1,6 +1,16 @@
 import { bandLevel, visualRms, waveform } from './analysis';
 import { stemRole, type StemVoice } from './stemScene';
 
+// Follow individual syllables before the slower scene-wide smoothing.
+// A short release bridges waveform ripples but leaves space between words.
+export function vocalLight(previous: number, vocals: number, dt: number) {
+  const target = Number.isFinite(vocals) ? Math.min(1, Math.max(0, vocals * 1.3)) : 0;
+  // A newly audible stem can arrive at the same timestamp as the last frame.
+  if (dt < 0 || dt > .5 || (dt === 0 && previous === 0)) return target;
+  const rate = target > previous ? 48 : 22;
+  return previous + (target - previous) * (1 - Math.exp(-rate * dt));
+}
+
 export const musicalRoles = ['drums', 'bass', 'vocals', 'other'] as const;
 export type MusicalRole = typeof musicalRoles[number];
 const historySize = 96;

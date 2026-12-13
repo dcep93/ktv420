@@ -57,7 +57,7 @@ vec3 scene(vec2 p){
 // The skyline and its reflection use the same buildings and window seeds.
 // Only rays below the seawall are displaced.
 export const harbor =
-  midtown +
+  'const bool vocalCity = false;' + midtown +
   `
 vec3 scene(vec2 p){
  float water=.333-p.y;

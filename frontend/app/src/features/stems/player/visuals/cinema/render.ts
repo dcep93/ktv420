@@ -1,8 +1,7 @@
 import { kaleidoscope } from './kaleidoscope';
-import { highwaySunlight } from '../highwayAtmosphere';
 import { beginVisualizer } from '../canvas';
 import type { StemVoice } from '../stemScene';
-import { createMusicalMotion, musicalRoles, musicalPulse, updateMusicalMotion } from '../musicalMotion';
+import { createMusicalMotion, musicalRoles, musicalPulse, updateMusicalMotion, vocalLight } from '../musicalMotion';
 import { harbor, storm } from './skylines';
 import { light } from './light';
 import { coast, reef } from './water';
@@ -139,8 +138,8 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
   const ease = (a: number, b: number, rate: number) =>
     !b || dt < 0 || dt > 0.5 ? b : a + (b - a) * (1 - Math.exp(-rate * dt));
   for (const role of musicalRoles) {
-    if (type === 'highway' && role === 'vocals') {
-      flow.vocals = m.levels.vocals ? highwaySunlight(flow.vocals, m.targets.vocals, dt) : 0;
+    if (role === 'vocals' && (type === 'highway' || type === 'gta-6')) {
+      flow.vocals = m.levels.vocals ? vocalLight(flow.vocals, m.targets.vocals, dt) : 0;
       continue;
     }
     const rate = underwater && role === 'drums' ? 4.6 : (responseRates[type] ?? (role === 'bass' ? 8 : 17));

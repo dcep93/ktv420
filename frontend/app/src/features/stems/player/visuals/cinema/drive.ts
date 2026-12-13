@@ -5,7 +5,7 @@ export const highwaySpeed = 9,
   citySpeed = 21,
   partySpeed = 51;
 export const drive =
-  midtown +
+  'const bool vocalCity = !desert && !party;' + midtown +
   `
 float bend(float z){
  float turn=party?.205*sin(t*.52)+.113*sin(t*.27):.083*sin(t*.38)+.059*sin(t*.19);

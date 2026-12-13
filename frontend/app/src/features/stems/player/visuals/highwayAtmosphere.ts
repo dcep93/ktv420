@@ -1,16 +1,6 @@
 const clamp = (value: number) => Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
 const smoothstep = (value: number) => { const x = clamp(value); return x * x * (3 - 2 * x); };
 
-// Follow individual syllables before the slower scene-wide smoothing.
-// A short release bridges waveform ripples but leaves space between words.
-export function highwaySunlight(previous: number, vocals: number, dt: number) {
-  const target = clamp(vocals * 1.3);
-  // A newly audible stem can arrive at the same timestamp as the last frame.
-  if (dt < 0 || dt > .5 || (dt === 0 && previous === 0)) return target;
-  const rate = target > previous ? 48 : 22;
-  return previous + (target - previous) * (1 - Math.exp(-rate * dt));
-}
-
 export function createHighwayAtmosphere() {
   return { sunlight: 0, daylight: .25, density: 0, activity: 0, envelope: 0, lastTime: -1, lastAttack: -Infinity, attackHigh: false };
 }

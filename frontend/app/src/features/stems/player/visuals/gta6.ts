@@ -1,3 +1,4 @@
+import { vocalLight } from './musicalMotion';
 import { beginVisualizer } from './canvas';
 import type { StemVoice } from './stemScene';
 import { createGta6AudioState, updateGta6Audio } from './gta6Audio';
@@ -8,7 +9,7 @@ import { drawGtaPartySky, drawGtaPartyRoad } from './gtaPartyEnvironment';
 import { drawGtaPartyCar } from './gtaPartyCar';
 import { gta6BassDrive } from './gta6Effects';
 
-const states=new WeakMap<HTMLCanvasElement,{audio:ReturnType<typeof createGta6AudioState>;party:boolean}>();
+const states=new WeakMap<HTMLCanvasElement,{audio:ReturnType<typeof createGta6AudioState>;party:boolean;cityLight:number}>();
 export function resetGta6(canvas:HTMLCanvasElement) { states.delete(canvas); }
 
 export function drawGta6(canvas:HTMLCanvasElement,voices:StemVoice[],time:number,playing:boolean,party=false) {
@@ -16,13 +17,19 @@ export function drawGta6(canvas:HTMLCanvasElement,voices:StemVoice[],time:number
   const {context:c,width:w,height:h}=surface;
   try {
     let state=states.get(canvas);
-    if(!state||state.party!==party){state={audio:createGta6AudioState(),party};states.set(canvas,state);}
+    if(!state||state.party!==party){state={audio:createGta6AudioState(),party,cityLight:0};states.set(canvas,state);}
     const {audio}=state;
     const t=gta6Time(time),v=gta6View(w,h),d=gta6Distance(party?t*1.75:t);
+    const dt=t-audio.lastTime;
     updateGta6Audio(audio,voices,t,playing);
     const lights={...audio.levels,bass:gta6BassDrive(audio,party)};
     if(party){drawGtaPartySky(c,v,d,lights);drawGtaPartyRoad(c,v,d,lights,audio);}
-    else{drawGta6Sky(c,v,d,lights);drawGta6Road(c,v,d,lights,audio);}
+    else {
+      state.cityLight=lights.vocals ? vocalLight(state.cityLight,audio.targets.vocals,dt) : 0;
+      lights.vocals=state.cityLight;
+      drawGta6Sky(c,v,d,lights);
+      drawGta6Road(c,v,d,lights,audio);
+    }
     // Tail-light pools follow the asphalt below the single centered car.
     const carScale=v.focal/v.carZ,cy=h*.8;
     for(const side of [-1,1]) {

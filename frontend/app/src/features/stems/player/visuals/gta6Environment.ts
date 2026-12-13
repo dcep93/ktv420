@@ -31,11 +31,10 @@ export function drawGta6Sky(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gta
     const bh=h*(.04+seed(i+layer*110+51)*(.11+layer*.025)),y=horizon+h*.02-bh;
     c.fillStyle=['#30233f','#211d35','#16182d'][layer];c.fillRect(x,y,bw,bh+h*.07);
     if(seed(i+layer*21)>.67)c.fillRect(x+bw*.35,y-h*.013,bw*.22,h*.016);
-    c.fillStyle=rgba('133,155,220',.1+l.other*.12);c.fillRect(x,y,bw,Math.max(.5,h*.0012));
+    c.fillStyle=rgba('133,155,220',.1+l.vocals*.79);c.fillRect(x,y,bw,Math.max(.5,h*.0012));
     for(let row=0;row<9;row++)for(let col=0;col<4;col++) {
       if(seed(i*91+row*7+col+layer*903)<.42)continue;
-      const sweep=.5+.5*Math.sin(row*.6+i*.8+d*Math.PI/400);
-      c.fillStyle=rgba(layer===1?'247,171,165':'134,182,221',.04+seed(i+row+col)*.08+l.vocals*(.65+.35*sweep)*.9);
+      c.fillStyle=rgba(layer===1?'247,171,165':'134,182,221',.04+seed(i+row+col)*.08+l.vocals*.9);
       c.fillRect(x+bw*(.14+col*.2),y+bh*(.12+row*.085),Math.max(.45,bw*.055),Math.max(.55,h*.0018));
     }
   }
@@ -56,8 +55,7 @@ function building(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,side:n
   for(let row=1;row<13;row++)for(let col=0;col<5;col++) {
     if(seed(id*83+row*13+col)<.28)continue;
     const s=inner+(outer-inner)*(.09+col*.18),s2=s+(outer-inner)*.08,y=height*(1-row/14);
-    const sweep=.5+.5*Math.cos(row*.55+d*Math.PI*11/2400+id);
-    polygon(c,[p(s,y),p(s2,y),p(s2,y-height*.026),p(s,y-height*.026)],rgba(id%3?'139,188,236':'255,169,176',.05+seed(id+row+col)*.08+l.vocals*(.65+.35*sweep)*.9));
+    polygon(c,[p(s,y),p(s2,y),p(s2,y-height*.026),p(s,y-height*.026)],rgba(id%3?'139,188,236':'255,169,176',.05+seed(id+row+col)*.08+l.vocals*.9));
   }
   if(id%3===0) {
     const a=p(inner,height*.7),b=p(inner,height*.32);

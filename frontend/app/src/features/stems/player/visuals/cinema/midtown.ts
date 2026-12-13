@@ -47,8 +47,14 @@ vec3 tower(vec3 city,vec2 p,float cx,float halfWidth,float height,int kind){
  }
  if(a>1. || v>roof)return city;
  float pane=panes(vec2((u+1.)*columns*.5,v*floors),float(kind)*31.,kind==4?.67:.42);
+ // The driving skyline keeps a dim architectural outline between words.
+ // Window positions stay fixed and the crowns peak with the same syllable.
+ vec3 facade=face*(.75+.25*step(-.61,u));
+ if(vocalCity){
+  return facade+trim*(.18+1.15*V)+windows*pane*(.16+1.13*V);
+ }
  float sweep=.58+.42*cos(13.*v+float(kind)-t*.57);
- return face*(.75+.25*step(-.61,u))+trim*(.83+O*.55)+windows*pane*(.43+V*sweep*1.28);
+ return facade+trim*(.83+O*.55)+windows*pane*(.43+V*sweep*1.28);
 }
 vec3 midtownView(vec2 p,vec3 sky){
  float y=p.y;
@@ -67,8 +73,10 @@ vec3 midtownView(vec2 p,vec3 sky){
    block*=.77+.31*step(.26,u)+.16*seed;
    float lit=panes(vec2(u*(6.+floor(seed*9.)),y*(154.+54.*seed)),id*8.+j,.41+.12*seed);
    vec3 tint=mix(vec3(.5,.76,1.),vec3(.99,.68,.36),hash(vec2(id,9.*j)));
-   float sweep=.53+.47*cos(y*22.+id-1.1*t);
-   block+=tint*lit*(.24+.26*seed+V*(.44+1.34*sweep));
+   float light=vocalCity
+    ? .15+.17*seed+V*(.94+.54*seed)
+    : .24+.26*seed+V*(.44+1.34*(.53+.47*cos(y*22.+id-1.1*t)));
+   block+=tint*lit*light;
    block+=vec3(.36,.41,.69)*O*exp(-340.*abs(roof-y))*(.32+.53*seed);
    city=mix(city,block,.68+.155*j);
   }

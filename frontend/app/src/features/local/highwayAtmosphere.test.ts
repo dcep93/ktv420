@@ -1,6 +1,7 @@
+import { vocalLight } from '../stems/player/visuals/musicalMotion';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHighwayAtmosphere, updateHighwayAtmosphere, highwayDesert, highwaySunlight } from '../stems/player/visuals/highwayAtmosphere';
+import { createHighwayAtmosphere, updateHighwayAtmosphere, highwayDesert } from '../stems/player/visuals/highwayAtmosphere';
 function run(signal:(time:number)=>number, seconds=60, fps=60) {
   const state=createHighwayAtmosphere();
   for(let frame=0;frame<=seconds*fps;frame++)updateHighwayAtmosphere(state,signal(frame/fps),frame/fps,true);
@@ -46,11 +47,11 @@ test('Highway desert is smoothly periodic and independent of audio',()=>{
   assert.ok(highwayDesert(30)>.99);assert.equal(highwayDesert(0),.18);
 });
 
-test('Highway sunlight follows syllables, holds steady notes and dims in the gaps', () => {
+test('Highway and GTA 6 lighting follows syllables, holds steady notes and dims in the gaps', () => {
   for (const fps of [30, 60, 120]) {
     let light = 0;
     const hold = (level: number, seconds: number) => {
-      for (let i = 0; i < Math.round(fps * seconds); i++) light = highwaySunlight(light, level, 1 / fps);
+      for (let i = 0; i < Math.round(fps * seconds); i++) light = vocalLight(light, level, 1 / fps);
     };
     hold(.7, 1 / 30);
     assert.ok(light > .65 && light < 1);
@@ -58,12 +59,12 @@ test('Highway sunlight follows syllables, holds steady notes and dims in the gap
     const steady = light;
     hold(.7, 1);
     assert.ok(Math.abs(light - steady) < 1e-8);
-    assert.equal(highwaySunlight(light, 0, 0), light);
+    assert.equal(vocalLight(light, 0, 0), light);
     hold(.25, .1);
     assert.ok(light > .3 && light < .45);
     hold(0, .15);
     assert.ok(light < .02);
-    assert.equal(highwaySunlight(1, 0, -2), 0);
-    assert.equal(highwaySunlight(0, 1, 3), 1);
+    assert.equal(vocalLight(1, 0, -2), 0);
+    assert.equal(vocalLight(0, 1, 3), 1);
   }
 });
