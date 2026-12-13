@@ -64,7 +64,10 @@ export const harbor =
 vec3 scene(vec2 p){
  float water=.333-p.y;
  float y=abs(water);
- float x=p.x*min(1.35,1.86*res.y/res.x);
+ // p is already in units of viewport height. A wider frame reveals
+ // more waterfront on either side of Midtown.
+ float x=p.x;
+ float aspect=res.x/res.y;
  float ripple=0.;
  if(water>0.){
   vec2 uv=vec2(x*9.,33.)/(water+.29);
@@ -76,9 +79,13 @@ vec3 scene(vec2 p){
  vec3 col=mix(vec3(.54,.37,.49),vec3(.024,.046,.137),1.-exp(-y*5.));
  vec2 sky=vec2(x,y);
  col+=vec3(.094,.112,.217)*cloud(sky*vec2(2.,5.)+vec2(0.,t*.0019))+stars(sky)*.53;
- float moon=length(sky-vec2(-.625,.49));
+ float moon=length(sky-vec2(-.336*aspect,.505));
  col+=vec3(.92,.74,.71)*(.23*exp(-7.*moon)+.8*(1.-smoothstep(.026,.029,moon)));
- col=midtownView(sky,col);
+ // Pull back uniformly on phones to keep the main spires in frame.
+ float scale=clamp(.94/aspect,1.,2.1);
+ // Let the distant banks recede beyond the familiar central view.
+ float haze=smoothstep(.75,2.55,abs(x))*(.22+.18*noise(vec2(x*3.,2.)));
+ col=mix(midtownView(sky*scale,col),col,haze);
  col+=vec3(.086,.072,.137)*exp(-6.*abs(y-.16));
  if(water>0.){
   col=mix(vec3(.013,.031,.096),col,(.68+.2*ripple)*exp(-water*2.));

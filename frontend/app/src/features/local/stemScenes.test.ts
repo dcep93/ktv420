@@ -305,3 +305,25 @@ test('Rock Show chases drum hits from the center to the wings and drops the chas
   assert.equal(drumChase(music, 0), 0);
   assert.equal(drumChase(music, 1), 0);
 });
+
+test('Night City fallback reveals more blocks without stretching the central roofs or windows', () => {
+  function center(width: number) {
+    const { canvas } = surface(width, 346);
+    const ctx = canvas.getContext('2d')!;
+    const points: number[][] = [];
+    const recording = new Proxy(ctx, {
+      get(target, key) {
+        if (key === 'lineTo' || key === 'fillRect') return (x: number, y: number, ...size: number[]) => {
+          if (Math.abs(x - width / 2) < 220) points.push([Math.round(x - width / 2), y, ...size]);
+        };
+        return Reflect.get(target, key);
+      },
+    });
+    const view = { width, height: 346, getContext: () => recording } as unknown as HTMLCanvasElement;
+    drawStemScene('night-city', view, [voice('bass'), voice('drums')], 2, true);
+    return points;
+  }
+  const regular = center(616);
+  assert.ok(regular.some(point => point.length === 2) && regular.some(point => point.length === 4));
+  assert.deepEqual(center(1884), regular);
+});

@@ -15,6 +15,9 @@ function halo(ctx: CanvasRenderingContext2D, x: number, y: number, radius: numbe
 }
 
 function nightCity({ ctx, w, h, time, state: { levels, pulse, vocalWave, vocalLight } }: Scene) {
+  // Size the fallback skyline from height too. Add blocks at the edges
+  // on wide screens without moving the buildings in the center.
+  const span = Math.max(h * 16 / 9, 128);
   if (levels.other > .001) {
     // Two depths of slanting rain catch the light above the roofs.
     ctx.strokeStyle = color('other', levels.other * .29);
@@ -41,14 +44,15 @@ function nightCity({ ctx, w, h, time, state: { levels, pulse, vocalWave, vocalLi
   }
   if (levels.bass > .001) {
     for (let layer = 0; layer < 3; layer++) {
-      const count = 28 - layer * 5, step = w / count;
+      const step = span / (28 - layer * 5), edge = Math.ceil(w / (2 * step));
       ctx.fillStyle = color('bass', levels.bass * (.12 + layer * .13));
       ctx.strokeStyle = color('bass', levels.bass * (.25 + layer * .18)); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, h);
-      for (let i = 0; i <= count; i++) {
-        const roof = h * (1 - (.1 + seed(i + layer * 33) * .46) * (.65 + levels.bass * .35));
-        ctx.lineTo(i * step, roof); ctx.lineTo(i * step + step * .8, roof);
-        ctx.lineTo(i * step + step * .8, h * .96); ctx.lineTo((i + 1) * step, h * .96);
+      for (let i = -edge; i < edge; i++) {
+        const x = w / 2 + i * step;
+        const roof = h * (1 - (.1 + seed(i + 14 + layer * 33) * .46) * (.65 + levels.bass * .35));
+        ctx.lineTo(x, roof); ctx.lineTo(x + step * .8, roof);
+        ctx.lineTo(x + step * .8, h * .96); ctx.lineTo(x + step, h * .96);
       }
       ctx.lineTo(w, h); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
@@ -56,12 +60,13 @@ function nightCity({ ctx, w, h, time, state: { levels, pulse, vocalWave, vocalLi
   if (levels.drums > .001 || vocalLight > .001) {
     // Keep the rooms fixed. The bottom row of streetlights follows the drums.
     const street = Math.min(1, levels.drums + pulse);
-    for (let column = 0; column < 32; column++) for (let row = 0; row < 5; row++) {
-      const glow = seed(column * 7 + row);
+    const step = span / 32, edge = Math.ceil(w / (2 * step));
+    for (let column = -edge; column < edge; column++) for (let row = 0; row < 5; row++) {
+      const glow = seed((column + 16) * 7 + row);
       const strength = row === 4 ? street : vocalLight;
       if (glow < .48) continue;
       ctx.fillStyle = color('drums', strength * glow * .9);
-      ctx.fillRect((column + .3) / 32 * w, h * (.56 + row * .075), Math.max(2, w / 180), Math.max(2, h * .014));
+      ctx.fillRect(w / 2 + (column + .3) * step, h * (.56 + row * .075), Math.max(2, span / 180), Math.max(2, h * .014));
     }
   }
   if (levels.vocals > .001 && vocalWave) {
