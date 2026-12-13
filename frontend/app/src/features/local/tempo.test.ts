@@ -47,3 +47,12 @@ test('v3 records independent tempo and pitch; v2 retains neutral defaults',()=>{
  assert.equal(parseRecording(value).version,2);
  value.version=3;assert.throws(()=>parseRecording(value),/missing tempo/);
 });
+
+test('the playhead uses the speaker clock once, with a latency fallback for stale timestamps', async()=>{
+  const {outputContextTime}=await import('../stems/player/tempo');
+  const ctx={currentTime:5,baseLatency:.01,outputLatency:.12,getOutputTimestamp:()=>({contextTime:4.8,performanceTime:980})};
+  assert.ok(Math.abs(outputContextTime(ctx,1000)-4.82)<1e-8);
+  assert.ok(Math.abs(outputContextTime(ctx,3000)-4.87)<1e-8);
+  ctx.getOutputTimestamp=()=>({contextTime:0,performanceTime:0});
+  assert.ok(Math.abs(outputContextTime(ctx,30)-4.87)<1e-8);
+});

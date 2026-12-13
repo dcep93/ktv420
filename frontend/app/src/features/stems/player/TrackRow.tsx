@@ -20,8 +20,8 @@ type TrackRowProps = {
   onEffectValueChange: (trackId: string, value: number) => void;
   onEffectTypeChange: (trackId: string, value: AudioEffectType) => void;
   onResetEffect: (trackId: string) => void;
-  onToggleMute: (trackId: string) => void;
-  onToggleLock: (trackId: string) => void;
+  onToggleMute: (trackId: string, exclusive: boolean) => void;
+  onToggleLock: (trackId: string, exclusive: boolean) => void;
   isSpotlighted: boolean;
   onToggleSpotlight: () => void;
   registerCanvas: (canvas: HTMLCanvasElement | null) => void;
@@ -138,21 +138,21 @@ export function TrackRow({
           />
           <button
             type="button"
-            onClick={() => onToggleMute(track.id)}
+            onClick={(event) => onToggleMute(track.id, event.detail === 2)}
             style={controlButtonStyle(isMuted)}
             aria-pressed={isMuted}
             aria-label={isMuted ? "Unmute" : "Mute"}
-            title={isMuted ? "Unmute" : "Mute"}
+            title={`${isMuted ? "Unmute" : "Mute"} · Double-click to mute only ${label}`}
           >
             🔇
           </button>
           <button
             type="button"
-            onClick={() => onToggleLock(track.id)}
+            onClick={(event) => onToggleLock(track.id, event.detail === 2)}
             style={controlButtonStyle(isLocked)}
             aria-pressed={isLocked}
             aria-label={`${isLocked ? "Unlock" : "Lock"} ${label} volume`}
-            title={isLocked ? "Unlock" : "Lock"}
+            title={`${isLocked ? "Unlock" : "Lock"} · Double-click to lock only ${label}`}
           >
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{verticalAlign:'middle'}}>
               <rect x="5" y="10" width="14" height="11" rx="2" />

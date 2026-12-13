@@ -6,7 +6,7 @@ import { useSpacePlayback } from '../../local/useSpacePlayback';
 import { loadPlateArtwork, musicNoteArtwork } from './visuals/plateArtwork';
 import { CombinedVisualizerPanel } from './CombinedVisualizerPanel';
 import { settingsForTracks } from './mixerSettings';
-import { changeStemVolume } from './stemVolumeControl';
+import { changeStemVolume, toggleStemFlag } from './stemVolumeControl';
 import { resizeVisualizer, canvasVisible } from './visuals/canvas';
 import { createStereoTap, type StereoTap } from './visuals/analysis';
 import { drawSpectrogram, resetSpectrogram } from './visuals/spectrogram';
@@ -17,7 +17,7 @@ import { getLogarithmicVolumeGain } from './mixerGain';
 import { connectStemEffects } from './stemGraph';
 import { TempoEngine } from './tempoEngine';
 import { createMasterAudio, type MasterAudio } from './masterAudio';
-import { validTempo, validPitch } from './tempo';
+import { validTempo, validPitch, outputContextTime } from './tempo';
 import type { MixerControl, MixerSnapshot } from '../../local/recording';
 import {
   type PointerEvent,
@@ -496,7 +496,7 @@ export default function Player({
   const currentPresentationTime = useCallback(() => {
     const context = audioCtxRef.current;
     return isPlaying && engine.current && context
-      ? engine.current.positionAt(context.currentTime - (masterAudio.current?.latencySeconds ?? 0))
+      ? engine.current.positionAt(outputContextTime(context) - (masterAudio.current?.latencySeconds ?? 0))
       : startOffsetRef.current;
   }, [isPlaying]);
 
@@ -847,7 +847,7 @@ export default function Player({
           ...previous,
           [track.id]: envelope,
         }));
-        pitchClient.add(track.id, audioBuffer);
+        if (!track.isInput) pitchClient.add(track.id, audioBuffer, stemRole(track.name, false));
         setReadyTrackIds((previous) => {
           if (previous.includes(track.id)) {
             return previous;
@@ -1390,22 +1390,19 @@ export default function Player({
     emitRecordingEvent("spotlight_toggle", nextState);
   }, [emitRecordingEvent, spotlightTrackId]);
 
-  const toggleTrackMute = (trackId: string) => {
-    const nextValue = !trackMuteStates[trackId];
-
-    setTrackMuteStates((previous) => ({
-      ...previous,
-      [trackId]: !previous[trackId],
-    }));
-    applyEffectiveVolume(trackId);
-    emitRecordingEvent("mute_toggle", {
+  const toggleTrackMute = (trackId: string, exclusive: boolean) => {
+    const next = toggleStemFlag(trackMuteStatesRef.current, tracks, trackId, exclusive);
+    trackMuteStatesRef.current = next;
+    setTrackMuteStates(next);
+    if (exclusive) emitRecordingEvent('mixer_snapshot', {snapshot:snapshot()});
+    else emitRecordingEvent("mute_toggle", {
       ...getStemRecordingPayload(trackId),
-      value: nextValue,
+      value: next[trackId],
     });
   };
 
-  const toggleTrackLock = (trackId: string) => {
-    const next = { ...trackLockStatesRef.current, [trackId]: !trackLockStatesRef.current[trackId] };
+  const toggleTrackLock = (trackId: string, exclusive: boolean) => {
+    const next = toggleStemFlag(trackLockStatesRef.current, tracks, trackId, exclusive);
     trackLockStatesRef.current = next;
     setTrackLockStates(next);
     emitRecordingEvent('mixer_snapshot', {snapshot:snapshot()});

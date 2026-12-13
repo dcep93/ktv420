@@ -54,3 +54,17 @@ export class SongClock {
     this.remember(now, 0); return this.offset;
   }
 }
+
+// The render clock runs ahead of the speakers. Project the device timestamp
+// to this frame, then let SongClock map that instant through any tempo changes.
+export function outputContextTime(context: Pick<AudioContext, 'currentTime' | 'baseLatency' | 'outputLatency' | 'getOutputTimestamp'>, now = performance.now()) {
+  const stamp = context.getOutputTimestamp?.();
+  const rendered = context.currentTime;
+  if (stamp?.contextTime && stamp.performanceTime && Number.isFinite(stamp.contextTime)) {
+    const age = (now - stamp.performanceTime) / 1000;
+    const audible = stamp.contextTime + age;
+    if (Math.abs(age) < .5 && Math.abs(rendered - audible) < 1) return Math.min(rendered, audible);
+  }
+  const delay = (context.baseLatency || 0) + (context.outputLatency || 0);
+  return Math.max(0, rendered - Math.max(0, delay));
+}

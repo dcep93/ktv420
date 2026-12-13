@@ -1,3 +1,4 @@
+import { PITCH_STEP } from '../stems/player/visuals/pitchTimeline';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PitchTimelineClient } from '../stems/player/visuals/pitchTimelineClient';
@@ -24,8 +25,8 @@ test('worker transfers bounded copies, caches chunks and prioritizes seeks acros
     assert.notEqual(first.channels[0].buffer,buffer.getChannelData().buffer);
     worker.respond();await tick();assert.equal(worker.requests[1].id,'b');
     client.setTime(45);worker.respond();await tick();
-    assert.equal(worker.requests[2].first,800,'seek reprioritizes next chunk at source 40s');
-    assert.equal(client.get('a')!.ready[0],1);assert.equal(client.get('a')!.ready[800],0);
+    assert.equal(worker.requests[2].first,40/PITCH_STEP,'seek reprioritizes next chunk at source 40s');
+    assert.equal(client.get('a')!.ready[0],1);assert.equal(client.get('a')!.ready[40/PITCH_STEP],0);
     const cached=client.get('a');client.add('a',buffer);assert.equal(client.get('a'),cached);
   } finally {client.dispose();}
   assert.ok(worker.terminated);

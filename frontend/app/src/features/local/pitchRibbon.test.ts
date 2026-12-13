@@ -1,3 +1,4 @@
+import { PITCH_STEP } from '../stems/player/visuals/pitchTimeline';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { drawPitchRibbon, pitchHeight, pitchOpacity, pitchRange } from '../stems/player/visuals/pitchRibbon';
@@ -84,7 +85,8 @@ test('preloaded renderer shows the future while paused, preserves geometry on se
   drawPitchRibbon(inputs);const original=trace;
   assert.ok(trace.some(row=>row[0]==='lineTo'&&Number(row[1])>750),'future contour is drawn before playback');
   assert.ok(trace.some(row=>row[0]==='moveTo'&&row[1]===250&&row[2]===0),'now is one quarter across');
-  assert.equal(depth,0);assert.ok(trace.length<1000);
+  assert.ok(!trace.some(row=>row[0]==='fillText'),'no note or octave labels');
+  assert.equal(depth,0);assert.ok(trace.length<50/PITCH_STEP);
   trace=[];drawPitchRibbon({...inputs,currentTime:170});trace=[];drawPitchRibbon(inputs);
   assert.deepEqual(trace,original,'seeking back recovers identical source geometry');
   trace=[];drawPitchRibbon({...inputs,pitchSemitones:12});assert.notDeepEqual(trace,original);

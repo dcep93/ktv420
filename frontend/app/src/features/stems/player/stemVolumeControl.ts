@@ -53,3 +53,15 @@ export function changeStemVolume(
   }
   return result;
 }
+
+// The hidden original mix must stay muted when selecting one output stem.
+export function toggleStemFlag(
+  flags: Readonly<Record<string, boolean>>, tracks: readonly { id: string; isInput: boolean }[],
+  id: string, exclusive: boolean,
+) {
+  const next = { ...flags };
+  if (exclusive) {
+    for (const track of tracks) if (!track.isInput) next[track.id] = track.id === id;
+  } else next[id] = !flags[id];
+  return next;
+}

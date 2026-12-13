@@ -18,10 +18,10 @@ export function ribbonSeekTime(canvas: HTMLCanvasElement, clientX: number, durat
   return Math.max(0, Math.min(duration, time + fraction * RIBBON_WINDOW - PAST_WINDOW_SECONDS));
 }
 
-export function ribbonX(index: number, time: number, width: number) {
-  return (index * AMPLITUDE_WINDOW_SECONDS - time + PAST_WINDOW_SECONDS) / RIBBON_WINDOW * width;
+export function ribbonX(index: number, time: number, width: number, step = AMPLITUDE_WINDOW_SECONDS) {
+  return (index * step - time + PAST_WINDOW_SECONDS) / RIBBON_WINDOW * width;
 }
-export function ribbonRange(time: number) {
-  return { first: Math.floor((time - PAST_WINDOW_SECONDS) / AMPLITUDE_WINDOW_SECONDS) - 1,
-    last: Math.ceil((time + FUTURE_WINDOW_SECONDS) / AMPLITUDE_WINDOW_SECONDS) + 1 };
+export function ribbonRange(time: number, step = AMPLITUDE_WINDOW_SECONDS) {
+  return { first: Math.floor((time - PAST_WINDOW_SECONDS) / step) - 1,
+    last: Math.ceil((time + FUTURE_WINDOW_SECONDS) / step) + 1 };
 }

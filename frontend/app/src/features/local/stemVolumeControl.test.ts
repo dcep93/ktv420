@@ -189,3 +189,14 @@ test('residue-only endpoint inputs set exact mute, unity and maximum without cha
     }
   }
 });
+
+test('exclusive mute or lock selects exactly one visible stem, preserving the hidden input',async()=>{
+  const {toggleStemFlag}=await import('../stems/player/stemVolumeControl');
+  const tracks=ids.map(id=>({id,isInput:id==='original'}));
+  for(const selected of [false,true]){
+    const start={original:true,bass:selected,drums:true,vocals:true};
+    const click=toggleStemFlag(start,tracks,'bass',false);
+    assert.deepEqual(click,{...start,bass:!selected});
+    assert.deepEqual(toggleStemFlag(click,tracks,'bass',true),{original:true,bass:true,drums:false,vocals:false});
+  }
+});
