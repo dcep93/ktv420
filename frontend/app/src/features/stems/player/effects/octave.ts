@@ -44,9 +44,9 @@ class OctaveChannel {
   aligned=0;
   private interval=0;
   private pending=0;
-  constructor(rate:number,ratio:number) {
+  constructor(rate:number,ratio:number,windowSeconds:number) {
     this.ratio=ratio;this.rate=rate;
-    this.size=2**Math.ceil(Math.log2(rate*.04));this.hop=this.size/4;this.mask=this.size-1;this.countdown=this.hop;
+    this.size=2**Math.ceil(Math.log2(rate*windowSeconds));this.hop=this.size/4;this.mask=this.size-1;this.countdown=this.hop;
     this.window=getHannWindow(this.size);
     this.input=new Float32Array(this.size);this.output=new Float32Array(this.size);this.frame=new Float32Array(this.size);
     this.real=new Float32Array(this.size);this.imag=new Float32Array(this.size);this.restored=new Float32Array(this.size);this.restoredImag=new Float32Array(this.size);
@@ -128,9 +128,9 @@ export class OctaveLayer {
   private shifted=0;
   private gain=0;
   private smooth:number;
-  constructor(rate:number,direction:1|-1) {
+  constructor(rate:number,direction:1|-1,windowSeconds=.04) {
     this.smooth=1/(.16*rate);
-    this.channels=[new OctaveChannel(rate,direction===1?2:.5),new OctaveChannel(rate,direction===1?2:.5)]; }
+    this.channels=[new OctaveChannel(rate,direction===1?2:.5,windowSeconds),new OctaveChannel(rate,direction===1?2:.5,windowSeconds)]; }
   tick(left:number,right:number,harmony=0,tonic=0,minor=false){
     this.left=this.channels[0].tick(left,harmony,tonic,minor);
     this.right=this.channels[1].tick(right,harmony,tonic,minor);

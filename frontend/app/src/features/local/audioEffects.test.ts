@@ -19,14 +19,23 @@ test('every visible effect is exactly transparent at neutral and bypass',()=>{
   for(let i=0;i<300;i++){const l=Math.sin(i)*.2; bypass.tick(l,-l,c,i/rate);assert.equal(bypass.left,l);assert.equal(bypass.right,-l);}
  }
 });
-test('Wah has a focused pedal resonance instead of a dry signal under a moving EQ',()=>{
+// Feed two equal tones on opposite channels. The stereo gain is shared, so
+// their relative level measures the filter shape independently of makeup gain.
+function compareTones(effect:AudioEffectType,amount:number,first:number,second:number,amplitude=.05,sampleRate=rate){
+ const dsp=new StereoEffects(sampleRate),c=control(effect,amount);
+ let left=0,right=0;
+ for(let i=0;i<sampleRate;i++){
+  const t=i*2*Math.PI/sampleRate;
+  dsp.tick(amplitude*Math.sin(t*first),amplitude*Math.sin(t*second),c,i/sampleRate);
+  if(i>=sampleRate/2){left+=dsp.left**2;right+=dsp.right**2;}
+ }
+ return Math.sqrt(left/right);
+}
+test('Wah keeps a focused pedal resonance under shared stereo makeup gain',()=>{
  for(const amount of [0,.1,.25,.75,.9,1]){
   const frequency=400*5**amount;
-  const peak=rms(render('wah',amount,1,frequency).left,rate/2)/(.2/Math.SQRT2);
-  const off=rms(render('wah',amount,1,frequency/4).left,rate/2)/(.2/Math.SQRT2);
-  assert.ok(peak>2.95 && peak<3.05, `Wah ${amount}: resonant gain ${peak}`);
-  assert.ok(off<.55, `Wah ${amount}: off-band gain ${off}`);
-  assert.ok(peak/off>5, 'pedal resonance must stand out clearly from the surrounding spectrum');
+  const contrast=compareTones('wah',amount,frequency,frequency/4);
+  assert.ok(contrast>5,`Wah ${amount}: resonance to off-band ratio ${contrast}`);
  }
 });
 test('all effect IDs remain finite with controlled test-tone gain',()=>{
@@ -38,8 +47,8 @@ test('all effect IDs remain finite with controlled test-tone gain',()=>{
 test('chorus creates stereo difference; envelope filter follows input dynamics',()=>{
  const {left,right}=render('chorus',1);
  assert.ok(rms(left.map((x,i)=>x-right[i]),rate/2)>.01);
- const quiet=rms(render('envelope-filter',1,1,3000,.01).left,rate/2)/.01;
- const loud=rms(render('envelope-filter',1,1,3000,.2).left,rate/2)/.2;
+ const quiet=compareTones('envelope-filter',1,3000,1000,.01);
+ const loud=compareTones('envelope-filter',1,3000,1000,.2);
  assert.ok(loud>quiet*1.5,`${loud} > ${quiet}`);
 });
 test('echo interval is independent of amount and tracks supplied BPM and tempo',()=>{
@@ -110,26 +119,30 @@ test('Wah stays continuous through clean center even for near-full-scale audio',
 });
 
 test('Wah keeps its heel/toe contour and gain at production sample rates',()=>{
- const gain=(sampleRate:number,amount:number,frequency:number)=>{
-  const dsp=new StereoEffects(sampleRate),c=control('wah',amount);let energy=0;
-  const frames=Math.round(sampleRate/4),start=Math.round(frames/2);
-  for(let i=0;i<frames;i++){
-   dsp.tick(.05*Math.sin(2*Math.PI*frequency*i/sampleRate),0,c,i/sampleRate);
-   if(i>=start)energy+=dsp.left**2;
-   assert.equal(dsp.right,0);
-  }
-  return Math.sqrt(energy/(frames-start))/(.05/Math.SQRT2);
- };
  for(const sampleRate of [44100,48000,96000]){
   for(const [amount,frequency] of [[0,400],[1,2000]]){
-   const peak=gain(sampleRate,amount,frequency);
-   assert.ok(peak>2.97&&peak<3.03,`gain ${peak} at ${sampleRate}`);
-   assert.ok(gain(sampleRate,amount,frequency/4)<.5,'bass outside the selected band is filtered');
-   assert.ok(gain(sampleRate,amount,frequency*4)<.65,'highs outside the selected band are filtered');
+   const contrast=(other:number)=>compareTones('wah',amount,frequency,other,.05,sampleRate);
+   assert.ok(contrast(frequency/4)>6,'bass outside the selected band is filtered');
+   assert.ok(contrast(frequency*4)>4.6,'highs outside the selected band are filtered');
+   const shoulder=1/contrast(frequency*1.25);
+   assert.ok(amount===0?shoulder<.35:shoulder>.65,'heel is focused; toe opens into a broader bright vowel');
   }
-  const heelShoulder=gain(sampleRate,0,500)/gain(sampleRate,0,400);
-  const toeShoulder=gain(sampleRate,1,2500)/gain(sampleRate,1,2000);
-  assert.ok(heelShoulder<.35&&toeShoulder>.65,'heel is focused; toe opens into a broader bright vowel');
+ }
+});
+
+test('filter trims keep a mixed spectrum audible without changing stereo balance or fader gain',()=>{
+ for(const [effect,amount] of [['wah',0],['wah',.25],['wah',.47],['wah',.53],['wah',.75],['wah',1],['telephone',1],['formant-filter',.6],['tone',1],['tone',0],['envelope-filter',1]] as const){
+  const dsp=new StereoEffects(rate),c=control(effect,amount);
+  let original=0,processed=0;
+  for(let i=0;i<2*rate;i++){
+   const t=i*2*Math.PI/rate;
+   const x=.07*Math.sin(t*82)+.035*Math.sin(t*230)+.018*Math.sin(t*510)+.011*Math.sin(t*980)+.008*Math.sin(t*2200);
+   dsp.tick(x,-x*.5,c,i/rate);
+   assert.ok(Math.abs(dsp.left*.5+dsp.right)<1e-6);
+   if(i>=rate){original+=x*x;processed+=dsp.left**2;}
+  }
+  const db=10*Math.log10(processed/original);
+  assert.ok(Math.abs(db)<3,`${effect} at ${amount}: ${db} dB`);
  }
 });
 
@@ -148,8 +161,8 @@ test('Wah replayed sweeps are deterministic, bounded, and settle back to clean',
 
 test('Vowels emphasize their vowel bands instead of reducing every band to a whisper',()=>{
  for(const [value,frequency] of [[.2,800],[.4,400],[.6,300],[.8,500],[1,350]]){
-  const gain=rms(render('formant-filter',value,1,frequency,.1).left,rate/2)/(.1/Math.SQRT2);
-  assert.ok(gain>2 && gain<4,`vowel ${value}: gain ${gain}`);
+  const contrast=compareTones('formant-filter',value,frequency,frequency/4);
+  assert.ok(contrast>5,`vowel ${value}: contrast ${contrast}`);
  }
 });
 

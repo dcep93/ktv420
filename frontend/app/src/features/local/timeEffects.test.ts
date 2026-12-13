@@ -110,3 +110,41 @@ test('Octave remains audible across bass, vocal and instrumental notes and shift
   for(let i=0;i<samples.length;i++){let input=0;for(const f of notes)input+=.04*Math.sin(2*Math.PI*f*i/rate);layer.tick(input,0);samples[i]=layer.left;}
   for(const f of notes)assert.ok(amplitude(samples,f*2,rate)>.009,`chord note ${f}`);
 });
+
+test('Shimmer keeps the direct attack and introduces a pitched reflection in the first 60 ms',()=>{
+  for(const rate of [44100,48000,96000]){
+    const dsp=new StereoEffects(rate),c=control('shimmer-reverb',1);
+    const clip=new Float32Array(Math.round(rate*.06));
+    for(let i=0;i<clip.length;i++){
+      dsp.tick(.15*Math.cos(2*Math.PI*500*i/rate),0,c,i/rate);
+      clip[i]=dsp.left;
+    }
+    assert.ok(clip[0]>.138);
+    assert.ok(amplitude(clip,1000,rate,Math.round(rate*.03))>.002,`early octave at ${rate}`);
+  }
+});
+
+test('fully wet moving effects keep their first attack within six milliseconds',()=>{
+  const rate=48000;
+  for(const effect of ['underwater','tape','rotary'] as const){
+    const dsp=new StereoEffects(rate),c=control(effect,1);
+    let peak=0;
+    for(let i=0;i<rate*.006;i++){
+      dsp.tick(i===0?.3:0,0,c,i/rate);
+      peak=Math.max(peak,Math.abs(dsp.left));
+    }
+    assert.ok(peak>.001,effect);
+  }
+});
+
+test('Rotary now takes almost half a second per revolution even at full speed',()=>{
+  const rate=44100,dsp=new StereoEffects(rate),c=control('rotary',1);
+  let turns=0, previous=0;
+  for(let i=0;i<rate*5;i++){
+    dsp.tick(.1,.1,c,i/rate);
+    const balance=dsp.left-dsp.right;
+    if(i>rate*.02 && balance>=0 && previous<0)turns++;
+    previous=balance;
+  }
+  assert.equal(turns,11);
+});

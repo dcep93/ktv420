@@ -42,7 +42,7 @@ document.querySelector('#run')!.addEventListener('click',async()=>{
     let highEnergy=0;for(let i=rate;i<samples.length;i++)highEnergy+=samples[i]**2;
     assert(Math.sqrt(highEnergy/(samples.length-rate))<.001,'Underwater worklet removes bright highs at full depth');
     const id='1111111111111111111111';
-    for(const effect of ['octave','reverse-echo','shimmer-reverb','underwater'] as const){
+    for(const effect of ['octave','reverse-echo','shimmer-reverb','underwater','wah','rotary','tone','dj-filter'] as const){
       const input=Float32Array.from({length:rate*4},(_,i)=>.1*Math.sin(2*Math.PI*440*i/rate));
       const snapshot={tempo:1,pitch:0,visualizer:'time-ribbon',spotlight:null,stems:[{name:'vocals.mp3',input:false,volume:1,mute:false,deafen:false,effect,value:.8,effectSettings:{bypass:false,bpm:120,beats:.5}}]};
       const recording:PerformanceRecording={version:3,name:'Effects check',createdAt:'2026-10-26',spotifyPath:`album/${id}`,tracks:[{id,title:'Synthetic',duration:4}],events:[
@@ -53,7 +53,7 @@ document.querySelector('#run')!.addEventListener('click',async()=>{
       let energy=0;for(const x of audio.getChannelData(0)){if(!Number.isFinite(x))throw Error('Nonfinite replay output');energy+=x*x;}
       assert(audio.duration===3&&energy>1,`${effect}: replay/export renders the correct duration with effect automation`);
     }
-    for(const effect of ['reverb','octave','reverse-echo','shimmer-reverb','underwater'] as const){
+    for(const effect of ['reverb','octave','reverse-echo','shimmer-reverb','underwater','wah','rotary'] as const){
       const runs=[];
       for(let repeat=0;repeat<3;repeat++){const run=await render(effect,1,5,8);runs.push(run.fraction);}
       runs.sort((a,b)=>a-b);benchmarks.push({effect,stereoStems:5,audioSeconds:8,medianRenderMs:Math.round(runs[1]*8000),renderTimeFraction:runs[1],runs});

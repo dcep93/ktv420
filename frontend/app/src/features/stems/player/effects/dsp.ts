@@ -1,3 +1,4 @@
+import { FilterLevel } from './filterLevel';
 import { StereoRoom } from './ambience';
 import { Modulation } from './modulation';
 import { OctaveLayer } from './octave';
@@ -59,6 +60,8 @@ export class StereoEffects {
   private filters=Array.from({length:6},()=>new Filter());
   private delay:Delay[];
   private room:StereoRoom;
+  private filterLevel:FilterLevel;
+  private shimmer:OctaveLayer;
   private octaveUp:OctaveLayer;
   private octaveDown:OctaveLayer;
   private reverse=new ReverseGrains();
@@ -96,6 +99,7 @@ export class StereoEffects {
   private bassCoefficient:number;
   left=0;right=0;
   constructor(rate:number){
+    this.filterLevel=new FilterLevel(rate);this.shimmer=new OctaveLayer(rate,1,.02);
     this.motion=new Modulation(rate);this.freeze=new Freeze(rate);
     this.octaveUp=new OctaveLayer(rate,1);this.octaveDown=new OctaveLayer(rate,-1);
     this.rate=rate;this.smoothing=1-Math.exp(-1/(.015*rate));this.attack=1-Math.exp(-1/(.008*rate));this.release=1-Math.exp(-1/(.12*rate));
@@ -105,12 +109,13 @@ export class StereoEffects {
     this.saturator.forEach(filter=>filter.set('lowpass',Math.min(16000,rate*.4),.707,rate*4));
   }
   private reset(){
+    this.filterLevel.select(this.effect);
     this.filters.forEach(f=>f.reset());this.delay.forEach(d=>d.reset());this.room.reset();
     this.repeatBass.fill(0);this.motion.reset();this.repeatLow.fill(0);this.previousInput.fill(0);this.saturator.forEach(f=>f.reset());this.envelope=0;this.coefficientAmount=NaN;
     this.echoTarget=this.echoDelay=this.echoFrom=0;this.echoFade=1;
     this.freeze.reset();this.stutter.reset();this.held.fill(0);
     this.crushPhase=1;this.ringPhase=this.rotaryPhase=0;
-    this.octaveUp.reset();this.octaveDown.reset();this.reverse.reset();
+    this.shimmer.reset();this.octaveUp.reset();this.octaveDown.reset();this.reverse.reset();
   }
   private configure(v:number,time:number){
     const kind=this.effect,amount=Math.abs(v-.5)*2;
@@ -156,9 +161,9 @@ export class StereoEffects {
     l=Number.isFinite(l)?l:0;r=Number.isFinite(r)?r:0;
     this.requested=effectIds[Math.round(control.effect)]??'wah';
     const target=clamp(Number.isFinite(control.amount)?control.amount:.5,0,1);
-    if(!this.initialized){this.initialized=true;this.effect=this.requested;this.amount=target;this.bypass=control.bypass?1:0;}
+    if(!this.initialized){this.initialized=true;this.effect=this.requested;this.filterLevel.select(this.effect);this.amount=target;this.bypass=control.bypass?1:0;}
     // Fade through the dry signal before replacing any delay/filter state.
-    if(this.requested!==this.effect){this.gate=Math.max(0,this.gate-1/(this.rate*.02));if(this.gate===0){this.reset();this.effect=this.requested;this.amount=target;}}
+    if(this.requested!==this.effect){this.gate=Math.max(0,this.gate-1/(this.rate*.02));if(this.gate===0){this.effect=this.requested;this.reset();this.amount=target;}}
     else this.gate=Math.min(1,this.gate+1/(this.rate*.02));
     this.amount+=(target-this.amount)*this.smoothing;
     this.bypass+=((control.bypass?1:0)-this.bypass)*this.smoothing;
@@ -220,31 +225,26 @@ export class StereoEffects {
       const room=this.room;
       room.tick(l,r,this.delay,time);
       if(kind==='shimmer-reverb'){
-        // Keep the transposed voice outside the feedback loop, letting it
-        // bloom after the early reflections without multiplying octaves.
-        this.octaveUp.tick(room.left*.22,room.right*.22);
-        const lift=1.12+.28*v;
-        outL=l*(1-.17*v)+(.65*room.earlyL+room.left*.085+this.octaveUp.left*lift)*v;
-        outR=r*(1-.17*v)+(.65*room.earlyR+room.right*.085+this.octaveUp.right*lift)*v;
+        // Feed the first reflections and the diffuse room into one shorter
+        // octave window. Nothing transposed goes back into the feedback loop.
+        this.shimmer.tick(room.earlyL*.55+room.left*.2,room.earlyR*.55+room.right*.2);
+        const lift=1.1+.14*v;
+        outL=l*(1-.06*v)+(.52*room.earlyL+room.left*.067+this.shimmer.left*lift)*v;
+        outR=r*(1-.06*v)+(.52*room.earlyR+room.right*.067+this.shimmer.right*lift)*v;
       }else{
-        outL=l*(1-.18*v)+(room.earlyL+room.left*.25)*v;
-        outR=r*(1-.18*v)+(room.earlyR+room.right*.25)*v;
+        outL=l*(1-.12*v)+(room.earlyL+room.left*.25)*v;
+        outR=r*(1-.12*v)+(room.earlyR+room.right*.25)*v;
       }
     }else for(let c=0;c<2;c++){
       const x=c?r:l,f=this.filters[c*3],g=this.filters[c*3+1];let y=x;
       switch(kind){
-        case 'wah':{
-          // A pedal filters the whole signal. Only blend dry near our deliberate
-          // clean-center detent; smoothstep avoids an abrupt engagement edge.
-          const blend=Math.min(1,strength/.12),engage=blend*blend*(3-2*blend);
-          y=x*(1-engage)+f.tick(x)*engage;break;
-        }
+        case 'wah':y=f.tick(x);break;
         case 'band-emphasis':y=x*(1-.85*strength)+f.tick(x)*.85*strength;break;
         case 'underwater':{
           const filtered=g.tick(f.tick(x)),line=this.delay[c];
           // Shared phase preserves mono placement. Feed-forward motion adds no
           // feedback tail; playback time makes replay/export deterministic.
-          const lag=(.012+.0035*v*Math.sin(TAU*.29*time))*this.rate;
+          const lag=(.0043+.0035*v*Math.sin(TAU*.29*time))*this.rate;
           const delayed=line.read(lag);line.write(filtered);
           // Fully wet avoids comb cancellation of bass against its delayed copy.
           const wet=delayed;
@@ -276,15 +276,15 @@ export class StereoEffects {
         case 'phaser':y=this.motion.phaser(c,x);break;
         case 'tape':{
           const wow=.0018*Math.sin(TAU*.61*time)+.00014*Math.sin(TAU*6.8*time);
-          const wet=this.delay[c].read((.005+v*wow)*this.rate);
+          const wet=this.delay[c].read((.0024+v*wow)*this.rate);
           this.delay[c].write(f.tick(Math.tanh(x*(1+2*v))/(1+1.6*v)));
           const mix=Math.min(1,4*v);
           y=x*(1-mix)+wet*mix;break;
         }
         case 'rotary':{
-          if(c===0)this.rotaryPhase=(this.rotaryPhase+TAU*(.5+6*v*v)/this.rate)%TAU;
+          if(c===0)this.rotaryPhase=(this.rotaryPhase+TAU*(.2+2*v*v)/this.rate)%TAU;
           const phase=this.rotaryPhase+c*Math.PI;
-          const wet=this.delay[c].read((.003+.00072*Math.sin(phase))*this.rate);
+          const wet=this.delay[c].read((.0012+.00072*Math.sin(phase))*this.rate);
           this.delay[c].write(x);
           const mix=Math.min(1,2*v);
           y=x*(1-mix)+wet*mix*(1+.76*v*Math.cos(phase))/Math.sqrt(1+.29*v*v);
@@ -313,6 +313,19 @@ export class StereoEffects {
     }
     if(kind==='phaser'||kind==='flange'||kind==='chorus'||kind==='distortion'||kind==='saturation'){
       const gain=1+(this.motion.compensation(l,r,outL,outR)-1)*Math.min(1,strength*6);
+      outL*=gain;outR*=gain;
+    }
+    // Meter the fully engaged pedal even at center. Otherwise the gain
+    // learned off-band would also amplify the dry signal on the way back.
+    const trim=this.filterLevel.tick(l,r,outL,outR,v);
+    if(kind==='wah'){
+      const blend=Math.min(1,strength/.12),engage=blend*blend*(3-2*blend);
+      // The two paths are only partly correlated. Recover the ~2 dB dip
+      // halfway through the short transition without changing either end.
+      const crossfade=1/Math.sqrt(1-1.5*engage*(1-engage));
+      outL=(l+(outL*trim-l)*engage)*crossfade;outR=(r+(outR*trim-r)*engage)*crossfade;
+    }else{
+      const gain=1+(trim-1)*Math.min(1,strength*8);
       outL*=gain;outR*=gain;
     }
     const mix=this.gate*(1-this.bypass);
