@@ -1026,7 +1026,7 @@
 .player-visualizer-group + .player-visualizer-group { margin-top: 1rem; }
 .player-visualizer-group h3 { margin: 0 0 .5rem; color: var(--ww-text-muted); font-size: .8rem; font-weight: 600; }
 .player-visualizer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: .6rem; }
-.combined-visualizer canvas { display: block; width: 100%; height: clamp(210px, 30vh, 360px); }
+.combined-visualizer canvas { display: block; width: 100%; height: clamp(210px, 30vh / var(--mixer-scale, 1), 360px); }
 .player-track-row__name:disabled { opacity: 1; cursor: default; }
 .player-track-row canvas, .combined-visualizer canvas { font-family: inherit; border-radius: 5px; }
 
@@ -1093,7 +1093,7 @@
 .player-track-row:has([aria-label="Drums volume"]){--stem:#ffc170}
 .player-track-row .player-track-row__name{min-width:78px!important;color:var(--stem)!important}
 .player-track-row input[type="range"]::-webkit-slider-thumb{background:var(--stem)}
-.player-track-row .stem-effect-controls input {width:clamp(120px,19vw,325px)!important}
+.player-track-row .stem-effect-controls input {width:clamp(120px,19vw / var(--mixer-scale, 1),325px)!important}
 .player-track-row .stem-effect-controls select{width:10.7rem}
 .player-track-row .stem-effect-controls span[title]{display:none}
 .player-track-row__header{margin:0!important}
@@ -1143,4 +1143,24 @@ body:has(.iframe-page--player .combined-visualizer--expanded, .scene-bridge) .st
   .player-tuning input {min-width:0;width:100%}
   .player-tuning .player-tuning-value {min-width:3.3em;font-size:.78rem;padding-inline:0}
   .player-track-row .stem-effect-controls select {max-width:37vw}
+}
+
+/* Match the desktop mixer at 80% browser zoom. Leave the viewport itself,
+   Watch mode and the single-track spotlight at native size. */
+@media (min-width: 960px) {
+  .iframe-page--player {
+    padding-bottom: 8px;
+  }
+
+  .iframe-page--player > header,
+  .iframe-page--player > .iframe-content:not(:has(.combined-visualizer--expanded, .player-shell--spotlight)) {
+    --mixer-scale: .8;
+    zoom: var(--mixer-scale);
+  }
+
+  /* Reserve room for controls, row headers, queue and export. Share the
+     rest across the four ribbons, down to a readable minimum. */
+  .iframe-page--player .player-track-row:not(.player-track-row--spotlight) canvas {
+    height: clamp(72px, (100dvh / var(--mixer-scale, 1) - 584px) / 4, 102px);
+  }
 }

@@ -11,7 +11,8 @@ export default class PlayerViewport extends Component<Props> {
     if (previous.contentKey === this.props.contentKey || previous.hidden || this.props.hidden) return null;
     const panel = this.panel.current;
     const scroller = panel?.closest<HTMLElement>('.iframe-page--overlay');
-    return panel && scroller ? { scroller, top: scroller.scrollTop, height: panel.getBoundingClientRect().height } : null;
+    // minHeight needs the unscaled layout height, including at compact desktop density.
+    return panel && scroller ? { scroller, top: scroller.scrollTop, height: panel.offsetHeight } : null;
   }
 
   componentDidUpdate(_previous: Props, _state: unknown, snapshot: ScrollSnapshot) {
