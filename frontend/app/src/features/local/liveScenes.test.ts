@@ -1,4 +1,3 @@
-import { bearStep } from '../stems/player/visuals/marchingBear';
 import { sceneImage } from '../stems/player/visuals/sceneImage';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -55,19 +54,35 @@ test('live scenes freeze exactly at a paused transport time and remain finite af
   }
 });
 
-test('bear steps ease through the held kicks without jolting the body', () => {
-  for (let i = 0; i < 4; i++) {
-    let prev = bearStep(0, i);
-    for (let frame = 1; frame <= 240; frame++) {
-      const step = bearStep(frame / 60, i);
-      assert.ok(Math.abs(step.stride - prev.stride) < .1);
-      assert.ok(Math.abs(step.lift - prev.lift) < .1);
-      assert.ok(Math.abs(step.floor - prev.floor) < 1.4);
-      prev = step;
-    }
+test('Disco Ball traces vocal history outside the mirror and clears the traces on mute', () => {
+  const state = createArtState();
+  state.time = state.music.time = 60;
+  state.music.tick = 1800;
+  state.music.levels.vocals = state.music.vocalLight = .7;
+  const w = 1200, h = 675, radius = .35 * h;
+  let curves: number[] = [], gap = 0;
+  const c = new Proxy({}, {
+    get(_target, key) {
+      if (key === 'createLinearGradient' || key === 'createRadialGradient') return () => ({ addColorStop() {} });
+      if (key === 'translate') return (x: number, y: number) => { gap = Math.hypot(x - w / 2, y - h * .43) - radius; };
+      if (key === 'quadraticCurveTo') return (x: number, y: number, endX: number, endY: number) => {
+        assert.ok(gap > Math.max(Math.hypot(x, y), Math.hypot(endX, endY)));
+        curves.push(y);
+      };
+      return () => {};
+    },
+  }) as CanvasRenderingContext2D;
+  function trace() {
+    curves = [];
+    drawDiscoBall({ c, w, h, state });
+    return curves;
   }
-  assert.ok(bearStep(0.1, 0).stride > .96);
-  assert.ok(bearStep(0.825, 0).stride < -.99);
+  const onset = trace();
+  assert.ok(onset.length > 0);
+  state.music.gestures.vocals.history.fill(.7);
+  assert.notDeepEqual(trace(), onset);
+  state.music.levels.vocals = state.music.vocalLight = 0;
+  assert.deepEqual(trace(), []);
 });
 
 test('scene art waits for decode, shares a single request and releases the frame on failure', async () => {

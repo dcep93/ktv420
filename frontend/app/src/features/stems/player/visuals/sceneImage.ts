@@ -34,12 +34,10 @@ export function sceneImage(url: URL) {
 
 export const reefImage = sceneImage(new URL('../../../../assets/aruba-reef.webp', import.meta.url));
 export const proscenium = sceneImage(new URL('../../../../assets/fox-proscenium.webp', import.meta.url));
-export const bearPrint = sceneImage(new URL('../../../../assets/marching-bear.png', import.meta.url));
 
 const artwork = new Map([
   ['scuba', reefImage],
   ['rock-show', proscenium],
-  ['disco-ball', bearPrint],
 ]);
 
 export function preloadSceneImages() {
