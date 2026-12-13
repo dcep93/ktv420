@@ -1,3 +1,4 @@
+import { partyTravel } from './cinema/drive';
 import { vocalLight } from './musicalMotion';
 import { beginVisualizer } from './canvas';
 import type { StemVoice } from './stemScene';
@@ -19,7 +20,9 @@ export function drawGta6(canvas:HTMLCanvasElement,voices:StemVoice[],time:number
     let state=states.get(canvas);
     if(!state||state.party!==party){state={audio:createGta6AudioState(),party,cityLight:0};states.set(canvas,state);}
     const {audio}=state;
-    const t=gta6Time(time),v=gta6View(w,h),d=gta6Distance(party?t*1.75:t);
+    const t=gta6Time(time),v=gta6View(w,h);
+    // The Canvas track uses a different world scale from the GPU road.
+    const d=gta6Distance(party ? partyTravel(t) / 30 : t);
     const dt=t-audio.lastTime;
     updateGta6Audio(audio,voices,t,playing);
     const lights={...audio.levels,bass:gta6BassDrive(audio,party)};

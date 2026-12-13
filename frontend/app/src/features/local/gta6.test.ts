@@ -210,7 +210,7 @@ test('Party vocal ribbons never fold back on tight turns or stop inside a wide s
   m.levels.vocals = 1;
   const envelope = Float32Array.from({ length: 49 }, (_, i) => i % 2);
   for (const [w,h] of [[1600,900], [1600,340]]) {
-    for (const side of [-1,1]) for (const bend of [-.318,0,.318]) {
+    for (const side of [-1,1]) for (const bend of [-.48,0,.48]) {
       const r = recordingCanvas(w,h);
       traceRibbon({ c: r.canvas.getContext('2d')!, w, h, m, kick: 0, t: 42 }, side, bend*h, envelope);
       const path = r.take();
@@ -221,4 +221,28 @@ test('Party vocal ribbons never fold back on tight turns or stop inside a wide s
       assert.ok(side < 0 ? edge < 0 : edge > w);
     }
   }
+});
+
+
+test('Party speeds up between turns without reversing or crossing tunnel rings', async () => {
+  const { partyRide, partyBend } = await import('../stems/player/visuals/cinema/drive');
+  let fastest = 0, slowest = Infinity;
+  for (let i = 0; i < 3000; i++) {
+    const t = i / 10;
+    const ride = partyRide(t, 16 / 9);
+    const speed = (partyRide(t + 1 / 60, 16 / 9).travel - ride.travel) * 60;
+    fastest = Math.max(fastest, speed);
+    slowest = Math.min(slowest, speed);
+    assert.ok(Math.abs(ride.bank) < 0.115);
+    assert.ok(Math.abs(partyRide(t, 5).bank) <= Math.abs(ride.bank));
+    assert.ok(Math.abs(partyBend(partyRide(t, 0.5), 180)) < 0.25);
+    assert.equal(Math.abs(partyBend(ride, 5)), 0);
+    // Every farther ring must fit entirely inside the one in front.
+    for (let z = 5; z < 245; z += 2) {
+      const shift = Math.abs(partyBend(ride, z) - partyBend(ride, z + 2));
+      assert.ok(shift < 7.3 / z - 7.3 / (z + 2));
+    }
+  }
+  assert.ok(slowest > 60 && slowest < 70);
+  assert.ok(fastest > 100 && fastest < 105);
 });

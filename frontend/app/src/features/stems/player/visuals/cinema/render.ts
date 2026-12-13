@@ -5,7 +5,7 @@ import { createMusicalMotion, musicalRoles, musicalPulse, updateMusicalMotion, v
 import { harbor, storm } from './skylines';
 import { light } from './light';
 import { coast, reef } from './water';
-import { drive } from './drive';
+import { drive, partyRide } from './drive';
 import { tank } from './ocean';
 import { shore } from './foreground';
 import { motor } from './motor';
@@ -58,6 +58,7 @@ function compile(gl: WebGL2RenderingContext, source: string) {
   return {
     program,
     time: loc('t'),
+    ride: loc('ride'),
     res: loc('res'),
     music: loc('music'),
     hits: loc('hits'),
@@ -175,6 +176,8 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     gl.useProgram(program.program);
     gl.uniform1f(program.time, type === 'kaleidoscope' ? t * 0.43 : t);
     gl.uniform2f(program.res, width, height);
+    const ride = type === 'gta-party' ? partyRide(t, w / h) : undefined;
+    if (ride) gl.uniform4f(program.ride, ride.travel, ride.turn, ride.ahead, ride.bank);
     const { drums, bass, vocals, other } = flow;
     gl.uniform4f(program.music, drums, bass, vocals, other);
     gl.uniform3f(program.hits, state.strike, pulse, Math.max(-1, m.gestures.drums.lastHit));
@@ -185,7 +188,7 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     const frame = { c, w, h, t, m: { ...m, levels: flow }, kick: state.strike };
     if (type === 'beach') shore(frame);
     else if (underwater) tank(frame, type === 'scuba');
-    else if (type === 'gta-party') motor(frame, false, true);
+    else if (ride) motor(frame, false, ride);
     else if (type === 'highway' || type === 'gta-6') motor(frame, type === 'highway');
     return true;
   } finally {

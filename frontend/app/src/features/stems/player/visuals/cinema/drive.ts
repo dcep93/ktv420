@@ -2,24 +2,77 @@ import { midtown } from './midtown';
 // Pinhole projection. Road, road furniture and tunnels use the same units.
 // Scenes share the projection but have independent materials and skies.
 export const highwaySpeed = 9,
-  citySpeed = 21,
-  partySpeed = 51;
+  citySpeed = 21;
+export const partyHeight = 1.74;
+const turnDepth = 19,
+  anticipation = 0.44;
+
+// Integrate the speed changes analytically: fast straights, slower apexes.
+// Seeking or handing off a song never changes the distance already covered.
+export function partyTravel(t: number) {
+  return 84 * t + 9 * Math.sin(1.48 * t) + 13 * Math.sin(0.45 * t);
+}
+
+export function partyRide(t: number, aspect: number) {
+  const travel = partyTravel(t);
+  const limit = Math.min(0.48, aspect * 0.36);
+  const curve = (time: number) =>
+    limit * Math.tanh(1.12 * Math.sin(0.74 * time) + 0.54 * Math.sin(1.31 * time + 0.6) + 0.28 * Math.sin(0.36 * time));
+  const turn = curve(t),
+    ahead = curve(t + 1.48);
+  // A shallow roll on wide mixer canvases keeps both shoulders in view.
+  const bank = turn * 0.235 * Math.min(1, 2.25 / aspect);
+  return { travel, turn, ahead, bank };
+}
+export type PartyRide = ReturnType<typeof partyRide>;
+
+// Match the shader projection for signposts, lights and the ribbons.
+export function partyBend(ride: PartyRide, z: number) {
+  const u = 1 - Math.exp(-Math.max(z - 5, 0) / turnDepth);
+  return u * (ride.turn + (ride.ahead - ride.turn) * anticipation * u * u);
+}
+
 export const drive =
-  'const bool vocalCity = !desert && !party;' + midtown +
+  'const bool vocalCity = !desert && !party;' +
+  midtown +
   `
+uniform vec4 ride; // distance, current turn, next turn, camera roll
 float bend(float z){
- float turn=party?.205*sin(t*.52)+.113*sin(t*.27):.083*sin(t*.38)+.059*sin(t*.19);
- return turn*(1.-exp(-max(z-5.,0.)/(party?39.:63.)));
+ float d=max(z-5.,0.);
+ if(party){
+  float u=1.-exp(-d/${turnDepth}.);
+  return u*mix(ride.y,ride.z,${anticipation}*u*u);
+ }
+ return (.083*sin(t*.38)+.059*sin(t*.19))*(1.-exp(-d/63.));
 }
 float tunnel(float distance){return step(1380.,mod(distance,1680.));}
 // Vertical lower walls meet a continuous elliptical vault. The same
 // cross-section is used for the portal, ceramic lining and light rails.
 float bore(vec2 v){return length(vec2(v.x,max(0.,v.y)*1.31));}
+// Strong bends can make repeated guesses at the tunnel depth bounce
+// between opposite walls. Find the ring that encloses this ray instead.
+// In projected radius the circles nest and the final interpolation is smooth.
+float partyWall(vec2 ray) {
+ float lo=.0001,hi=bore(ray)+.49;
+ float a=bore(vec2(ray.x-bend(7.3/lo),ray.y))-lo;
+ float b=bore(vec2(ray.x-bend(7.3/hi),ray.y))-hi;
+ for(int i=0;i<10;i++){
+  float r=.5*(lo+hi);
+  float gap=bore(vec2(ray.x-bend(7.3/r),ray.y))-r;
+  if(gap>0.){lo=r;a=gap;}else{hi=r;b=gap;}
+ }
+ return 7.3/mix(lo,hi,sat(a/max(.000001,a-b)));
+}
 vec3 scene(vec2 p){
- float travel=t*(desert?${highwaySpeed}.:party?${partySpeed}.:${citySpeed}.);
+ float travel=party?ride.x:t*(desert?${highwaySpeed}.:${citySpeed}.);
+ if(party){
+  float c=cos(ride.w),s=sin(ride.w);
+  vec2 pivot=vec2(0.,.56);
+  p=pivot+mat2(c,-s,s,c)*(p-pivot);
+ }
  float hor=desert?.51:.56;
  float y=p.y-hor;
- float z=2.16/max(.0001,-y);
+ float z=(party?${partyHeight}:2.16)/max(.0001,-y);
  float shift=bend(z);
  float x=(p.x-shift)*z;
 
@@ -75,7 +128,11 @@ vec3 scene(vec2 p){
  vec3 col=sky;
  // The central perspective gap shows the horizon beyond the portal.
  float wallZ=7.3/max(.0001,bore(vec2(p.x,y)));
- for(int i=0;i<3;i++)wallZ=7.3/max(.0001,bore(vec2(p.x-bend(wallZ),y)));
+ if(party){
+  if(mod(travel,1680.)>=1135. || (y<0. && abs(x)>6.7))wallZ=partyWall(vec2(p.x,y));
+ }else{
+  for(int i=0;i<3;i++)wallZ=7.3/max(.0001,bore(vec2(p.x-bend(wallZ),y)));
+ }
  float hitZ=min(wallZ,z);
  float inside=desert||hitZ>245.?0.:tunnel(travel+hitZ);
  float nearPortal=1680.-mod(travel,1680.);
@@ -117,7 +174,10 @@ vec3 scene(vec2 p){
   float lane=abs(road-width/3.);
   float dash=smoothstep(.0,.07,fract(dist/10.))*(1.-smoothstep(.44,.5,fract(dist/10.)));
   // A short shutter blends approaching paint into the tarmac.
-  if(party)dash=smoothstep(-.47,.47,sin(dist*.62832))*.86+.07;
+  if(party){
+   float paint=sin(dist*.449);
+   dash=mix(.46,smoothstep(-.72,.72,paint)*.81+.08,1.-smoothstep(34.,112.,z));
+  }
   float w=.065+z/res.y;
   tar+=vec3(.68,.67,.79)*smoothstep(.0,w,w-lane+.065)*dash*.76;
   float margin=abs(road-width+.25);
@@ -128,9 +188,22 @@ vec3 scene(vec2 p){
    tar+=edge*B*(.48*exp(-margin*.58)+grid*(.18+.28*road));
   }
   if(party){
+   // Longitudinal wet reflections and segmented luminous curbs stream
+   // past the camera. Fade the small markings before they alias at distance.
    float wet=noise(vec2(x*21.,dist*.27));
    vec3 rail=x<0.?vec3(.09,.67,1.):vec3(1.,.12,.42);
-   float streak=pow(.5+.5*cos(dist*.57),6.);
+   float sweep=1.-smoothstep(36.,122.,z);
+   float streak=pow(.5+.5*cos(dist*.39),4.)*sweep;
+   float kerb=1.-smoothstep(.27,.32,abs(road-6.02));
+   float bars=smoothstep(-.44,.44,cos(.34*dist+road*2.3));
+   tar+=kerb*mix(rail*.32,vec3(.59,.64,.81),bars)*sweep*(.53+.33*D);
+   // Short groups of three inlaid arrows on each side of the racing line.
+   float chevron=mod(dist+abs(road-3.29)*2.8,280.);
+   float marks=abs(mod(chevron,11.)-5.5);
+   float chevrons=(1.-smoothstep(.64,1.62,marks))*(1.-smoothstep(.64,.72,abs(road-3.29)));
+   tar+=mix(rail,vec3(1.),.44)*chevrons*step(chevron,33.)*sweep*(.57+.55*B);
+   float tread=noise(vec2(x*41.,dist*.076));
+   tar+=rail*(.07+.18*B)*sq(tread)*smoothstep(1.3,5.,road)*sweep;
    tar+=rail*(.13+B)*(.17+.73*streak)*exp(-.46*margin);
    tar+=rail*(.085+.24*wet)*exp(-1.9*abs(road-3.8))*smoothstep(.3,.91,wet);
    tar+=vec3(1.,.025,.1)*(.07+.42*wet)*exp(-sq((road-.69)*4.)-sq((z-4.65)*.53));

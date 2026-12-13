@@ -1,16 +1,17 @@
 import { musicalHistory } from '../musicalMotion';
 import { destination } from './destinations';
-import { highwaySpeed, citySpeed, partySpeed } from './drive';
+import { highwaySpeed, citySpeed, partyHeight, partyBend, type PartyRide } from './drive';
 import { glow, type Frame } from './foreground';
 const paths = new Map<string, Path2D>();
 function coupe({ c, w, h, t, m, kick }: Frame, party: boolean, turn: number) {
-  const size = Math.min(h * 0.00138, w * 0.00178);
+  const size = Math.min(h * (party ? 0.00124 : 0.00138), w * 0.00178);
   const bass = m.levels.bass,
     beat = kick,
     shine = 0.5 + 0.5 * Math.cos(t * 5.32);
   c.save();
-  c.translate(w * 0.5 + h * turn * 0.029, h * 0.748);
-  c.rotate(turn * 0.045);
+  // On the raceway the tail swings slightly outside the turn.
+  c.translate(w * 0.5 + h * turn * (party ? -0.034 : 0.029), h * (party ? 0.772 : 0.748));
+  c.rotate(turn * (party ? -0.054 : 0.045));
   c.transform(1, 0, -turn * 0.32, 1, 0, 0);
   c.scale(size, size);
   function paint(d: string, fill: string | CanvasGradient) {
@@ -59,6 +60,27 @@ function coupe({ c, w, h, t, m, kick }: Frame, party: boolean, turn: number) {
     c.fillStyle = '#45405a';
     for (let j = 0; j < 7; j++) c.fillRect(21 + j * 7, 6, 3, 5);
     for (let j = 0; j < 4; j++) c.fillRect(19 + j * 13, 30, 1.3, 11);
+    if (party && bass > 0.01) {
+      // Taper the exhaust into the slipstream behind the two outlets.
+      const length = 32 + bass * 146;
+      const jet = c.createLinearGradient(0, 28, 0, 28 + length);
+      jet.addColorStop(0, '#fff7fd');
+      jet.addColorStop(0.14, '#50dcffcd');
+      jet.addColorStop(0.52, '#6744ff6e');
+      jet.addColorStop(1, '#861bff00');
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = Math.min(1, bass * 1.5);
+      c.fillStyle = jet;
+      c.beginPath();
+      c.moveTo(75, 28);
+      c.lineTo(93, 28);
+      c.lineTo(84 + length * 0.43, 28 + length);
+      c.closePath();
+      c.fill();
+      glow(c, 84, 31, 31, '#47bcff', bass);
+      c.restore();
+    }
     c.strokeStyle = '#8d859f';
     c.lineWidth = 1.4;
     c.beginPath();
@@ -79,29 +101,37 @@ function coupe({ c, w, h, t, m, kick }: Frame, party: boolean, turn: number) {
   c.fillText('KTV420', 0, 23);
   c.restore();
 }
-export function motor(frame: Frame, desert: boolean, party = false) {
+export function motor(frame: Frame, desert: boolean, ride?: PartyRide) {
   const { w, h, t, c, m } = frame,
     horizon = h * (desert ? 0.49 : 0.44),
-    travel = t * (desert ? highwaySpeed : party ? partySpeed : citySpeed);
+    travel = ride?.travel ?? t * (desert ? highwaySpeed : citySpeed);
+  const party = !!ride;
+  const eye = party ? partyHeight : 2.16;
   const { drums } = m.levels;
   const kick = frame.kick;
-  const lift = party
-    ? 0.205 * Math.sin(t * 0.52) + 0.113 * Math.sin(t * 0.27)
-    : 0.083 * Math.sin(t * 0.38) + 0.059 * Math.sin(t * 0.19);
-  const center = (z: number) => w * 0.5 + h * lift * (1 - Math.exp(-Math.max(0, z - 5) / (party ? 39 : 63)));
+  const lift = ride?.turn ?? 0.083 * Math.sin(t * 0.38) + 0.059 * Math.sin(t * 0.19);
+  const center = (z: number) =>
+    w * 0.5 + h * (ride ? partyBend(ride, z) : lift * (1 - Math.exp(-Math.max(0, z - 5) / 63)));
+  if (ride) {
+    c.save();
+    c.translate(w * 0.5, horizon);
+    c.rotate(-ride.bank);
+    c.translate(-w * 0.5, -horizon);
+  }
   // Fade the gantry in along the horizon.
   const distance = (162 - (travel % 420) + 420) % 420;
-  const signVisible = !desert && distance > 2 && distance < 240 && (travel + distance) % 1680 < 1370;
+  const range = party ? 306 : 240;
+  const signVisible = !desert && distance > 2 && distance < range && (travel + distance) % 1680 < 1370;
   const poleScale = signVisible ? h / distance : 0;
-  const signScale = poleScale * (party ? 2 : 1);
-  const signY = horizon - 4.55 * poleScale;
-  const signOpacity = Math.min(1, (240 - distance) / 94);
+  const signScale = poleScale * (party ? 2.5 : 1);
+  const signY = horizon - (6.71 - eye) * poleScale;
+  const signOpacity = Math.min(1, (range - distance) / 94);
   if (signVisible) {
     const scale = poleScale,
       y = signY;
-    // The faster drive gets twice the letter and panel size. Keep the bottom
+    // Enlarge the signs at racing speed. Keep the bottom
     // edge and the supports fixed so the whole road stays visible underneath.
-    const span = (party ? 13.1 : 8.58) * scale;
+    const span = party ? 6.55 * signScale : 8.58 * scale;
     c.save();
     c.globalAlpha = signOpacity;
     const steel = c.createLinearGradient(0, y - 1.5 * signScale, 0, y);
@@ -159,7 +189,7 @@ export function motor(frame: Frame, desert: boolean, party = false) {
     const z = 12 * (i + 1) - (travel % 12);
     if (z < 2) continue;
     const k = h / z,
-      y = horizon + k * 2.16,
+      y = horizon + k * eye,
       mid = center(z);
     // Poles stop at the tunnel entrance. The exit emerges in the distance.
     if (!desert && (travel + z) % 1680 >= 1380) continue;
@@ -193,11 +223,11 @@ export function motor(frame: Frame, desert: boolean, party = false) {
       c.lineTo(x, top + k * 0.41);
       c.quadraticCurveTo(x, top, cx, top);
       c.stroke();
-      if (party && z < 48) {
+      if (party && z < 64) {
         // Project the lamp's recent path into the edge of the frame.
-        const behind = z + 2.15;
+        const behind = z + 4.9;
         const px = center(behind) + (side * h * 5.58) / behind,
-          py = horizon - (4.19 * h) / behind;
+          py = horizon - ((6.35 - eye) * h) / behind;
         const trail = c.createLinearGradient(px, py, cx, top);
         trail.addColorStop(0, '#5c3dff00');
         trail.addColorStop(1, side > 0 ? '#ff6486ba' : '#89dbffba');
@@ -242,7 +272,7 @@ export function motor(frame: Frame, desert: boolean, party = false) {
         const id = Math.round((z + travel) / 15);
         const power = m.levels.other * (0.49 + m.texture[id % 3]);
         c.save();
-        c.translate(origin, horizon + k * 1.14);
+        c.translate(origin, horizon + k * (eye - 1.02));
         c.rotate(-side * (0.66 + 0.49 * Math.cos(t * 1.08 + id * 0.16)));
         const beam = c.createLinearGradient(0, 0, 0, -11 * k);
         beam.addColorStop(0, side < 0 ? '#b363ff' : '#ff8b32');
@@ -275,7 +305,8 @@ export function motor(frame: Frame, desert: boolean, party = false) {
     // In Party the beams and street lamps would wash out the lettering.
     if (signVisible) panels();
   }
-  if (!desert) coupe(frame, party, lift * (party ? 3.1 : 1.65));
+  if (ride) c.restore();
+  if (!desert) coupe(frame, party, lift * (party ? 2.36 : 1.65));
 }
 
 export function traceRibbon({ c, w, h, t, m }: Frame, side: number, bend: number, envelope: Float32Array) {
@@ -289,11 +320,11 @@ export function traceRibbon({ c, w, h, t, m }: Frame, side: number, bend: number
     prevY = 0;
   // A tight turn can project the inner wall back over itself at the
   // horizon. Ease the bend out monotonically and run past both edges.
-  const reach = Math.max(h, w * 0.51);
+  const reach = Math.max(h, w * 0.54);
 
   for (let i = 0; i < envelope.length; i++) {
     const u = i / (envelope.length - 1);
-    const x = w * 0.5 + bend * (1 - u) ** 3 + side * (h * 0.044 + reach * u);
+    const x = w * 0.5 + bend * (1 - u) ** 2 + side * (h * 0.044 + reach * u);
     const y = h * (0.44 + u * (0.14 - 0.4 * envelope[i] - 0.15 * Math.sin(27 * u - 4 * t) * voice));
     if (i === 0) c.moveTo(x, y);
     else c.quadraticCurveTo(prevX, prevY, (prevX + x) / 2, (prevY + y) / 2);
