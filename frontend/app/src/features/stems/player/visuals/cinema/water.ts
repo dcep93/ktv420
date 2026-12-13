@@ -96,19 +96,21 @@ vec3 scene(vec2 p){
  vec3 shallow=scuba?vec3(.031,.705,.753):vec3(.017,.394,.628);
  // Low frequencies lift the deep blue. The shafts open with the voice,
  // while percussion catches the surface and the moving caustics below.
- deep+=vec3(.003,.096,.155)*B;
- shallow+=vec3(.045,.092,.062)*O;
+ float beat=max(kick,.67*D);
+ float swell=exp(-sq((depth-.68+.062*rays)*4.8));
+ deep+=vec3(.006,.23,.41)*B*(.16+swell);
+ shallow+=vec3(.056,.07,.038)*O;
  vec3 col=mix(deep,shallow,pow(p.y,1.85));
  float threads=pow(max(rays-.18,0.),3.)*exp(-1.65*depth);
  // Let syllables glint in the shafts without changing their spread or the fish.
- float sunlight=mix(V,vocalLight,.28);
- col+=vec3(.38,.74,.78)*threads*(.11+.61*sunlight);
- col+=vec3(.33,.84,.87)*sq(rays)*exp(-depth*2.76)*(.13+.13*V);
- col+=vec3(.67,.97,.96)*exp(-sun*(6.7-1.8*V))*(.38+.38*sunlight);
+ float sunlight=mix(V,vocalLight,.78)*(.52+.48*smoothstep(0.,.31,depth));
+ col+=vec3(.38,.74,.78)*threads*(.08+1.34*sunlight);
+ col+=vec3(.33,.84,.87)*sq(rays)*exp(-depth*2.76)*(.09+.30*sunlight);
+ col+=vec3(.67,.97,.96)*exp(-sun*(6.7-1.8*V))*(.22+.48*sunlight);
  vec2 surface=vec2(p.x*7.,2.7/(depth+.11));
  surface.y+=1.8*noise(surface*.81+vec2(.15*t,.29*t));
  float shimmer=cloud(surface+vec2(.079*t,t*.18));
- col+=vec3(.6,.86,.91)*exp(-depth*13.)*smoothstep(.39,.74,shimmer)*(.36+.79*D);
+ col+=vec3(.6,.86,.91)*exp(-depth*9.)*smoothstep(.39,.74,shimmer)*(.19+1.36*beat);
  for(int i=0;i<3;i++){
   float j=float(i);
   float x=p.x*(3.+j)+j*11.;
@@ -124,9 +126,12 @@ vec3 scene(vec2 p){
   vec2 uv=vec2(p.x*5.,5./(.22+p.y));
   float n=noise(uv*.83+vec2(.21*t,0.));
   float net=exp(-9.*abs(sin(uv.x+n*4.)+sin(uv.y-n*2.+.25*t)));
-  vec3 sand=vec3(.23,.58,.62)*(.53+.32*n+(.07+.27*D)*net+.21*O+.085*noise(uv*8.));
+  vec3 sand=vec3(.23,.58,.62)*(.53+.32*n+(.06+1.19*beat)*net+.29*O+.085*noise(uv*8.));
   col=mix(col,sand,1.-smoothstep(h-.11,h+.014,p.y));
  }
- col+=stars(p*.24+vec2(.00092*t,-.0014*t))*(.16+.47*O);
+ // The other instruments pick out patches of luminous plankton in the current.
+ float shoal=smoothstep(.38,.78,noise(p*5.+vec2(.017*t,.032*t)));
+ col+=vec3(.06,.54,.49)*shoal*(.26*O+.32*bands.y)*depth;
+ col+=vec3(.58,1.,.89)*stars(p*.24+vec2(.00092*t,-.0014*t))*(.16+shoal*(2.4*O+3.*bands.z));
  return col;
 }`;

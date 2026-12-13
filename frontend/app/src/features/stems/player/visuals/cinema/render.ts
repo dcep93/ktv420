@@ -6,7 +6,7 @@ import { harbor, storm } from './skylines';
 import { light } from './light';
 import { coast, reef } from './water';
 import { drive, partyRide } from './drive';
-import { tank } from './ocean';
+import { tank, waterLight } from './ocean';
 import { shore } from './foreground';
 import { motor } from './motor';
 
@@ -23,8 +23,6 @@ const sources = {
 };
 export type Cinema = keyof typeof sources;
 const responseRates: Partial<Record<Cinema, number>> = {
-  aquarium: 2.6,
-  scuba: 2.6,
   'stem-weather': 2.1,
   'night-city': 3,
   'gta-6': 7,
@@ -139,10 +137,15 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
   const underwater = type === 'aquarium' || type === 'scuba';
   const ease = (a: number, b: number, rate: number) =>
     !b || dt < 0 || dt > 0.5 ? b : a + (b - a) * (1 - Math.exp(-rate * dt));
-  for (const role of musicalRoles) {
-    const rate = underwater && role === 'drums' ? 4.6 : (responseRates[type] ?? (role === 'bass' ? 8 : 17));
-    flow[role] = ease(flow[role], m.levels[role], rate);
+  // Underwater lights follow the existing audio envelopes. The swimmers
+  // ease into their own strokes from note times, independently of light.
+  if (!underwater) {
+    for (const role of musicalRoles) {
+      const rate = responseRates[type] ?? (role === 'bass' ? 8 : 17);
+      flow[role] = ease(flow[role], m.levels[role], rate);
+    }
   }
+  const music = { ...m, levels: underwater ? waterLight(m) : flow };
   const pulse = musicalPulse(m, 'drums', 8);
   state.strike = type === 'gta-6' ? ease(state.strike, pulse, 8) : pulse;
   const layer = beginVisualizer(canvas);
@@ -175,7 +178,7 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     gl.uniform2f(program.res, width, height);
     const ride = type === 'gta-party' ? partyRide(t, w / h) : undefined;
     if (ride) gl.uniform4f(program.ride, ride.travel, ride.turn, ride.ahead, ride.bank);
-    const { drums, bass, vocals, other } = flow;
+    const { drums, bass, vocals, other } = music.levels;
     gl.uniform4f(program.music, drums, bass, vocals, other);
     gl.uniform1f(program.vocalLight, m.vocalLight);
     gl.uniform3f(program.hits, state.strike, pulse, Math.max(-1, m.gestures.drums.lastHit));
@@ -183,7 +186,7 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (host) c.clearRect(0, 0, w, h);
     else c.drawImage(world, 0, 0, w, h);
-    const frame = { c, w, h, t, m: { ...m, levels: flow }, kick: state.strike };
+    const frame = { c, w, h, t, m: music, kick: state.strike };
     if (type === 'beach') shore(frame);
     else if (underwater) tank(frame, type === 'scuba');
     else if (ride) motor(frame, false, ride);

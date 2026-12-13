@@ -148,7 +148,7 @@ test('Highway palette evolves continuously across minute boundaries and wraparou
   assert.ok(Number.isFinite(highwayHue(NaN)));
 });
 
-const artModes = ['signal-loom', 'ink-tank', 'resonance-plate', 'glassworks', 'beach', 'aquarium', 'rock-show', 'disco-ball'] as const;
+const artModes = ['signal-loom', 'ink-tank', 'resonance-plate', 'glassworks', 'beach', 'aquarium', 'scuba', 'rock-show', 'disco-ball'] as const;
 for (const mode of artModes) test(`${mode} is bounded at full height, supports solos and clears every muted layer`, async () => {
   const { drawArtScene, resetArtScene } = await import('../stems/player/visuals/artScenes');
   for (const [width, height] of [[360, 210], [1600, 360], [2400, 1200]]) {
@@ -233,5 +233,55 @@ test('underwater scenes keep balanced, finite geometry on long swims and seeks',
         assert.ok(s.read().marks > 100);
       }
     }
+  }
+});
+
+test('underwater lighting catches attacks before the swimmers follow, then clears on mute', async () => {
+  const { swimStroke, waterLight } = await import('../stems/player/visuals/cinema/ocean');
+  const { createMusicalMotion, updateMusicalMotion } = await import('../stems/player/visuals/musicalMotion');
+  for (const fps of [30, 60, 120]) {
+    const m = createMusicalMotion();
+    const voices = ['drums', 'bass', 'other'].map(role => voice(role));
+    updateMusicalMotion(m, [], 0, true);
+    updateMusicalMotion(m, voices, 1 / fps, true);
+    assert.equal(swimStroke(m, 'bass', 0), 0);
+    assert.equal(swimStroke(m, 'drums', 0), 0);
+    updateMusicalMotion(m, voices, 2 / fps, true);
+    const attack = waterLight(m);
+    assert.ok(attack.bass > .4 && attack.other > .3);
+    for (let i = 3; i <= 1 + fps / 10; i++) updateMusicalMotion(m, voices, i / fps, true);
+    const stroke = swimStroke(m, 'bass', 0);
+    assert.ok(stroke > .5 && stroke < .8);
+    assert.equal(swimStroke(m, 'bass', .12), 0, 'the back of the school waits its turn');
+    assert.ok(swimStroke(m, 'drums', 0) > .9);
+    updateMusicalMotion(m, voices, m.time, false);
+    assert.equal(swimStroke(m, 'bass', 0), stroke);
+    updateMusicalMotion(m, [], m.time, false);
+    assert.equal(swimStroke(m, 'bass', 0), 0);
+    assert.equal(swimStroke(m, 'drums', 0), 0);
+    assert.deepEqual(waterLight(m), { drums: 0, bass: 0, vocals: 0, other: 0 });
+  }
+});
+
+test('overlapping underwater strokes stay bounded and relax between phrases', async () => {
+  const { swimStroke } = await import('../stems/player/visuals/cinema/ocean');
+  const { createMusicalMotion } = await import('../stems/player/visuals/musicalMotion');
+  for (const role of ['drums', 'bass'] as const) {
+    const m = createMusicalMotion();
+    const hits = m.gestures[role];
+    hits.count = 2;
+    hits.times.set([0, role === 'bass' ? .25 : .1]);
+    hits.strengths.fill(.95);
+    let previous = 0, peak = 0;
+    for (let i = 0; i <= 120; i++) {
+      m.time = i / 120;
+      const current = swimStroke(m, role, .1);
+      assert.ok(current >= 0 && current <= 1);
+      assert.ok(Math.abs(current - previous) < .15);
+      peak = Math.max(peak, current);
+      previous = current;
+    }
+    assert.ok(peak > .95);
+    assert.equal(previous, 0);
   }
 });

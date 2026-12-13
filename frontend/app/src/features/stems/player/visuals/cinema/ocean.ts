@@ -1,6 +1,7 @@
 import { reefImage } from '../sceneImage';
 import { seed } from '../artSceneState';
-import type { Frame } from './foreground';
+import { glow, type Frame } from './foreground';
+import { musicalPulse, type MusicalMotion } from '../musicalMotion';
 
 type Brush = CanvasRenderingContext2D;
 const tau = Math.PI * 2;
@@ -57,7 +58,7 @@ function whaleShark(c: Brush, t: number, light: number) {
   c.fill();
   c.save();
   c.clip();
-  c.globalAlpha *= 0.49 + light * 0.32;
+  c.globalAlpha = 0.25 + light * 0.75;
   c.fillStyle = '#a4e1e4';
   c.beginPath();
   for (let i = 0; i < 41; i++) {
@@ -195,7 +196,7 @@ function queen(c: Brush, phase: number, light: number) {
       c.moveTo(x, y);
       c.quadraticCurveTo(x - 0.024, y + 0.019, x, y + 0.038);
     }
-  c.strokeStyle = 'rgba(248,218,109,' + (0.24 + 0.38 * light) + ')';
+  c.strokeStyle = 'rgba(248,218,109,' + (0.15 + 0.85 * light) + ')';
   c.lineWidth = 0.006;
   c.stroke();
   c.beginPath();
@@ -267,8 +268,68 @@ function outcrop(c: Brush, w: number, h: number, t: number, light: number) {
   for (let i = 0; i < 9; i++) oval(c, -0.008, -0.146 + i * 0.029, 0.013, 0.004, '#74531fa1');
   c.restore();
 }
-export function tank({ c, w, h, t, m }: Frame, scuba: boolean) {
-  const { drums, bass, vocals, other } = m.levels;
+// Keep headroom for attacks even in a sustained, full mix.
+export function waterLight(m: MusicalMotion) {
+  return {
+    ...m.levels,
+    bass: 0.58 * m.levels.bass + 0.42 * musicalPulse(m, 'bass', 5),
+    other: 0.66 * m.levels.other + 0.34 * musicalPulse(m, 'other', 5),
+  };
+}
+
+// A stroke takes time even on a sharp attack. Ease both ends and blend
+// overlapping notes so a busy part can't throw a swimmer off its path.
+export function swimStroke(m: MusicalMotion, role: 'drums' | 'bass', delay: number) {
+  const hits = m.gestures[role];
+  const attack = role === 'drums' ? 0.09 : 0.17;
+  const duration = role === 'drums' ? 0.39 : 0.61;
+  let rest = 1;
+  for (let i = hits.count - 1; i >= 0; i--) {
+    const age = m.time - hits.times[i] - delay;
+    if (age >= duration) break;
+    if (age <= 0) continue;
+    const u = age < attack ? age / attack : (duration - age) / (duration - attack);
+    rest *= 1 - hits.strengths[i] * u * u * (3 - 2 * u);
+  }
+  return 1 - rest;
+}
+
+// Each drum attack releases a small cluster into the diver's bubble trail.
+// Anchor each cluster to its onset so it keeps its shape as older hits expire.
+function exhale(c: Brush, w: number, h: number, unit: number, m: MusicalMotion) {
+  const hits = m.gestures.drums;
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  c.strokeStyle = '#a9faff';
+  c.fillStyle = '#f4ffff';
+  for (let i = 0; i < hits.count; i++) {
+    const age = m.time - hits.times[i];
+    if (age >= 0.8) continue;
+    const strength = hits.strengths[i];
+    const origin = hits.times[i] * 113;
+    const x = w * (0.73 + 0.12 * (seed(origin) - 0.5));
+    c.globalAlpha = strength * (1 - age / 0.8) ** 2;
+    for (let j = 0; j < 9; j++) {
+      const id = origin + j * 7;
+      const dx = (seed(id + 1) - 0.5) * (0.058 + age * 0.26) + 0.013 * Math.sin(age * 7 + j);
+      const y = h * (0.89 - age * (0.31 + 0.23 * seed(id + 2)) - 0.037 * seed(id));
+      const r = unit * (0.003 + 0.011 * seed(id + 3)) * (0.55 + strength * 0.55 + age);
+      c.lineWidth = Math.max(0.6, r * 0.16);
+      c.beginPath();
+      c.ellipse(x + dx * unit, y, r, 0.86 * r, dx * 4, 0, tau);
+      c.stroke();
+      c.beginPath();
+      c.arc(x + dx * unit - 0.28 * r, y - 0.45 * r, r * 0.21, 0, tau);
+      c.fill();
+    }
+  }
+  c.restore();
+}
+
+export function tank({ c, w, h, t, m, kick }: Frame, scuba: boolean) {
+  const { drums, vocals, other } = m.levels;
+  const beat = Math.max(kick, drums * 0.67);
+  const glint = Math.min(1, other * 1.1 + m.texture[2] * 0.48);
   const unit = Math.min(h, w * 0.81);
   if (scuba) {
     c.save();
@@ -276,8 +337,8 @@ export function tank({ c, w, h, t, m }: Frame, scuba: boolean) {
     c.rotate(0.009 * Math.sin(t * 0.13));
     c.translate(-w * 0.5 + unit * 0.012 * Math.sin(0.21 * t), -h * 0.5 + unit * 0.01 * Math.cos(0.25 * t));
   }
-  // Individual tails move quickly. School paths, heading and body height
-  // depend on transport time, with only a few pixels of musical displacement.
+  // Bass notes travel from the front of each school to the back. Flanks
+  // catch the light as the fish bank, then settle back into the current.
   for (let group = 0; group < 3; group++) {
     const dir = group === 1 ? -1 : 1;
     const u = ((t * 0.016 + group * 0.57 + 0.39) % 1.71) - 0.36;
@@ -289,9 +350,13 @@ export function tank({ c, w, h, t, m }: Frame, scuba: boolean) {
       const wave = Math.sin(t * 0.26 + phase + lateral * 3);
       const y = 0.23 + 0.22 * group + (seed(i + 74) - 0.5) * 0.12 + 0.047 * Math.sin(t * 0.156 + 5 * x) + 0.009 * wave;
       const length = unit * (0.016 + 0.019 * seed(i + 11) + group * 0.003);
-      c.globalAlpha = 0.41 + group * 0.14;
-      flank(c, x * w, y * h, length, dir, 0.084 * wave);
-      dart(c, phase + t * 3.28 + drums * 0.26, scuba ? '#55bcff' : '#bde4ed');
+      const lag = (0.26 - dir * lateral) * 0.42;
+      const bank = swimStroke(m, 'bass', lag);
+      const lift = swimStroke(m, 'bass', lag + 0.065);
+      c.globalAlpha = Math.min(1, 0.39 + group * 0.12 + bank * 0.53);
+      flank(c, x * w, y * h - unit * 0.034 * lift, length, dir, 0.084 * wave - 0.36 * bank + 0.21 * lift);
+      c.scale(1, 1 + 0.58 * bank);
+      dart(c, phase + t * 3.28 + 1.5 * bank, scuba ? '#55bcff' : '#bde4ed');
       c.restore();
     }
   }
@@ -308,7 +373,7 @@ export function tank({ c, w, h, t, m }: Frame, scuba: boolean) {
         0.11 * Math.sin(t * 0.28 + i),
       );
       c.globalAlpha = 0.61;
-      ray(c, t * 0.78 + i + 0.11 * bass);
+      ray(c, t * 0.78 + i + 0.19 * swimStroke(m, 'bass', i * 0.06));
       c.restore();
     }
     // Alternate passes at different depths so the animal can leave the frame
@@ -322,50 +387,60 @@ export function tank({ c, w, h, t, m }: Frame, scuba: boolean) {
     flank(
       c,
       x,
-      h * ((returning ? 0.57 : 0.458) + 0.062 * Math.sin(t * 0.137) + 0.004 * bass),
+      h * ((returning ? 0.57 : 0.458) + 0.062 * Math.sin(t * 0.137)),
       unit * (returning ? 0.63 : 0.89),
       returning ? -1 : 1,
       0.043 * Math.sin(0.17 * t),
     );
-    whaleShark(c, t, other);
+    whaleShark(c, t, glint);
     c.restore();
     // Soft translucent moon jellies drift in the near water.
     for (let i = 0; i < 5; i++) {
       const x = w * (0.12 + 0.18 * i + 0.039 * Math.sin(0.11 * t + i));
-      const y = h * (0.787 + 0.069 * Math.sin(t * 0.29 + i * 4.6) + 0.004 * drums);
+      const pump = swimStroke(m, 'drums', i * 0.016);
+      const y =
+        h * (0.787 + 0.069 * Math.sin(t * 0.29 + i * 4.6)) - unit * 0.014 * swimStroke(m, 'drums', 0.07 + i * 0.016);
       const r = unit * (0.021 + 0.028 * seed(i + 68)) * (1 + 0.07 * Math.sin(t * 1.46 + i));
-      c.strokeStyle = '#d9b7fd5e';
+      const bell = r * (1 - 0.21 * pump);
+      glow(c, x, y, r * 2.6, '#a989ff', 0.31 * beat);
+      c.strokeStyle = 'rgba(217,183,253,' + (0.32 + 0.49 * pump) + ')';
       c.lineWidth = r * 0.023;
       for (let j = 0; j < 9; j++) {
         c.beginPath();
         for (let k = 0; k < 15; k++) {
           const u = k / 14;
           c.lineTo(
-            x + r * ((j - 4) * 0.18 + 0.27 * u * Math.sin(t * 1.02 - u * 6 + j * 0.49)),
+            x + bell * (j - 4) * 0.18 + r * 0.27 * u * Math.sin(t * 1.02 - u * 6 + j * 0.49),
             y + u * r * (1.4 + seed(j + i) * 1.27),
           );
         }
         c.stroke();
       }
       c.beginPath();
-      c.ellipse(x, y, r, r * (0.71 + 0.093 * Math.sin(t * 1.46 + i)), 0, Math.PI, tau);
-      for (let j = 1; j <= 6; j++) c.quadraticCurveTo(x + r * (1.167 - j / 3), y + 0.24 * r, x + r * (1 - j / 3), y);
+      c.ellipse(x, y, bell, r * (0.71 + 0.25 * pump + 0.093 * Math.sin(t * 1.46 + i)), 0, Math.PI, tau);
+      for (let j = 1; j <= 6; j++)
+        c.quadraticCurveTo(x + bell * (1.167 - j / 3), y + 0.24 * r, x + bell * (1 - j / 3), y);
       c.fillStyle = shade(c, y - r, y, '#b28cfe24', '#e9d8ff47', '#a789ef67');
       c.fill();
+      c.lineWidth = Math.max(0.75, r * 0.052);
+      c.strokeStyle = 'rgba(245,220,255,' + (0.11 + 0.86 * beat) + ')';
+      c.stroke();
     }
   } else {
     for (let i = 0; i < 5; i++) {
-      if (i === 3) outcrop(c, w, h, t, 0.28 * vocals + 0.52 * other + 0.2 * drums);
+      if (i === 3) outcrop(c, w, h, t, 0.24 * vocals + 0.76 * glint);
       const dir = i % 2 ? 1 : -1;
       const u = ((t * (0.024 + i * 0.001) + 0.27 * i) % 1.55) - 0.26;
       const x = w * (dir === 1 ? u : 1 - u);
-      const y = h * (0.35 + i * 0.105 + 0.069 * Math.sin(i + t * 0.37) + 0.006 * drums);
-      flank(c, x, y, unit * (0.081 + i * 0.029), dir, 0.109 * Math.cos(t * 0.37 + i));
+      const flick = swimStroke(m, 'drums', seed(i + 35) * 0.085);
+      const y = h * (0.35 + i * 0.105 + 0.069 * Math.sin(i + t * 0.37));
+      flank(c, x, y, unit * (0.081 + i * 0.029), dir, 0.109 * Math.cos(t * 0.37 + i) - 0.105 * flick);
       c.globalAlpha = 0.44 + 0.11 * i + 0.1 * other;
-      queen(c, t * (2.46 - 0.17 * i) + i, other);
+      queen(c, t * (2.46 - 0.17 * i) + i + 1.6 * flick, glint);
       c.restore();
     }
     c.restore();
+    exhale(c, w, h, unit, m);
   }
   // Moving glints wash across the silhouettes as well as the open water.
   c.save();
@@ -378,7 +453,7 @@ export function tank({ c, w, h, t, m }: Frame, scuba: boolean) {
   c.fillStyle = spill;
   for (let i = -3; i <= 3; i++) {
     const lateral = i * 0.23 + 0.07 * Math.cos(t * 0.15 + i);
-    c.globalAlpha = (0.009 + 0.043 * vocals + 0.022 * drums) * (0.7 + 0.3 * Math.cos(i * 4 + t * 0.4));
+    c.globalAlpha = (0.009 + 0.12 * m.vocalLight + 0.068 * beat) * (0.7 + 0.3 * Math.cos(i * 4 + t * 0.4));
     c.beginPath();
     c.moveTo(cx + h * lateral * 0.51, 0);
     c.lineTo(cx + h * (lateral * 0.51 + 0.035), 0);
