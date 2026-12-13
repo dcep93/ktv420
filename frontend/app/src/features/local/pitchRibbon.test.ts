@@ -1,22 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawPitchRibbon, pitchCenter, pitchHeight, pitchOpacity, pitchRange } from '../stems/player/visuals/pitchRibbon';
+import { drawPitchRibbon, pitchHeight, pitchOpacity, pitchRange } from '../stems/player/visuals/pitchRibbon';
 import { PitchEstimator, pitchWindowSize } from '../stems/player/visuals/pitchAnalysis';
 import { signalRms } from '../stems/player/visuals/analysis';
 import { supportsVisualizer, visualizerOptions } from '../stems/player/visualizerOptions';
-
-test('pitch register tracks tones and chords, rejects silence, and is independent of gain', () => {
-  const bins = new Float32Array(1024).fill(-Infinity);
-  // 48 kHz / 2048 = 23.4375 Hz per bin.
-  bins[8] = -20;
-  assert.ok(Math.abs(pitchCenter(bins, 48000)! - 187.5) < 1e-6);
-  bins[8] = -40;
-  assert.ok(Math.abs(pitchCenter(bins, 48000)! - 187.5) < 1e-6);
-  bins[32] = -40;
-  assert.ok(Math.abs(pitchCenter(bins, 48000)! - 375) < 1e-6);
-  bins.fill(-Infinity); assert.equal(pitchCenter(bins, 48000), null);
-  bins.fill(NaN); assert.equal(pitchCenter(bins, 48000), null);
-});
 
 test('octaves have equal vertical spacing; quiet active passages stay visible and silence is empty', () => {
   assert.equal(pitchHeight(55), 0); assert.equal(pitchHeight(3520), 1);
@@ -42,7 +29,7 @@ function tone(hz: number, rate: number, harmonics = [1], gain = .15, offset = .1
 }
 test('periodicity follows low melodies and changing harmonics, independently of gain',()=>{
   const estimator = new PitchEstimator();
-  for(const rate of [44100,48000,96000]) for(const hz of [41.2,55,65.4,73.4,82.4,110,220,440,880,1318.5]) {
+  for(const rate of [44100,48000,96000]) for(const hz of [30.87,41.2,55,65.4,73.4,82.4,110,220,440,880,1318.5]) {
     for(const harmonics of [[1],[.25,1,.4],[0,1,.65]]) {
       const actual=estimator.estimate(tone(hz,rate,harmonics),rate);
       assert.ok(actual!==null && Math.abs(12*Math.log2(actual/hz))<.25,`${rate}Hz: expected ${hz}, got ${actual}; ${harmonics}`);
@@ -72,12 +59,17 @@ function preparedTimeline() {
     levels:Float32Array.from({length:count},(_,i)=>i%48>40?0:.04),hues:new Float32Array(count).fill(35),
     ready:new Uint8Array(count).fill(1),revision:1,failed:false};
 }
-test('source range is deterministic after seeks and shows two-semitone movement',()=>{
-  const timeline=preparedTimeline(),before=pitchRange(timeline,12);
-  pitchRange(timeline,180);assert.deepEqual(pitchRange(timeline,12),before);
+test('one scale spans both passages of a stem and ignores isolated octave errors',()=>{
+  const timeline=preparedTimeline();
+  timeline.pitches[13]=Math.log2(1500);
+  const before=pitchRange(timeline);
   assert.ok((2/12)/(before.high-before.low)>.075);
-  const next=pitchRange(timeline,12+1/60);
-  assert.ok(Math.abs(next.low-before.low)<.01);
+  assert.ok(before.high<Math.log2(1500));
+  timeline.pitches.fill(Math.log2(440),3000);
+  timeline.revision++;
+  const range=pitchRange(timeline);
+  assert.ok(range.low<Math.log2(55) && range.high>Math.log2(440));
+  assert.equal(pitchRange(timeline),range);
 });
 test('preloaded renderer shows the future while paused, preserves geometry on seek, and offsets pitch',()=>{
   let depth=0,trace:unknown[][]=[];

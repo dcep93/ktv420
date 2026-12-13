@@ -53,3 +53,27 @@ test('low notes bordering rests do not spike into a noisy high register',()=>{
   const result=analyze([samples]);
   for(let i=0;i<result.pitches.length;i++)if(result.levels[i]>.004)assert.ok(Math.abs(result.pitches[i]-Math.log2(55))<.15,`spike at ${i*PITCH_STEP}s`);
 });
+
+test('broadband sound keeps its level without drawing a false pitch or borrowing across a rest', () => {
+  let seed = 52;
+  const input = Float32Array.from({length:rate*2}, (_,i) => {
+    const t=i/rate;
+    if(t<.5 || t>1.5)return .09*Math.sin(2*Math.PI*220*t);
+    if(t<.6 || t>1.4)return 0;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return .2*(seed/2**32-.5);
+  });
+  const {pitches,levels}=analyze([input]);
+  assert.ok(levels[20]>.03);
+  assert.ok(pitches.slice(11,30).every(Number.isNaN));
+  assert.ok(Math.abs(2**pitches[7]-220)<1);
+  assert.ok(Math.abs(2**pitches[34]-220)<1);
+});
+
+test('a quiet 50ms break between equal tones stays silent',()=>{
+  const data=Float32Array.from({length:rate},(_,i)=>Math.abs(i/rate-.5)<.025?0:.08*Math.sin(2*Math.PI*110*i/rate));
+  const {pitches,levels}=analyze([data]);
+  assert.equal(levels[10],0);
+  assert.ok(Number.isNaN(pitches[10]));
+  assert.ok(Math.abs(2**pitches[9]-110)<1 && Math.abs(2**pitches[11]-110)<1);
+});

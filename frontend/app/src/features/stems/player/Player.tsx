@@ -71,10 +71,10 @@ type SpotlightIntent =
     kind: "output";
     name: string;
   };
-type SpotlightLevel = "track" | "track-with-selectors";
+// Old recordings can contain the former selector step. Both levels mean expanded.
 type SpotlightState = {
   intent: SpotlightIntent;
-  level: SpotlightLevel;
+  level: "track" | "track-with-selectors";
 };
 
 export default function Player({
@@ -257,9 +257,7 @@ export default function Player({
     );
   }, [inputTrack, spotlightState, tracks]);
   const spotlightTrackId = isCombinedVisualizer(visualizerType) ? null : spotlightTrack?.id ?? null;
-  const spotlightModeKey = spotlightTrackId
-    ? `${spotlightTrackId}:${spotlightState?.level ?? "track"}`
-    : "default";
+  const spotlightModeKey = spotlightTrackId ?? "default";
   const primaryTrack = tracks.find((track) => track.isInput) ?? tracks[0];
   const playerTitle = title ?? primaryTrack?.name ?? "Playback";
   const currentChord = chordAtTime(chordTimeline, currentTime);
@@ -1379,14 +1377,13 @@ export default function Player({
   };
 
   const toggleTrackSpotlight = useCallback((track: Track) => {
-    const nextState = nextSpotlightState(spotlightState, track);
-
+    const nextState: SpotlightState | null = spotlightTrackId === track.id ? null : {
+      intent: track.isInput ? {kind: "input"} : {kind: "output", name: track.name},
+      level: "track",
+    };
     setSpotlightState(nextState);
-    emitRecordingEvent(
-      "spotlight_toggle",
-      nextState ? serializeSpotlightState(nextState) : null
-    );
-  }, [emitRecordingEvent, spotlightState]);
+    emitRecordingEvent("spotlight_toggle", nextState);
+  }, [emitRecordingEvent, spotlightTrackId]);
 
   const toggleTrackMute = (trackId: string) => {
     const nextValue = !trackMuteStates[trackId];
@@ -1838,41 +1835,6 @@ export default function Player({
       ) : null}
     </div>
   );
-}
-
-function nextSpotlightState(
-  current: SpotlightState | null,
-  track: Track
-): SpotlightState | null {
-  const nextIntent: SpotlightIntent = track.isInput
-    ? { kind: "input" }
-    : { kind: "output", name: track.name };
-  const currentIntent = current?.intent;
-  const isCurrentIntent =
-    currentIntent?.kind === nextIntent.kind &&
-    (nextIntent.kind === "input" ||
-      (currentIntent?.kind === "output" &&
-        currentIntent.name === nextIntent.name));
-
-  if (!isCurrentIntent) {
-    return { intent: nextIntent, level: "track" };
-  }
-
-  if (current?.level === "track") {
-    return { intent: nextIntent, level: "track-with-selectors" };
-  }
-
-  return null;
-}
-
-function serializeSpotlightState(state: SpotlightState) {
-  return {
-    level: state.level,
-    intent:
-      state.intent.kind === "input"
-        ? { kind: "input" }
-        : { kind: "output", name: state.intent.name },
-  };
 }
 
 function roundTrackTime(value: number) {

@@ -31,3 +31,12 @@ test('new visualizer identities preserve existing replay choices and classify or
   assert.equal(weatherRole('vocals.wav',false),'vocals');
   assert.equal(weatherRole('input.mp3',true),'original');
 });
+
+test('the waveform and spectrum pairs stay adjacent in the picker and arrow order',()=>{
+  const names = visualizerOptions.map(option=>option.value);
+  for(const [first,second] of [['waveform-waterline','nebula-trails'],['spectrum-safari','laser-ladders']] as const){
+    const index=names.indexOf(first);
+    assert.ok(index>=0);
+    assert.equal(names[index+1],second);
+  }
+});
