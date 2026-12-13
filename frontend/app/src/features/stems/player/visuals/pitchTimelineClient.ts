@@ -1,11 +1,11 @@
+import { sampleRegister, type PitchSource } from './pitchScale';
 import type { StemRole } from './stemScene';
 import { pitchLayers, PITCH_CHUNK_SECONDS, PITCH_MARGIN_SECONDS, PITCH_STEP } from './pitchTimeline';
 import type { PitchTimeline } from './pitchTimeline';
 import type { PitchRequest, PitchResponse } from './pitchWorker';
 import { FUTURE_WINDOW_SECONDS, PAST_WINDOW_SECONDS } from '../types';
 
-type AudioSource = Pick<AudioBuffer, 'length' | 'sampleRate' | 'numberOfChannels' | 'getChannelData'>;
-type Entry = { role?: StemRole; buffer: AudioSource; timeline: PitchTimeline; chunks: Uint8Array };
+type Entry = { role?: StemRole; buffer: PitchSource; timeline: PitchTimeline; chunks: Uint8Array };
 type WorkerPort = Pick<Worker, 'postMessage' | 'terminate' | 'onmessage' | 'onerror' | 'onmessageerror'>;
 export const createPitchWorker = () => new Worker(new URL('./pitchWorker.ts', import.meta.url), { type: 'module' });
 
@@ -27,7 +27,7 @@ export class PitchTimelineClient {
   get(id: string) {
     return this.entries.get(id)?.timeline;
   }
-  add(id: string, buffer: AudioSource, role?: StemRole) {
+  add(id: string, buffer: PitchSource, role?: StemRole) {
     if (this.disposed || this.entries.has(id)) return;
     const count = Math.ceil(buffer.length / buffer.sampleRate / PITCH_STEP);
     this.entries.set(id, {
@@ -107,7 +107,9 @@ export class PitchTimelineClient {
       const channels = Array.from({ length: buffer.numberOfChannels }, (_, channel) =>
         buffer.getChannelData(channel).slice(startFrame, endFrame),
       );
+      const survey = entry.role !== 'drums' && !entry.timeline.scale ? sampleRegister(buffer) : undefined;
       const request: PitchRequest = {
+        survey,
         id,
         role: entry.role,
         first,
@@ -117,10 +119,10 @@ export class PitchTimelineClient {
         channels,
       };
       this.active = { id, chunk };
-      this.worker.postMessage(
-        request,
-        channels.map((channel) => channel.buffer),
-      );
+      this.worker.postMessage(request, [
+        ...channels.map((channel) => channel.buffer),
+        ...(survey ? [survey.buffer] : []),
+      ]);
     } catch {
       this.failWorker();
     }
@@ -152,6 +154,7 @@ export class PitchTimelineClient {
         }
         layers.forEach((layer, i) => layer.set(source[i], first));
       }
+      entry.timeline.scale ??= data.scale;
       entry.timeline.pitches.set(data.samples.pitches, first);
       entry.timeline.levels.set(data.samples.levels, first);
       entry.timeline.hues.set(data.samples.hues, first);

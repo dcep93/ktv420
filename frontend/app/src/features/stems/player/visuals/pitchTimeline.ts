@@ -1,3 +1,4 @@
+import type { PitchScale } from './pitchScale';
 import { fft, getHannWindow } from '../../../local/inference/fft';
 import { chordTones, sustainedTones, tonalPeaks, vocalPitch, vocalContour } from './pitchSpectrum';
 import type { StemRole } from './stemScene';
@@ -16,7 +17,7 @@ export type PitchSamples = {
   harmony?: Float32Array[];
   drums?: Float32Array[];
 };
-export type PitchTimeline = PitchSamples & { role?: StemRole; ready: Uint8Array; failed: boolean };
+export type PitchTimeline = PitchSamples & { role?: StemRole; scale?: PitchScale; ready: Uint8Array; failed: boolean };
 export type PitchChunkInput = {
   role?: StemRole;
   channels: Float32Array[];

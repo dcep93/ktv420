@@ -4,23 +4,12 @@ import { beginVisualizer } from './canvas';
 import { DRUM_CONTEXT } from './pitchDrums';
 import { PITCH_STEP, type PitchTimeline } from './pitchTimeline';
 import { rememberRibbonFrame, ribbonRange, ribbonX, RIBBON_WINDOW } from './ribbonTimeline';
-export type PitchRange = { low: number; high: number };
+import { defaultScale, pitchHeight } from './pitchScale';
 
-export function pitchHeight(hz: number, range: PitchRange = { low: Math.log2(55), high: Math.log2(3520) }) {
-  return Math.max(0, Math.min(1, (Math.log2(hz) - range.low) / (range.high - range.low)));
-}
 export function pitchOpacity(rms: number) {
   if (!Number.isFinite(rms) || rms <= 0.0015) return 0;
   const gate = Math.min(1, (rms - 0.0015) / 0.0045);
   return 0.8 * gate * gate * (3 - 2 * gate) + 0.2 * Math.max(0, Math.min(1, Math.log2(rms / 0.006) / 5));
-}
-
-// Fixed musical registers, even when the first chunk is a rest or a seek
-// loads the chorus first. Leave the margins for notes outside the usual range.
-const register = (low: number, octaves: number) => ({ low: Math.log2(low), high: Math.log2(low) + octaves });
-const ranges = { bass: register(27.5, 3), vocals: register(82.41, 3.5), other: register(55, 5) };
-export function pitchRange(timeline: PitchTimeline): PitchRange {
-  return timeline.role === 'bass' ? ranges.bass : timeline.role === 'vocals' ? ranges.vocals : ranges.other;
 }
 
 function drawDrums(
@@ -145,25 +134,20 @@ export function drawPitchRibbon({
     c.fillStyle = background;
     c.fillRect(0, 0, w, h);
     rememberRibbonFrame(canvas, currentTime);
-    const margin = h * 0.08,
-      plotHeight = h * 0.745,
-      shift = pitchSemitones / 12;
-    const range = timeline ? pitchRange(timeline) : ranges.other;
-    const y = (pitch: number) => {
-      const distance = (range.high - pitch) / (range.high - range.low);
-      // Extend smoothly into the spare margin for transposition and outliers.
-      if (distance < 0) return margin * Math.exp((distance * plotHeight) / margin);
-      if (distance > 1)
-        return margin + plotHeight + margin * 0.5 * (1 - Math.exp(((1 - distance) * plotHeight * 2) / margin));
-      return margin + distance * plotHeight;
-    };
-    if (timeline && !timeline.drums) {
+    const plotBottom = h - Math.min(36, h * 0.13);
+    const inset = Math.min(2.5, plotBottom * 0.1);
+    const shift = pitchSemitones / 12;
+    const scale = timeline?.scale ?? defaultScale(timeline?.role);
+    const y = (pitch: number) => inset + (1 - pitchHeight(pitch, scale)) * (plotBottom - 2 * inset);
+    if (timeline?.scale) {
       const c0 = Math.log2(440) - 4 - 9 / 12;
       c.lineWidth = 1;
       c.strokeStyle = 'rgba(255,255,255,.09)';
       c.beginPath();
-      for (let octave = Math.ceil(range.low - c0); octave + c0 < range.high; octave++) {
+      // Use the same scale for the octave guides. Suppress crowded lines at the edges.
+      for (let octave = 0; octave <= 8; octave++) {
         const row = y(c0 + octave);
+        if (row < inset + 4 || row > plotBottom - inset - 4) continue;
         c.moveTo(0, row);
         c.lineTo(w, row);
       }
@@ -197,7 +181,7 @@ export function drawPitchRibbon({
       }
       c.save();
       c.beginPath();
-      c.rect(0, 0, w, h - Math.min(36, h * 0.13));
+      c.rect(0, 0, w, plotBottom);
       c.clip();
       if (timeline.harmony) {
         drawHarmony(c, timeline, first, last, xAt, (pitch) => y(pitch + shift));

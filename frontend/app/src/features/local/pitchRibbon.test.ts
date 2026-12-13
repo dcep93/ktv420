@@ -1,14 +1,13 @@
 import { PITCH_STEP } from '../stems/player/visuals/pitchTimeline';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawPitchRibbon, pitchHeight, pitchOpacity, pitchRange } from '../stems/player/visuals/pitchRibbon';
+import { defaultScale, estimateScale, pitchHeight, sampleRegister } from '../stems/player/visuals/pitchScale';
+import { drawPitchRibbon, pitchOpacity } from '../stems/player/visuals/pitchRibbon';
 import { PitchEstimator, pitchWindowSize } from '../stems/player/visuals/pitchAnalysis';
 import { signalRms } from '../stems/player/visuals/analysis';
 import { supportsVisualizer, visualizerOptions } from '../stems/player/visualizerOptions';
 
-test('octaves have equal vertical spacing; quiet active passages stay visible and silence is empty', () => {
-  assert.equal(pitchHeight(55), 0); assert.equal(pitchHeight(3520), 1);
-  for (const hz of [55, 110, 220, 440, 880]) assert.ok(Math.abs(pitchHeight(hz * 2) - pitchHeight(hz) - 1 / 6) < 1e-10);
+test('quiet active passages stay visible and silence is empty', () => {
   const signal = Float32Array.from({ length: 2048 }, (_, i) => Math.sin(i * Math.PI / 16) * .2);
   const loud = pitchOpacity(signalRms(signal));
   const quiet = pitchOpacity(signalRms(signal.map(value => value / 2)));
@@ -58,21 +57,48 @@ function preparedTimeline() {
   const count=6000;
   return {pitches:Float32Array.from({length:count},(_,i)=>Math.log2(55)+(Math.floor(i/12)%5)/6),
     levels:Float32Array.from({length:count},(_,i)=>i%48>40?0:.04),hues:new Float32Array(count).fill(35),
-    ready:new Uint8Array(count).fill(1),failed:false};
+    ready:new Uint8Array(count).fill(1),failed:false,scale:defaultScale('bass')};
 }
-test('pitch registers stay fixed through silence, seeks and late analysis of lower or higher passages',()=>{
-  for(const role of ['bass','vocals','other'] as const){
-    const timeline={...preparedTimeline(),role};
-    timeline.ready.fill(0);
-    const before=pitchRange(timeline);
-    timeline.ready.fill(1,2000,2400);
-    assert.equal(pitchRange(timeline),before);
-    timeline.pitches.fill(Math.log2(1100),2400);
-    timeline.ready.fill(1);
-    assert.equal(pitchRange(timeline),before);
-    assert.ok(before.high>before.low);
+test('pitch height spreads central fifths and preserves pitch order through both compressed tails', () => {
+  const scale = {center: Math.log2(220), width: 0.65};
+  const y = (distance: number) => pitchHeight(scale.center + distance, scale);
+  assert.equal(y(0), .5);
+  const fifth = 7/12;
+  const middle = y(fifth/2) - y(-fifth/2);
+  assert.ok(middle > .35 && middle > y(1 + fifth) - y(1));
+  for (let step = -60; step <= 60; step++) {
+    const height = y(step/12);
+    assert.ok(height > 0 && height < 1 && height > y((step-1)/12));
   }
 });
+
+test('register survey finds the active stereo channel after silence, ignoring isolated outliers', () => {
+  const rate = 48000, window = pitchWindowSize(rate);
+  const right = new Float32Array(window*240), left = new Float32Array(right.length);
+  for (let i = 120; i < 240; i++) right.set(tone(55,rate), i*window);
+  const buffer = {sampleRate:rate, length:right.length, numberOfChannels:2, getChannelData:(i:number)=>i?right:left};
+  const survey = sampleRegister(buffer);
+  assert.ok(survey.length <= 96 * window);
+  assert.deepEqual(survey, sampleRegister(buffer));
+  survey.set(tone(880,rate));
+  const scale = estimateScale(survey, rate, 'bass');
+  assert.ok(Math.abs(2**scale.center-55)<1);
+  assert.equal(scale.width,.5);
+  assert.equal(left[0],0);
+  assert.deepEqual(estimateScale(left.subarray(0,window*8), rate, 'vocals'), defaultScale('vocals'));
+});
+
+test('the register of Other includes simultaneous notes across the chord', () => {
+  const rate = 48000, size = pitchWindowSize(rate), block = new Float32Array(12*size);
+  for (const hz of [165, 392, 880]) {
+    const note = tone(hz,rate);
+    for (let i=0;i<block.length;i++) block[i] += note[i%size];
+  }
+  const scale = estimateScale(block, rate, 'other');
+  assert.ok(Math.abs(2**scale.center-392) < 3);
+  assert.ok(scale.width > 1);
+});
+
 test('preloaded renderer shows the future while paused, preserves geometry on seek, and offsets pitch',()=>{
   let depth=0,trace:unknown[][]=[];
   const c=new Proxy({}, {get(_t,key){

@@ -43,3 +43,25 @@ test('worker startup failure is isolated from playback',async()=>{
   let changes=0;const client=new PitchTimelineClient(()=>changes++,()=>{throw new Error('blocked worker');});
   client.add('a',source(1));await tick();assert.equal(client.get('a')!.failed,true);assert.equal(changes,1);client.dispose();
 });
+test('a seek can load first, with one stable register survey for all later chunks',async()=>{
+  const worker = new FakeWorker(), client = new PitchTimelineClient(()=>{},()=>worker);
+  try {
+    client.setTime(45);
+    client.add('voice',source(),'vocals');
+    await tick();
+    const first = worker.requests[0];
+    assert.equal(first.first,40/PITCH_STEP);
+    assert.ok(first.survey?.length);
+    const samples = { pitches:new Float32Array(first.count), levels:new Float32Array(first.count), hues:new Float32Array(first.count) };
+    const scale = {center:7.8,width:.61};
+    worker.deliver({id:first.id,first:first.first,samples,scale});
+    assert.equal(client.get('voice')!.scale,scale);
+    client.setTime(0);
+    await tick();
+    const next = worker.requests[1];
+    assert.equal(next.first,0);
+    assert.equal(next.survey,undefined);
+    worker.respond(next);
+    assert.equal(client.get('voice')!.scale,scale);
+  } finally {client.dispose();}
+});
