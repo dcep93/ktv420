@@ -1,5 +1,15 @@
 import { visualRms, waveform } from './analysis';
 
+// Follow individual syllables before the slower scene-wide smoothing.
+// A short release bridges waveform ripples but leaves space between words.
+export function vocalLight(previous: number, vocals: number, dt: number) {
+  const target = Number.isFinite(vocals) ? Math.min(1, Math.max(0, vocals * 1.3)) : 0;
+  // A newly audible stem can arrive at the same timestamp as the last frame.
+  if (dt < 0 || dt > .5 || (dt === 0 && previous === 0)) return target;
+  const rate = target > previous ? 48 : 22;
+  return previous + (target - previous) * (1 - Math.exp(-rate * dt));
+}
+
 export const stemRoles = ['drums', 'bass', 'vocals', 'other', 'original'] as const;
 export type StemRole = typeof stemRoles[number];
 export type StemVoice = { name: string; input: boolean; analyser: AnalyserNode; audible: boolean; stereoRms?: number };
@@ -12,7 +22,7 @@ export function stemRole(name: string, input: boolean): StemRole {
 
 const emptyLevels = (): Record<StemRole, number> => ({ drums: 0, bass: 0, vocals: 0, other: 0, original: 0 });
 export function createStemSceneState() {
-  return { levels: emptyLevels(), targets: emptyLevels(), lastTime: -1, pulse: 0,
+  return { vocalLight: 0, levels: emptyLevels(), targets: emptyLevels(), lastTime: -1, pulse: 0,
     strikeTime: -Infinity, vocalWave: undefined as Float32Array | undefined };
 }
 export type StemSceneState = ReturnType<typeof createStemSceneState>;
@@ -42,6 +52,10 @@ export function updateStemScene(state: StemSceneState, voices: readonly StemVoic
     const elapsed = response ? dt : Math.max(.016, dt);
     state.levels[role] = enabled ? state.levels[role] + (state.targets[role] - state.levels[role]) *
       (reset ? 1 : playing ? 1 - Math.exp(-elapsed * rate) : .25) : 0;
+  }
+  if (!state.levels.vocals && !state.levels.original) state.vocalLight = 0;
+  else if (reset || playing) {
+    state.vocalLight = vocalLight(state.vocalLight, state.targets.vocals + .5 * state.targets.original, reset ? -1 : dt);
   }
   if (!voices.some(voice => voice.audible && stemRole(voice.name, voice.input) === 'drums')) state.strikeTime = -Infinity;
   return state;

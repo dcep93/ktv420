@@ -48,7 +48,7 @@ export function drawRockShow({ c, w, h, state }: ArtFrame) {
   }
   // A first reflection in the stage boards fades into the orchestra pit.
   const reflection = c.createLinearGradient(0, floor, 0, h * 0.93);
-  reflection.addColorStop(0, 'rgba(164,91,201,' + (0.06 + 0.14 * other + 0.12 * vocals) + ')');
+  reflection.addColorStop(0, 'rgba(164,91,201,' + (0.06 + 0.14 * other + 0.12 * music.vocalLight) + ')');
   reflection.addColorStop(1, '#08061600');
   c.fillStyle = reflection;
   c.fillRect(0, floor, w, h * 0.066);
@@ -78,14 +78,15 @@ export function drawRockShow({ c, w, h, state }: ArtFrame) {
         top = y + i * w * 0.016 * tilt;
       const offset = i * (0.036 + 0.014 * Math.cos(t * 0.054 + bank)) + 0.11 * Math.sin(0.098 * t + bank * 0.92);
       const level = bank % 2 ? other : vocals;
+      const brightness = bank % 2 ? other : music.vocalLight;
       const end = w * (0.5 + offset + center * Math.sin(t * 0.076));
       const tint = bank % 2 ? color[2] : color[1];
       c.fillStyle = '#080615';
       c.beginPath();
       c.ellipse(origin, top - 0.008 * unit, 0.011 * unit, 0.014 * unit, tilt, 0, Math.PI * 2);
       c.fill();
-      beam(origin, top, end, floor, unit * (0.016 + 0.047 * level), tint, level * 0.81);
-      if (i % 2 === 0) glow(c, end, floor, unit * 0.092, tint, level * 0.38);
+      beam(origin, top, end, floor, unit * (0.016 + 0.047 * level), tint, brightness * 0.81);
+      if (i % 2 === 0) glow(c, end, floor, unit * 0.092, tint, brightness * 0.38);
     }
   }
   for (const side of [-1, 1]) {
@@ -114,7 +115,7 @@ export function drawRockShow({ c, w, h, state }: ArtFrame) {
   for (const side of [-1, 1]) {
     const x = w * 0.5 + side * (w * 0.5 - Math.min(0.104 * w, 0.205 * h));
     glow(c, x - side * unit * 0.16, h * 0.73, unit * 0.38, '#4691f9', 0.28 * bass);
-    glow(c, w * (0.5 + 0.16 * side), h * 0.12, unit * 0.32, '#fa4886', 0.23 * vocals);
+    glow(c, w * (0.5 + 0.16 * side), h * 0.12, unit * 0.32, '#fa4886', 0.23 * music.vocalLight);
     glow(c, x, h * 0.56, unit * 0.26, side < 0 ? '#df2347' : '#6420ee', 0.17 + 0.46 * other);
     glow(c, x, h * 0.22, unit * 0.17, '#ff8239', 0.13 + hit * 0.36);
   }

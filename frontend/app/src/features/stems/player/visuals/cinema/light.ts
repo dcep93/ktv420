@@ -5,6 +5,7 @@ precision highp float;
 uniform vec2 res;
 uniform float t;
 uniform vec4 music;
+uniform float vocalLight;
 uniform vec3 hits;
 uniform vec3 bands;
 out vec4 pixel;

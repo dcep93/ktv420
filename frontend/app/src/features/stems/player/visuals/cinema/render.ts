@@ -1,7 +1,7 @@
 import { kaleidoscope } from './kaleidoscope';
 import { beginVisualizer } from '../canvas';
 import type { StemVoice } from '../stemScene';
-import { createMusicalMotion, musicalRoles, musicalPulse, updateMusicalMotion, vocalLight } from '../musicalMotion';
+import { createMusicalMotion, musicalRoles, musicalPulse, updateMusicalMotion } from '../musicalMotion';
 import { harbor, storm } from './skylines';
 import { light } from './light';
 import { coast, reef } from './water';
@@ -61,6 +61,7 @@ function compile(gl: WebGL2RenderingContext, source: string) {
     ride: loc('ride'),
     res: loc('res'),
     music: loc('music'),
+    vocalLight: loc('vocalLight'),
     hits: loc('hits'),
     bands: loc('bands'),
   };
@@ -139,10 +140,6 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
   const ease = (a: number, b: number, rate: number) =>
     !b || dt < 0 || dt > 0.5 ? b : a + (b - a) * (1 - Math.exp(-rate * dt));
   for (const role of musicalRoles) {
-    if (role === 'vocals' && (type === 'highway' || type === 'gta-6')) {
-      flow.vocals = m.levels.vocals ? vocalLight(flow.vocals, m.targets.vocals, dt) : 0;
-      continue;
-    }
     const rate = underwater && role === 'drums' ? 4.6 : (responseRates[type] ?? (role === 'bass' ? 8 : 17));
     flow[role] = ease(flow[role], m.levels[role], rate);
   }
@@ -180,6 +177,7 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     if (ride) gl.uniform4f(program.ride, ride.travel, ride.turn, ride.ahead, ride.bank);
     const { drums, bass, vocals, other } = flow;
     gl.uniform4f(program.music, drums, bass, vocals, other);
+    gl.uniform1f(program.vocalLight, m.vocalLight);
     gl.uniform3f(program.hits, state.strike, pulse, Math.max(-1, m.gestures.drums.lastHit));
     gl.uniform3fv(program.bands, m.texture);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

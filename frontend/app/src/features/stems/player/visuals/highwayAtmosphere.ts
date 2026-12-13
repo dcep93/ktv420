@@ -2,7 +2,7 @@ const clamp = (value: number) => Math.max(0, Math.min(1, Number.isFinite(value) 
 const smoothstep = (value: number) => { const x = clamp(value); return x * x * (3 - 2 * x); };
 
 export function createHighwayAtmosphere() {
-  return { sunlight: 0, daylight: .25, density: 0, activity: 0, envelope: 0, lastTime: -1, lastAttack: -Infinity, attackHigh: false };
+  return { daylight: .25, density: 0, activity: 0, envelope: 0, lastTime: -1, lastAttack: -Infinity, attackHigh: false };
 }
 export type HighwayAtmosphere = ReturnType<typeof createHighwayAtmosphere>;
 

@@ -1,15 +1,5 @@
 import { bandLevel, visualRms, waveform } from './analysis';
-import { stemRole, type StemVoice } from './stemScene';
-
-// Follow individual syllables before the slower scene-wide smoothing.
-// A short release bridges waveform ripples but leaves space between words.
-export function vocalLight(previous: number, vocals: number, dt: number) {
-  const target = Number.isFinite(vocals) ? Math.min(1, Math.max(0, vocals * 1.3)) : 0;
-  // A newly audible stem can arrive at the same timestamp as the last frame.
-  if (dt < 0 || dt > .5 || (dt === 0 && previous === 0)) return target;
-  const rate = target > previous ? 48 : 22;
-  return previous + (target - previous) * (1 - Math.exp(-rate * dt));
-}
+import { stemRole, vocalLight, type StemVoice } from './stemScene';
 
 export const musicalRoles = ['drums', 'bass', 'vocals', 'other'] as const;
 export type MusicalRole = typeof musicalRoles[number];
@@ -21,7 +11,7 @@ function gesture(eventLimit=8) {
     history: new Float32Array(historySize) };
 }
 export function createMusicalMotion(drumHistory=8) {
-  return { levels: levels(), targets: levels(), gestures: { drums: gesture(drumHistory), bass: gesture(), vocals: gesture(), other: gesture() },
+  return { vocalLight: 0, levels: levels(), targets: levels(), gestures: { drums: gesture(drumHistory), bass: gesture(), vocals: gesture(), other: gesture() },
     texture: new Float32Array(3), time: 0, lastTime: -1, tick: -1, head: 0 };
 }
 export type MusicalMotion = ReturnType<typeof createMusicalMotion>;
@@ -54,6 +44,9 @@ export function updateMusicalMotion(s: MusicalMotion, voices: readonly StemVoice
       });
     }
   }
+  // Light follows syllables independently of the slower motion and phrase history.
+  if (!enabled.has('vocals')) s.vocalLight = 0;
+  else if (playing || reset) s.vocalLight = vocalLight(s.vocalLight, s.targets.vocals, reset ? -1 : dt);
   for (const role of musicalRoles) {
     const g = s.gestures[role], target = s.targets[role];
     if (reset || !enabled.has(role)) { clear(g); s.levels[role] = 0; }

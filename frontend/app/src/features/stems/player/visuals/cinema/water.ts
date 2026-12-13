@@ -4,7 +4,7 @@ export const coast = `
 vec3 scene(vec2 p){
  float day=.5+.5*cos(.018*t+1.1);
  float x=p.x,y=p.y-.46;
- float light=smoothstep(.01,.55,V);
+ float light=vocalLight;
  float sx=-.33+.098*sin(.023*t);
  vec3 gold=mix(vec3(.83,.7,.94),vec3(1.,.87,.48),day);
  vec3 air=mix(vec3(.38,.32,.57),vec3(1.,.69,.46),day);
@@ -23,8 +23,9 @@ vec3 scene(vec2 p){
  vec2 offset=vec2(hash(floor(points)+17.),hash(floor(points)+73.))-.5;
  float dist=length(fract(points)-.5-.58*offset);
  sky+=gold*(1.-day)*step(.78,nightStar)*(.31*exp(-6.*dist)+1.-smoothstep(.024,.05,dist));
- sky+=gold*.22*exp(-4.*r)+stars(p)*(1.-day);
- sky=mix(sky,mix(air*.89,gold,light),1.-smoothstep(.139,.142,r));
+ sky+=gold*(.06+.2*light)*exp(-4.*r)+stars(p)*(1.-day);
+ vec3 shade=mix(vec3(.18,.16,.32),vec3(.64,.4,.43),day);
+ sky=mix(sky,mix(shade,gold,light),1.-smoothstep(.139,.142,r));
  float streak=cloud(vec2(x*2.+t*.019,y*20.));
  sky=mix(sky,air+.1,.34*smoothstep(.577,.62,streak));
  for(int i=0;i<3;i++){
@@ -99,9 +100,11 @@ vec3 scene(vec2 p){
  shallow+=vec3(.045,.092,.062)*O;
  vec3 col=mix(deep,shallow,pow(p.y,1.85));
  float threads=pow(max(rays-.18,0.),3.)*exp(-1.65*depth);
- col+=vec3(.38,.74,.78)*threads*(.11+.61*V);
+ // Let syllables glint in the shafts without changing their spread or the fish.
+ float sunlight=mix(V,vocalLight,.28);
+ col+=vec3(.38,.74,.78)*threads*(.11+.61*sunlight);
  col+=vec3(.33,.84,.87)*sq(rays)*exp(-depth*2.76)*(.13+.13*V);
- col+=vec3(.67,.97,.96)*exp(-sun*(6.7-1.8*V))*(.38+.38*V);
+ col+=vec3(.67,.97,.96)*exp(-sun*(6.7-1.8*V))*(.38+.38*sunlight);
  vec2 surface=vec2(p.x*7.,2.7/(depth+.11));
  surface.y+=1.8*noise(surface*.81+vec2(.15*t,.29*t));
  float shimmer=cloud(surface+vec2(.079*t,t*.18));

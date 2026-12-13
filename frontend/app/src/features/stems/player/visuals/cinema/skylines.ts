@@ -5,9 +5,11 @@ export const storm = `
 vec3 scene(vec2 p){
  float y=p.y-.24;
  float gap=p.x-.23*sin(t*.012);
- float sun=V*exp(-3.7*length(vec2(gap,y-.07)));
+ // Keep the fast light near the opening so the entire sky doesn't flash.
+ float radius=length(vec2(gap,y-.07));
+ float sun=mix(V,vocalLight,exp(-6.*radius))*exp(-3.7*radius);
  vec3 col=mix(vec3(.84,.58,.43),vec3(.044,.143,.246),smoothstep(-.09,.6,y));
- col+=vec3(1.,.24,.23)*sun;
+ col+=vec3(1.,.24,.23)*sun+vec3(.53,.61,.41)*vocalLight*exp(-58.*sq(radius));
  float z=1./(.27+max(0.,y));
  vec2 q=vec2(p.x*z+t*.0042,z*1.6);
  float billow=cloud(q*.93);
@@ -20,7 +22,7 @@ vec3 scene(vec2 p){
  shade*=1.-.49*B;
  float roll=smoothstep(.25,.81,billow+.19*curl);
  shade+=vec3(.35,.48,.73)*O*roll*roll;
- shade+=vec3(.92,.39,.22)*V*exp(-7.*abs(bank))*(.32+curl);
+ shade+=vec3(.92,.39,.22)*mix(V,vocalLight,.54)*exp(-7.*abs(bank))*(.32+curl);
  shade+=vec3(.46,.55,.9)*D*sq(curl)*exp(-sq((gap+.15)*2.));
  shade+=vec3(.65,.76,.87)*O*pow(curl,3.);
  col=mix(col,shade,edge);
@@ -57,7 +59,7 @@ vec3 scene(vec2 p){
 // The skyline and its reflection use the same buildings and window seeds.
 // Only rays below the seawall are displaced.
 export const harbor =
-  'const bool vocalCity = false;' + midtown +
+  midtown +
   `
 vec3 scene(vec2 p){
  float water=.333-p.y;

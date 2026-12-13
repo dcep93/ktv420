@@ -1,9 +1,10 @@
 import { visualRms, waveform } from './analysis';
 import { beginVisualizer } from './canvas';
-import { stemRole as weatherRole, type StemVoice } from './stemScene';
+import { glow } from './cinema/foreground';
+import { stemRole as weatherRole, vocalLight, type StemVoice } from './stemScene';
 export { stemRole as weatherRole } from './stemScene';
 export type WeatherVoice = StemVoice;
-type WeatherState = { lastTime: number; drums: number; bass: number; vocals: number; other: number; original: number; flash: number };
+type WeatherState = { lastTime: number; drums: number; bass: number; vocals: number; other: number; original: number; flash: number; sunlight: number };
 const states = new WeakMap<HTMLCanvasElement, WeatherState>();
 export function resetWeather(canvas: HTMLCanvasElement) { states.delete(canvas); }
 export function drawStemWeather(canvas: HTMLCanvasElement, voices: WeatherVoice[], time: number, playing: boolean) {
@@ -12,7 +13,7 @@ export function drawStemWeather(canvas: HTMLCanvasElement, voices: WeatherVoice[
   try {
     let state = states.get(canvas);
     if (!state || time < state.lastTime || time - state.lastTime > .5) {
-      state = {lastTime: time, drums: 0, bass: 0, vocals: 0, other: 0, original: 0, flash: 0}; states.set(canvas, state);
+      state = {lastTime: time, drums: 0, bass: 0, vocals: 0, other: 0, original: 0, flash: 0, sunlight: 0}; states.set(canvas, state);
     }
     const dt = Math.max(0, Math.min(.1, time - state.lastTime)); state.lastTime = time;
     const levels = {drums: 0, bass: 0, vocals: 0, other: 0, original: 0};
@@ -32,6 +33,9 @@ export function drawStemWeather(canvas: HTMLCanvasElement, voices: WeatherVoice[
       state[role] = enabled ? state[role] + (levels[role] - state[role]) * (playing ? 1 - Math.exp(-Math.max(.016, dt) * 9) : .25) : 0;
     }
     ctx.fillStyle = background; ctx.fillRect(0, 0, w, h);
+    if (!state.vocals && !state.original) state.sunlight = 0;
+    else if (playing) state.sunlight = vocalLight(state.sunlight, levels.vocals + levels.original * .5, dt);
+    glow(ctx, w * .5 + h * .23 * Math.sin(time * .012), h * .69, h * .24, '#ff9758', state.sunlight * .8);
     // Other instruments make broad translucent layers, rather than another waveform.
     if (state.other > .001) for (let layer = 0; layer < 4; layer++) {
       const gradient = ctx.createLinearGradient(0, h * .1, 0, h * .85);

@@ -1,7 +1,6 @@
 import { partyTravel } from './cinema/drive';
-import { vocalLight } from './musicalMotion';
 import { beginVisualizer } from './canvas';
-import type { StemVoice } from './stemScene';
+import { vocalLight, type StemVoice } from './stemScene';
 import { createGta6AudioState, updateGta6Audio } from './gta6Audio';
 import { gta6Distance, gta6Time, gta6View } from './gta6Route';
 import { drawGta6Sky, drawGta6Road } from './gta6Environment';
@@ -25,11 +24,10 @@ export function drawGta6(canvas:HTMLCanvasElement,voices:StemVoice[],time:number
     const d=gta6Distance(party ? partyTravel(t) / 30 : t);
     const dt=t-audio.lastTime;
     updateGta6Audio(audio,voices,t,playing);
-    const lights={...audio.levels,bass:gta6BassDrive(audio,party)};
+    state.cityLight=audio.levels.vocals ? vocalLight(state.cityLight,audio.targets.vocals,dt) : 0;
+    const lights={...audio.levels,bass:gta6BassDrive(audio,party),vocals:state.cityLight};
     if(party){drawGtaPartySky(c,v,d,lights);drawGtaPartyRoad(c,v,d,lights,audio);}
     else {
-      state.cityLight=lights.vocals ? vocalLight(state.cityLight,audio.targets.vocals,dt) : 0;
-      lights.vocals=state.cityLight;
       drawGta6Sky(c,v,d,lights);
       drawGta6Road(c,v,d,lights,audio);
     }

@@ -1,4 +1,3 @@
-import { vocalLight } from './musicalMotion';
 import { createHighwayAtmosphere, updateHighwayAtmosphere, highwayDesert } from './highwayAtmosphere';
 import { beginVisualizer } from './canvas';
 import { createStemSceneState, seed, updateStemScene, type StemVoice } from './stemScene';
@@ -37,11 +36,7 @@ export function drawHighway(canvas: HTMLCanvasElement, voices: StemVoice[], time
   const { levels, pulse } = updateStemScene(state.audio, voices, time, playing);
   const bass = Math.min(1, levels.bass + levels.original * .6);
   const drums = Math.min(1, levels.drums + levels.original * .35);
-  const vocalTarget = state.audio.targets.vocals + state.audio.targets.original * .5;
-  state.sky.sunlight = levels.vocals || levels.original
-    ? vocalLight(state.sky.sunlight, vocalTarget, delta)
-    : 0;
-  const vocals = state.sky.sunlight;
+  const vocals = state.audio.vocalLight;
   const other = Math.min(1, state.audio.targets.other + state.audio.targets.original * .6);
   const { daylight, density } = updateHighwayAtmosphere(state.sky, other, time, playing);
   const desert = highwayDesert(time);

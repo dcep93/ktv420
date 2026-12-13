@@ -80,3 +80,28 @@ test('quiet percussion can articulate without turning separation bleed into stro
   const quiet=measure(.015),loud=measure(.15);
   assert.ok(quiet>.02 && quiet<.15);assert.ok(loud>quiet*4);
 });
+
+test('syllables light the scene faster than they move it, independently of the other stems', () => {
+  const singer = source('vocals'), other = source('other');
+  const m = createMusicalMotion();
+  other.control.rms = .25;
+  const voices = [singer.voice, other.voice];
+  updateMusicalMotion(m, voices, 0, true);
+  assert.equal(m.vocalLight, 0);
+  singer.control.rms = .18;
+  updateMusicalMotion(m, voices, 1/30, true);
+  const peak = m.vocalLight;
+  assert.ok(peak > .65 && peak > 2 * m.levels.vocals);
+  singer.control.rms = 0;
+  updateMusicalMotion(m, voices, 1/30, false);
+  assert.equal(m.vocalLight, peak);
+  updateMusicalMotion(m, voices, 1/30 + .1, true);
+  assert.ok(m.vocalLight < .12 * peak && m.levels.vocals > m.vocalLight);
+  singer.control.rms = .18;
+  updateMusicalMotion(m, voices, 2, true);
+  assert.ok(m.vocalLight > peak);
+  singer.voice.audible = false;
+  updateMusicalMotion(m, voices, 2, false);
+  assert.equal(m.vocalLight, 0);
+  assert.ok(m.levels.other > 0);
+});

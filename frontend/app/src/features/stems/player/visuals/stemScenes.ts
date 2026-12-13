@@ -14,7 +14,7 @@ function halo(ctx: CanvasRenderingContext2D, x: number, y: number, radius: numbe
   ctx.fillStyle = gradient; ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 }
 
-function nightCity({ ctx, w, h, time, state: { levels, pulse, vocalWave } }: Scene) {
+function nightCity({ ctx, w, h, time, state: { levels, pulse, vocalWave, vocalLight } }: Scene) {
   if (levels.other > .001) {
     // Two depths of slanting rain catch the light above the roofs.
     ctx.strokeStyle = color('other', levels.other * .29);
@@ -53,11 +53,12 @@ function nightCity({ ctx, w, h, time, state: { levels, pulse, vocalWave } }: Sce
       ctx.lineTo(w, h); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
   }
-  if (levels.drums > .001) {
-    // A fixed window grid also reads as its own scene when drums are soloed.
-    const strength = Math.min(1, levels.drums + pulse);
+  if (levels.drums > .001 || vocalLight > .001) {
+    // Keep the rooms fixed. The bottom row of streetlights follows the drums.
+    const street = Math.min(1, levels.drums + pulse);
     for (let column = 0; column < 32; column++) for (let row = 0; row < 5; row++) {
-      const glow = seed(column * 7 + row + Math.floor(time * 3) * 11);
+      const glow = seed(column * 7 + row);
+      const strength = row === 4 ? street : vocalLight;
       if (glow < .48) continue;
       ctx.fillStyle = color('drums', strength * glow * .9);
       ctx.fillRect((column + .3) / 32 * w, h * (.56 + row * .075), Math.max(2, w / 180), Math.max(2, h * .014));

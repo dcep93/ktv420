@@ -12,7 +12,7 @@ export function drawAquarium({ c, w, h, state }: ArtFrame) {
   for (let i = 0; i < 6; i++) {
     const x = w * (i / 5 + Math.sin(t * .07 + i) * .08);
     const ray = c.createLinearGradient(x, 0, x + w * .16, h);
-    ray.addColorStop(0, 'rgba(107,211,194,.07)'); ray.addColorStop(1, 'rgba(107,211,194,0)');
+    ray.addColorStop(0, `rgba(107,211,194,${.07 + .055 * state.audio.vocalLight})`); ray.addColorStop(1, 'rgba(107,211,194,0)');
     c.fillStyle = ray; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + w * .035, 0); c.lineTo(x + w * .25, h); c.lineTo(x + w * .09, h); c.fill();
   }
   c.globalCompositeOperation = 'source-over';

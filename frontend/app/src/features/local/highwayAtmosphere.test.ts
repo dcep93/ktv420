@@ -1,4 +1,4 @@
-import { vocalLight } from '../stems/player/visuals/musicalMotion';
+import { vocalLight } from '../stems/player/visuals/stemScene';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHighwayAtmosphere, updateHighwayAtmosphere, highwayDesert } from '../stems/player/visuals/highwayAtmosphere';
@@ -47,7 +47,7 @@ test('Highway desert is smoothly periodic and independent of audio',()=>{
   assert.ok(highwayDesert(30)>.99);assert.equal(highwayDesert(0),.18);
 });
 
-test('Highway and GTA 6 lighting follows syllables, holds steady notes and dims in the gaps', () => {
+test('Vocal lighting follows syllables, holds steady notes and dims in the gaps', () => {
   for (const fps of [30, 60, 120]) {
     let light = 0;
     const hold = (level: number, seconds: number) => {

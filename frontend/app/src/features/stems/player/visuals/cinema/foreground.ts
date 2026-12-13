@@ -51,7 +51,8 @@ export function shore({ c, w, h, t, m }: Frame) {
   c.lineTo(0.077, -0.116);
   c.lineTo(0.13, -0.083);
   c.fill();
-  c.fillStyle = '#ffbc75';
+  glow(c, 0.077, -0.069, 0.055, '#ff9448', m.vocalLight * 0.49);
+  c.fillStyle = 'rgba(255,204,137,' + (0.16 + 0.84 * m.vocalLight) + ')';
   for (let j = 0; j < 5; j++) c.fillRect(0.045 + j * 0.014, -0.076, 0.008, 0.013);
   c.translate(0.246, -0.174);
   for (const side of [-1, 1]) {

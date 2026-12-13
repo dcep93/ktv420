@@ -33,7 +33,6 @@ export function partyBend(ride: PartyRide, z: number) {
 }
 
 export const drive =
-  'const bool vocalCity = !desert && !party;' +
   midtown +
   `
 uniform vec4 ride; // distance, current turn, next turn, camera roll
@@ -100,7 +99,7 @@ vec3 scene(vec2 p){
   sky+=vec3(1.,.38,.23)*.28*exp(-5.*r);
   // The same exposure across the whole disk keeps the stripes and rim still.
   vec3 disk=mix(vec3(1.,.13,.48),vec3(1.,.97,.55),smoothstep(-.06,.19,u.y));
-  sky=mix(sky,mix(zenith*.7,disk,V),sat(cut)*(1.-smoothstep(radius,radius+.003,r)));
+  sky=mix(sky,mix(zenith*.7,disk,vocalLight),sat(cut)*(1.-smoothstep(radius,radius+.003,r)));
   for(int i=0;i<4;i++){
    float j=float(i),q=skyP.x*(4.+j)+sin(.033*t)*(j+1.)+j*20.;
    float high=.04+.29*cloud(vec2(q,.8*j))-.032*j;
@@ -154,12 +153,12 @@ vec3 scene(vec2 p){
   tile+=vec3(.07,.18,.24)*line(arc-.59,.22);
   tile+=bulb*lit*(.91*exp(-.64*rail-2.*lightZ)+.43*exp(-.35*rail-6.*lightZ));
   tile+=mix(bulb,vec3(1),.48)*lit*line(rail,.17)*line(lightZ,.16)*3.4;
-  tile+=accent*V*(.045+.102*sq(sin(q*.22+t)));
+  tile+=accent*vocalLight*(.045+.102*sq(sin(q*.22+t)));
   tile+=vec3(.37,.21,.93)*O*exp(-21.*abs(arc-2.05));
   tile+=vec3(1.,.63,.27)*line(arc+1.28,.039)*(.39+.61*D);
   if(party){
    tile+=hue(t*1.26+q*.064)*O*exp(-89.*rib)*1.52;
-   tile+=vec3(.95,.09,.42)*V*exp(-4.*abs(arc-.42-V*(1.25+.52*sin(.175*wallZ+t*3.))));
+   tile+=vec3(.95,.09,.42)*vocalLight*exp(-4.*abs(arc-.42-V*(1.25+.52*sin(.175*wallZ+t*3.))));
   }
   col=mix(col,tile,1.-smoothstep(165.,245.,wallZ));
  }

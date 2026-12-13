@@ -47,14 +47,9 @@ vec3 tower(vec3 city,vec2 p,float cx,float halfWidth,float height,int kind){
  }
  if(a>1. || v>roof)return city;
  float pane=panes(vec2((u+1.)*columns*.5,v*floors),float(kind)*31.,kind==4?.67:.42);
- // The driving skyline keeps a dim architectural outline between words.
- // Window positions stay fixed and the crowns peak with the same syllable.
+ // Every view of Midtown shares the same lit rooms, crowns and reflections.
  vec3 facade=face*(.75+.25*step(-.61,u));
- if(vocalCity){
-  return facade+trim*(.18+1.15*V)+windows*pane*(.16+1.13*V);
- }
- float sweep=.58+.42*cos(13.*v+float(kind)-t*.57);
- return facade+trim*(.83+O*.55)+windows*pane*(.43+V*sweep*1.28);
+ return facade+trim*(.18+1.15*vocalLight)+windows*pane*(.16+1.13*vocalLight);
 }
 vec3 midtownView(vec2 p,vec3 sky){
  float y=p.y;
@@ -73,9 +68,7 @@ vec3 midtownView(vec2 p,vec3 sky){
    block*=.77+.31*step(.26,u)+.16*seed;
    float lit=panes(vec2(u*(6.+floor(seed*9.)),y*(154.+54.*seed)),id*8.+j,.41+.12*seed);
    vec3 tint=mix(vec3(.5,.76,1.),vec3(.99,.68,.36),hash(vec2(id,9.*j)));
-   float light=vocalCity
-    ? .15+.17*seed+V*(.94+.54*seed)
-    : .24+.26*seed+V*(.44+1.34*(.53+.47*cos(y*22.+id-1.1*t)));
+   float light=.15+.17*seed+vocalLight*(.94+.54*seed);
    block+=tint*lit*light;
    block+=vec3(.36,.41,.69)*O*exp(-340.*abs(roof-y))*(.32+.53*seed);
    city=mix(city,block,.68+.155*j);
@@ -93,7 +86,7 @@ vec3 midtownView(vec2 p,vec3 sky){
  }
  // Shoreline of the FDR Drive, piers and the low UN Assembly building.
  float hall=.049+.022*exp(-sq((p.x+.064)*24.));
- if(p.x>-.175 && p.x<.017 && y<hall)city=vec3(.26,.25,.26)+vec3(.31,.25,.18)*step(.63,fract(p.x*206.));
+ if(p.x>-.175 && p.x<.017 && y<hall)city=vec3(.26,.25,.26)+vec3(.31,.25,.18)*(.23+1.2*vocalLight)*step(.63,fract(p.x*206.));
  float deck=y-.023-.003*sin(p.x*6.);
  if(deck<.003)city*=.44;
  city+=vec3(.99,.68,.39)*exp(-abs(deck-.006)*367.)*(.19+pow(.5+.5*cos(p.x*234.),6.)*(.73+D));

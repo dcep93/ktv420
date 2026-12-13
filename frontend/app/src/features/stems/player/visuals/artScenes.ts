@@ -1,3 +1,4 @@
+import { glow } from './cinema/foreground';
 import { tank } from './cinema/ocean';
 import { updateMusicalMotion } from './musicalMotion';
 import { drawBeach } from './beach';
@@ -36,6 +37,7 @@ export function drawArtScene(mode: ArtScene, canvas: HTMLCanvasElement, voices: 
     else if (mode === 'beach') drawBeach(frame);
     else if (mode === 'scuba') {
       c.fillStyle = '#105677'; c.fillRect(0, 0, w, h);
+      glow(c, w * .5 + h * .25, 0, h * .4, '#89f8ff', state.music.vocalLight * .2);
       tank({ c, w, h, t: time, m: state.music, kick: 0 }, true);
     }
     else if (mode === 'aquarium') drawAquarium(frame);
