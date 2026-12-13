@@ -12,6 +12,7 @@ import type { StemVoice } from './stemScene';
 export const combinedVisualizers = {
   beach: { label: 'Beach' },
   aquarium: { label: 'Aquarium' },
+  scuba: { label: 'Scuba' },
   'rock-show': { label: 'Rock Show' },
   'disco-ball': { label: 'Disco Ball' },
   'signal-loom': { label: 'Signal Loom' },
@@ -37,7 +38,7 @@ export function drawCombinedVisualizer(type: CombinedVisualizerType, canvas: HTM
   else if (type === 'stem-weather') drawStemWeather(canvas, voices, time, playing);
   else if (type === 'highway') drawHighway(canvas, voices, time, playing);
   else if (type === 'gta-6' || type === 'gta-party') drawGta6(canvas, voices, time, playing, type === 'gta-party');
-  else if (type === 'signal-loom' || type === 'ink-tank' || type === 'resonance-plate' || type === 'glassworks' || type === 'beach' || type === 'aquarium' || type === 'rock-show' || type === 'disco-ball') drawArtScene(type, canvas, voices, time, playing, artwork);
+  else if (type === 'signal-loom' || type === 'ink-tank' || type === 'resonance-plate' || type === 'glassworks' || type === 'beach' || type === 'aquarium' || type === 'scuba' || type === 'rock-show' || type === 'disco-ball') drawArtScene(type, canvas, voices, time, playing, artwork);
   else drawStemScene(type, canvas, voices, time, playing);
 }
 export function resetCombinedVisualizer(canvas: HTMLCanvasElement) { resetKaleidoscope(canvas); resetCinema(canvas); resetArtScene(canvas); resetWeather(canvas); resetStemScene(canvas); resetHighway(canvas); resetGta6(canvas); }

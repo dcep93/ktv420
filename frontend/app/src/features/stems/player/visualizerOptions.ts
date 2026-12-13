@@ -31,6 +31,7 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
     { value: "stem-garden", label: "Stem Garden", hint: "The mix grows a garden" },
     { value: "stem-orbit", label: "Orbit", hint: "The mix becomes a solar system" },
     { value: "aquarium", label: "Aquarium", hint: "A living underwater mix" },
+    { value: "scuba", label: "Scuba", hint: "Aruba reef" },
     { value: "ink-tank", label: "Ink Tank", hint: "Bouncing squares & corner hits" },
     { value: "rock-show", label: "Rock Show", hint: "Sweeping concert lights" },
     { value: "disco-ball", label: "Disco Ball", hint: "Turning mirrors and scattered light" },

@@ -6,21 +6,29 @@ import { harbor, storm } from './skylines';
 import { light } from './light';
 import { coast, reef } from './water';
 import { drive } from './drive';
-import { shore, tank } from './foreground';
-import { race } from './race';
-import { motor, coupe } from './motor';
+import { tank } from './ocean';
+import { shore } from './foreground';
+import { motor } from './motor';
 
 const sources = {
   kaleidoscope,
   'stem-weather': storm,
   'night-city': harbor,
   beach: coast,
-  aquarium: reef,
-  highway: 'const bool desert=true;' + drive,
-  'gta-6': 'const bool desert=false;' + drive,
-  'gta-party': race,
+  aquarium: 'const bool scuba=false;' + reef,
+  scuba: 'const bool scuba=true;' + reef,
+  highway: 'const bool desert=true,party=false;' + drive,
+  'gta-6': 'const bool desert=false,party=false;' + drive,
+  'gta-party': 'const bool desert=false,party=true;' + drive,
 };
 export type Cinema = keyof typeof sources;
+const responseRates: Partial<Record<Cinema, number>> = {
+  aquarium: 1.2,
+  scuba: 1.2,
+  'stem-weather': 2.1,
+  'night-city': 3,
+  'gta-6': 7,
+};
 export function isCinema(name: string): name is Cinema {
   return Object.hasOwn(sources, name);
 }
@@ -82,8 +90,7 @@ const states = new WeakMap<HTMLCanvasElement, ReturnType<typeof newState>>();
 function newState(type: Cinema) {
   return {
     type,
-    // Let every bubble finish its 2.6 second rise even at ten onsets per second.
-    m: createMusicalMotion(type === 'aquarium' ? 27 : 8),
+    m: createMusicalMotion(),
     flow: { drums: 0, vocals: 0, other: 0, bass: 0 },
     strike: 0,
     scale: 1,
@@ -124,7 +131,7 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
   const ease = (a: number, b: number, rate: number) =>
     !b || dt < 0 || dt > 0.5 ? b : a + (b - a) * (1 - Math.exp(-rate * dt));
   for (const role of musicalRoles) {
-    const rate = type === 'aquarium' ? 3 : type === 'gta-6' ? 7 : role === 'bass' ? 8 : 17;
+    const rate = responseRates[type] ?? (role === 'bass' ? 8 : 17);
     flow[role] = ease(flow[role], m.levels[role], rate);
   }
   const pulse = musicalPulse(m, 'drums', 8);
@@ -155,7 +162,7 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     if (host && world.parentElement !== host) host.replaceChildren(world);
     gl.viewport(0, 0, width, height);
     gl.useProgram(program.program);
-    gl.uniform1f(program.time, t);
+    gl.uniform1f(program.time, type === 'kaleidoscope' ? t * 0.43 : t);
     gl.uniform2f(program.res, width, height);
     const { drums, bass, vocals, other } = flow;
     gl.uniform4f(program.music, drums, bass, vocals, other);
@@ -176,8 +183,8 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     else c.drawImage(world, 0, 0, w, h);
     const frame = { c, w, h, t, m: { ...m, levels: flow }, kick: state.strike };
     if (type === 'beach') shore(frame);
-    else if (type === 'aquarium') tank(frame);
-    else if (type === 'gta-party') coupe(frame, true);
+    else if (type === 'aquarium' || type === 'scuba') tank(frame, type === 'scuba');
+    else if (type === 'gta-party') motor(frame, false, true);
     else if (type === 'highway' || type === 'gta-6') motor(frame, type === 'highway');
     return true;
   } finally {

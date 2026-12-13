@@ -1,3 +1,4 @@
+import { tank } from './cinema/ocean';
 import { updateMusicalMotion } from './musicalMotion';
 import { drawBeach } from './beach';
 import { drawAquarium } from './aquarium';
@@ -12,7 +13,7 @@ import type { PlateArtwork } from './plateArtwork';
 import { drawPlate } from './resonancePlate';
 import { drawGlass } from './glassworks';
 
-export type ArtScene = 'signal-loom' | 'ink-tank' | 'resonance-plate' | 'glassworks' | 'beach' | 'aquarium' | 'rock-show' | 'disco-ball';
+export type ArtScene = 'signal-loom' | 'ink-tank' | 'resonance-plate' | 'glassworks' | 'beach' | 'aquarium' | 'scuba' | 'rock-show' | 'disco-ball';
 const states = new WeakMap<HTMLCanvasElement, { mode: ArtScene; state: ArtState }>();
 // A gentle rise and lingering release keep the artwork stable between hits.
 // Rates are per second, before the plate's mix-aware brightness curve.
@@ -24,7 +25,7 @@ export function drawArtScene(mode: ArtScene, canvas: HTMLCanvasElement, voices: 
   if (!entry || entry.mode !== mode) { entry = { mode, state: createArtState() }; states.set(canvas, entry); }
   const { state } = entry;
   updateArtState(state, voices, time, playing, mode === 'resonance-plate' ? plateResponse : undefined);
-  if (mode === 'rock-show' || mode === 'disco-ball' || mode === 'ink-tank') updateMusicalMotion(state.music, voices, time, playing);
+  if (mode === 'scuba' || mode === 'rock-show' || mode === 'disco-ball' || mode === 'ink-tank') updateMusicalMotion(state.music, voices, time, playing);
   const { context: c, width: w, height: h } = surface;
   try {
     c.fillStyle = surface.background; c.fillRect(0, 0, w, h);
@@ -33,6 +34,10 @@ export function drawArtScene(mode: ArtScene, canvas: HTMLCanvasElement, voices: 
     else if (mode === 'ink-tank') drawInk(frame);
     else if (mode === 'resonance-plate') drawPlate(frame, artwork);
     else if (mode === 'beach') drawBeach(frame);
+    else if (mode === 'scuba') {
+      c.fillStyle = '#105677'; c.fillRect(0, 0, w, h);
+      tank({ c, w, h, t: time, m: state.music, kick: 0 }, true);
+    }
     else if (mode === 'aquarium') drawAquarium(frame);
     else if (mode === 'rock-show') drawRockShow(frame);
     else if (mode === 'disco-ball') drawDiscoBall(frame);

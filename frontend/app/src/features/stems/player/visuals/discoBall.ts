@@ -1,3 +1,4 @@
+import { marchingBear } from './marchingBear';
 import { color, seed, stemRoles, type ArtFrame } from './artSceneState';
 import { musicalPulse } from './musicalMotion';
 
@@ -141,65 +142,19 @@ export function drawDiscoBall({ c, w, h, state }: ArtFrame) {
   const voice = music.levels.vocals;
   if (voice > 0.001) {
     c.globalCompositeOperation = 'source-over';
-    const scale = Math.min(h * 0.133, w * 0.105);
+    const scale = Math.min(h * 0.154, w * 0.114);
     const spacing = (w + scale * 2) / 4;
     for (let i = 0; i < 4; i++) {
       const travel = t * scale * 0.68 + spacing * i;
       const x = (travel % (w + 2 * scale)) - scale;
       c.save();
-      c.translate(x, h * 0.926);
+      c.translate(x, h * 0.943);
       c.scale(scale, scale);
       c.globalAlpha = Math.min(1, Math.sqrt(voice) * 1.4);
-      marchingCub(c, (travel / scale) * 7.7, voice);
+      marchingBear(c, (travel / scale) * 6.2, voice);
       c.restore();
     }
   }
-}
-function marchingCub(c: CanvasRenderingContext2D, phase: number, voice: number) {
-  const step = Math.sin(phase),
-    rise = Math.cos(phase);
-  function oval(x: number, y: number, rx: number, ry: number, tint: string, a = 0) {
-    c.fillStyle = tint;
-    c.beginPath();
-    c.ellipse(x, y, rx, ry, a, 0, Math.PI * 2);
-    c.fill();
-  }
-  const fur = '#ff87be',
-    far = '#c44784',
-    cream = '#ffd4d5',
-    dark = '#35132b';
-  oval(0, 0, 0.32, 0.039, '#130c20');
-  c.lineCap = 'round';
-  function limbs(side: number) {
-    const x = step * side * 0.21,
-      lift = Math.max(0, side * rise) * (0.105 + 0.12 * voice);
-    const tint = side === 1 ? fur : far;
-    c.strokeStyle = tint;
-    c.lineWidth = 0.125;
-    c.beginPath();
-    c.moveTo(-0.02, -0.27);
-    c.quadraticCurveTo(x + 0.06, -0.15 - lift, x, -0.066 - lift);
-    c.stroke();
-    oval(x + 0.042, -0.056 - lift, 0.112, 0.059, tint, -lift);
-    c.beginPath();
-    c.moveTo(-0.049, -0.5);
-    c.lineTo(-x - 0.04, -0.345 - Math.abs(x) * 0.64);
-    c.stroke();
-  }
-  limbs(-1);
-  c.translate(0, -0.036 * step * step);
-  oval(-0.225, -0.32, 0.071, 0.069, cream);
-  oval(0, -0.404, 0.223, 0.265, fur, -0.12);
-  oval(0.085, -0.391, 0.128, 0.171, cream);
-  oval(-0.124, -0.877, 0.099, 0.102, fur);
-  oval(-0.124, -0.877, 0.054, 0.058, far);
-  oval(0.19, -0.9, 0.083, 0.086, fur);
-  oval(0.042, -0.72, 0.251, 0.213, fur);
-  oval(0.232, -0.66, 0.128, 0.085, cream);
-  oval(0.323, -0.7, 0.046, 0.036, dark);
-  oval(0.15, -0.751, 0.024, 0.032, dark);
-  oval(0.069, -0.672, 0.046, 0.023, '#ff5396');
-  limbs(1);
 }
 function sizeOfPool(width: number, bass: number) {
   return width * (0.005 + bass * 0.045);

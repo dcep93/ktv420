@@ -48,6 +48,7 @@ export type RecordingStartRequest = {
 export type VisualizerType =
   | "beach"
   | "aquarium"
+  | "scuba"
   | "rock-show"
   | "disco-ball"
   | "signal-loom"

@@ -25,7 +25,7 @@ test('analysis buffers reuse storage per analyser and sample window', () => {
   assert.equal(frequencyBin(50000,44100,2048),1023);
 });
 test('new visualizer identities preserve existing replay choices and classify original separately', () => {
-  assert.equal(visualizerOptions.length,40);
+  assert.equal(visualizerOptions.length,41);
   assert.equal(new Set(visualizerOptions.map(v=>v.value)).size,visualizerOptions.length);
   assert.equal(weatherRole('drums.mp3',false),'drums');
   assert.equal(weatherRole('vocals.wav',false),'vocals');
@@ -34,7 +34,7 @@ test('new visualizer identities preserve existing replay choices and classify or
 
 test('the waveform and spectrum pairs stay adjacent in the picker and arrow order',()=>{
   const names = visualizerOptions.map(option=>option.value);
-  for(const [first,second] of [['waveform-waterline','nebula-trails'],['spectrum-safari','laser-ladders']] as const){
+  for(const [first,second] of [['aquarium','scuba'],['waveform-waterline','nebula-trails'],['spectrum-safari','laser-ladders']] as const){
     const index=names.indexOf(first);
     assert.ok(index>=0);
     assert.equal(names[index+1],second);

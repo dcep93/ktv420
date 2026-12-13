@@ -5,11 +5,13 @@ import { musicalHistory, musicalRoles } from './musicalMotion';
 // Coprime crossing counts guarantee an occasional exact corner, even when
 // playback skips the collision frame. Audio never changes a square's path.
 export function inkPosition(time: number, role: number) {
-  const period = 41 + role * 6;
-  const elapsed = time + period - (8 + 9 * role);
+  // Keep the leisurely crossing speeds, but let the axes drift through
+  // near misses. Each square now finds a corner roughly once per 14 minutes.
+  const period = 790 + role * 79;
+  const elapsed = time + period - (103 + 221 * role);
   const age = ((elapsed % period) + period) % period;
-  const x = reflectedPosition(elapsed, period / 3, role % 2);
-  const y = reflectedPosition(elapsed, period / 4, Math.floor(role / 2));
+  const x = reflectedPosition((elapsed / period) * 59, 1, role % 2);
+  const y = reflectedPosition((elapsed / period) * 79, 1, Math.floor(role / 2));
   return { x, y, age };
 }
 

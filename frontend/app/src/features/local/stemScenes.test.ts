@@ -213,3 +213,22 @@ test('Orbit keeps its planet through silent passages even without bass', () => {
   assert.ok(s.read().marks > 1);
   assert.equal(s.read().depth, 0);
 });
+
+test('underwater scenes keep balanced, finite geometry on long swims and seeks', async () => {
+  const { tank } = await import('../stems/player/visuals/cinema/ocean');
+  const { createMusicalMotion } = await import('../stems/player/visuals/musicalMotion');
+  const m = createMusicalMotion();
+  for (const scuba of [false, true]) {
+    for (const [w,h] of [[360,640], [1600,360], [2400,1200]]) {
+      const s = surface(w,h);
+      const c = s.canvas.getContext('2d')!;
+      for (const t of [0, 59, 84, 257, 3000, 12]) {
+        s.reset();
+        tank({ c, w, h, t, m, kick: 0 }, scuba);
+        assert.equal(s.read().depth, 0);
+        assert.ok(s.read().operations < 12000);
+        assert.ok(s.read().marks > 100);
+      }
+    }
+  }
+});

@@ -1,14 +1,17 @@
+import { musicalHistory } from '../musicalMotion';
 import { destination } from './destinations';
-import { highwaySpeed, citySpeed } from './drive';
+import { highwaySpeed, citySpeed, partySpeed } from './drive';
 import { glow, type Frame } from './foreground';
 const paths = new Map<string, Path2D>();
-export function coupe({ c, w, h, t, m, kick }: Frame, party: boolean) {
+function coupe({ c, w, h, t, m, kick }: Frame, party: boolean, turn: number) {
   const size = Math.min(h * 0.00138, w * 0.00178);
   const bass = m.levels.bass,
     beat = kick,
     shine = 0.5 + 0.5 * Math.cos(t * 5.32);
   c.save();
-  c.translate(w * 0.5, h * 0.748);
+  c.translate(w * 0.5 + h * turn * 0.029, h * 0.748);
+  c.rotate(turn * 0.045);
+  c.transform(1, 0, -turn * 0.32, 1, 0, 0);
   c.scale(size, size);
   function paint(d: string, fill: string | CanvasGradient) {
     let path = paths.get(d);
@@ -35,7 +38,7 @@ export function coupe({ c, w, h, t, m, kick }: Frame, party: boolean) {
   const body = metal(-64, 36, '#efa9a2', '#553f80', party ? '#b444ac' : '#9283af', '#201e42', '#131027');
   for (const side of [-1, 1]) {
     c.save();
-    c.scale(side, 1);
+    c.scale(side * (1 - side * turn * 0.092), 1);
     paint('M72 10H106L104 42Q103 47 98 47H79Q75 47 73 40Z', '#070813');
     paint('M77 -27L104 -33Q116 -30 107 -23L85 -21Z', body);
     paint('M-1 -62Q42 -63 55 -57L86 -32Q101 -30 108 -14L109 13L101 35L71 39L50 33H-1Z', body);
@@ -76,14 +79,16 @@ export function coupe({ c, w, h, t, m, kick }: Frame, party: boolean) {
   c.fillText('KTV420', 0, 23);
   c.restore();
 }
-export function motor(frame: Frame, desert: boolean) {
+export function motor(frame: Frame, desert: boolean, party = false) {
   const { w, h, t, c, m } = frame,
     horizon = h * (desert ? 0.49 : 0.44),
-    travel = t * (desert ? highwaySpeed : citySpeed);
+    travel = t * (desert ? highwaySpeed : party ? partySpeed : citySpeed);
   const { drums } = m.levels;
   const kick = frame.kick;
-  const lift = 0.083 * Math.sin(t * 0.38) + 0.059 * Math.sin(t * 0.19);
-  const center = (z: number) => w * 0.5 + h * lift * (1 - Math.exp(-Math.max(0, z - 5) / 63));
+  const lift = party
+    ? 0.205 * Math.sin(t * 0.52) + 0.113 * Math.sin(t * 0.27)
+    : 0.083 * Math.sin(t * 0.38) + 0.059 * Math.sin(t * 0.19);
+  const center = (z: number) => w * 0.5 + h * lift * (1 - Math.exp(-Math.max(0, z - 5) / (party ? 39 : 63)));
   // The gantry ends at its two posts. Fade it in along the horizon.
   const distance = (162 - (travel % 420) + 420) % 420;
   if (!desert && distance > 2 && distance < 240 && (travel + distance) % 1680 < 1370) {
@@ -143,9 +148,9 @@ export function motor(frame: Frame, desert: boolean) {
       y = horizon + k * 2.16,
       mid = center(z);
     // Poles stop at the tunnel entrance. The exit emerges in the distance.
-    if (!desert && (travel % 1680) + z >= 1380 && (travel % 1680) + z < 1680) continue;
+    if (!desert && (travel + z) % 1680 >= 1380) continue;
     const id = Math.round((z + travel) / 12);
-    if (!desert && id % 2) continue;
+    if (!desert && !party && id % 2) continue;
     for (const side of [-1, 1]) {
       const x = mid + side * k * (desert ? 6.12 : 6.78);
       if (x < -3 * k || x > w + 3 * k) continue;
@@ -174,10 +179,68 @@ export function motor(frame: Frame, desert: boolean) {
       c.lineTo(x, top + k * 0.41);
       c.quadraticCurveTo(x, top, cx, top);
       c.stroke();
-      glow(c, cx, top, Math.max(2, k * (0.8 + chase * 1.5)), '#ff9a49', 0.26 + 0.4 * drums + chase);
+      glow(
+        c,
+        cx,
+        top,
+        Math.max(2, k * (0.8 + chase * 1.5)),
+        party ? (side > 0 ? '#ff4285' : '#67d8ff') : '#ff9a49',
+        0.19 + 0.38 * drums + chase,
+      );
       c.fillStyle = 'rgba(255,242,188,' + Math.min(1, 0.4 + drums + 0.84 * chase) + ')';
       c.fillRect(cx - 0.14 * k, top, Math.max(1, k * 0.28), Math.max(1, k * 0.11));
     }
   }
-  if (!desert) coupe(frame, false);
+  if (party) {
+    const voice = m.levels.vocals;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (const side of [-1, 1]) {
+      for (let i = 1; i <= 12; i++) {
+        const z = 15 * i - (travel % 15);
+        if (z < 5 || (travel + z) % 1680 >= 1380) continue;
+        const k = h / z,
+          origin = center(z) + side * 6.56 * k;
+        const id = Math.round((z + travel) / 15);
+        const power = m.levels.other * (0.49 + m.texture[id % 3]);
+        c.save();
+        c.translate(origin, horizon + k * 1.14);
+        c.rotate(-side * (0.66 + 0.49 * Math.cos(t * 1.08 + id * 0.16)));
+        const beam = c.createLinearGradient(0, 0, 0, -11 * k);
+        beam.addColorStop(0, side < 0 ? '#b363ff' : '#ff8b32');
+        beam.addColorStop(1, '#451eff00');
+        c.fillStyle = beam;
+        c.globalAlpha = Math.min(0.78, power);
+        for (let j = 0; j < 3; j++) {
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.lineTo(-k * 0.22, -k * 11);
+          c.lineTo(k * 0.22, -k * 11);
+          c.fill();
+          c.rotate(side * 0.16);
+        }
+        c.restore();
+      }
+      if (voice < 0.001) continue;
+      c.beginPath();
+      for (let i = 0; i < 160; i++) {
+        const u = i / 159,
+          z = 1 / (0.007 + u * 0.16);
+        const amplitude = musicalHistory(m, 'vocals', u * 2.4);
+        const y = horizon + h * u * (0.14 - 0.4 * amplitude - 0.142 * Math.sin(27 * u - 4 * t) * voice);
+        c.lineTo(center(z) + (side * h * 6.25) / z, y);
+      }
+      for (const [width, opacity] of [
+        [0.041, 0.13],
+        [0.016, 0.32],
+        [0.005, 0.95],
+      ]) {
+        c.lineWidth = h * width;
+        c.strokeStyle = 'rgba(255,71,162,' + Math.min(1, opacity * voice * 1.6) + ')';
+        c.stroke();
+      }
+    }
+    c.restore();
+  }
+  if (!desert) coupe(frame, party, lift * (party ? 3.1 : 1.65));
 }

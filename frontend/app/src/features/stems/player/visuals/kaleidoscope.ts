@@ -25,7 +25,7 @@ export function drawKaleidoscope(canvas: HTMLCanvasElement, voices: StemVoice[],
     const { motion, music } = state;
     updateMusicalMotion(music, voices, time, playing);
     const energy = Math.max(...Object.values(music.levels));
-    updateKaleidoscopeMotion(motion, time, playing, energy > 0, energy, music.levels.bass);
+    updateKaleidoscopeMotion(motion, time * 0.43, playing, energy > 0, energy, music.levels.bass);
     const pose = kaleidoscopePose(motion);
     c.fillStyle = '#111332';
     c.fillRect(0, 0, w, h);

@@ -44,20 +44,24 @@ test('a quiet bass recording reaches the same visual range as a louder vocal and
   assert.ok(m.levels.bass < 0.001);
 });
 
-test('squares reflect continuously and visit exact corners between frames', () => {
+test('ink has near misses, smooth reflections and rare exact corner celebrations', () => {
   for (let role = 0; role < 4; role++) {
     let last = inkPosition(0, role),
-      hits = 0;
-    for (let i = 1; i <= 120 * 60; i++) {
+      hits = 0,
+      misses = 0;
+    for (let i = 1; i <= 1200 * 60; i++) {
       const now = inkPosition(i / 60, role);
       assert.ok(Math.abs(now.x - last.x) < 0.002 && Math.abs(now.y - last.y) < 0.002);
+      const gap = Math.max(Math.min(now.x, 1 - now.x), Math.min(now.y, 1 - now.y));
+      if (gap > 0.006 && gap < 0.02 && now.age > 1) misses++;
       if (now.age < last.age) {
         hits++;
         assert.ok([0, 1].includes(now.x) && [0, 1].includes(now.y));
       }
       last = now;
     }
-    assert.ok(hits >= 2);
+    assert.ok(hits >= 1 && hits <= 2);
+    assert.ok(misses > 0);
   }
 });
 

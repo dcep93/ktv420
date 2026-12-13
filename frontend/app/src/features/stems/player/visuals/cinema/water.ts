@@ -2,71 +2,118 @@
 // with the pier. Surf lines compress toward it in perspective.
 export const coast = `
 vec3 scene(vec2 p){
- float day=.5+.5*cos(.023*t);
+ float day=.5+.5*cos(.018*t+1.1);
  float x=p.x,y=p.y-.46;
  float light=smoothstep(.01,.55,V);
  float sx=-.33+.098*sin(.023*t);
  vec3 gold=mix(vec3(.83,.7,.94),vec3(1.,.87,.48),day);
  vec3 air=mix(vec3(.38,.32,.57),vec3(1.,.69,.46),day);
  vec3 sky=mix(air,mix(vec3(.05,.084,.24),vec3(.13,.49,.65),day),smoothstep(0.,.51,y));
- float r=length(vec2(x-sx,y-.204-.05*day));
+ vec2 sun=vec2(x-sx,y-.204-.05*day);
+ float r=length(sun);
+ float brush=noise(p*vec2(102.,237.)+noise(24.*p)*6.);
+ sky+=.042*(brush-.5);
+ vec2 swirl=vec2(x+.12,y-.31);
+ float eddy=exp(-3.*length(swirl));
+ float theta=atan(swirl.y,swirl.x);
+ float stroke=sin(92.*length(swirl)+3.*theta+.23*t+brush*1.2);
+ sky+=vec3(.11,.162,.3)*eddy*(.5+.5*stroke)*(1.-day);
+ vec2 points=p*8.;
+ float nightStar=hash(floor(points));
+ vec2 offset=vec2(hash(floor(points)+17.),hash(floor(points)+73.))-.5;
+ float dist=length(fract(points)-.5-.58*offset);
+ sky+=gold*(1.-day)*step(.78,nightStar)*(.31*exp(-6.*dist)+1.-smoothstep(.024,.05,dist));
  sky+=gold*.22*exp(-4.*r)+stars(p)*(1.-day);
  sky=mix(sky,mix(air*.89,gold,light),1.-smoothstep(.139,.142,r));
  float streak=cloud(vec2(x*2.+t*.019,y*20.));
- sky=mix(sky,air+.1,.56*smoothstep(.577,.62,streak));
+ sky=mix(sky,air+.1,.34*smoothstep(.577,.62,streak));
  for(int i=0;i<3;i++){
   float j=float(i);
   float peak=.4*abs(x+.36-.11*j)-.17-.072*j+.065*sin(x*7.+j);
   float ridge=peak+.071*cloud(vec2(14.*x,j));
-  ridge=min(.29-.045*j,ridge);
+  ridge=min(.27-.045*j+.072*cloud(vec2(x*11.,j)),ridge);
   sky=mix(sky,mix(air,vec3(.078,.18,.29),.43+.215*j),1.-smoothstep(ridge,ridge+.002,y));
  }
  if(y>=0.)return sky;
  float d=-y;
  vec3 foam=mix(vec3(.46,.67,.8),vec3(.99,.96,.78),day);
  vec3 sea=mix(vec3(.064,.2,.33),vec3(.046,.62,.63),day);
- float grain=noise(vec2(x*27.,d*286.+t*1.6));
- vec3 col=mix(sea*.66,sea*1.26,smoothstep(.0,.38,d))+.07*grain;
- float glint=smoothstep(.55,.68,grain);
- col+=light*gold*exp(-abs(x-sx)*8.)*(.12+.96*glint);
- float edge=d+.128*x+.053*sin(x*3.3)-.307+.021*sin(t*1.12+x*3.6);
- float lace=noise(vec2(x*46.,d*69.-t*.93));
- float scallop=.012*sin(19.*x+t)+.019*lace;
- vec3 sand=mix(vec3(.21,.16,.29),vec3(.94,.64,.39),day);
- if(edge>scallop){
-  col=sand*(.75+.25*smoothstep(.015,.077,edge));
-  col+=gold*light*exp(-abs(x-sx)*7.-edge*15.);
-  col+=.04*grain;
+ float shore=.31-.104*x-.033*sin(3.*x);
+ shore=max(.13,shore);
+ float depth=d/shore;
+ float drift=x*.071+.021*sin(6.*x+t*.27);
+ // A swell crosses the shallows, breaks, runs up the sand, then
+ // retreats more slowly. Phase zero is the foot of the beach.
+ float cycle=t*.139+drift;
+ float u=fract(cycle);
+ float run=smoothstep(.0,.31,u)*(1.-smoothstep(.31,1.,u));
+ float previous=sin(2.1*x+.44*t);
+ float wetLimit=shore+.048+.008*previous;
+ float grain=noise(vec2(x*25.,d*300.+t*.75));
+ float froth=noise(vec2(x*42.,d*96.+t*.58));
+ float lace=noise(vec2(x*131.,d*326.-t*.84));
+ float edge=shore-.036+run*(.077+.009*previous)+.012*(froth-.5)+.005*(lace-.5)+.006*sin(31.*x+t*.37);
+ float film=edge-d;
+ float glint=smoothstep(.56,.8,grain);
+ float path=exp(-abs(x-sx)*8.);
+ vec3 sand=mix(vec3(.235,.182,.276),vec3(.93,.68,.47),day);
+ float wet=1.-smoothstep(-.025,.019,d-wetLimit);
+ vec3 col=sand*(1.-.31*wet)+wet*(air*.16+light*gold*path*.43)+.044*(brush-.5);
+ if(film>0.){
+  float phase=3.9*log(1.+3.1*depth)-3.9*log(4.1)-cycle;
+  float ridge=fract(phase+.056*(froth-.5)+.058*sin(7.*x+27.*d));
+  vec3 water=sea*(.64+.53*smoothstep(0.,.29,d)+.13*(grain-.5));
+  water+=light*gold*path*(.28+.66*glint);
+  float swell=smoothstep(.49,.94,ridge);
+  water*=1.-.37*swell;
+  float crest=smoothstep(.86-.094*B,.97-.083*B,ridge);
+  float breakage=smoothstep(.25,.82,depth)*(.44+.25*froth+.28*lace);
+  water=mix(water,foam,crest*breakage);
+  water+=glint*O*vec3(.17,.25,.23);
+  col=mix(col,water,smoothstep(.002,.089,film));
+  float fringe=1.-smoothstep(.003,.014+.018*froth,film);
+  float wash=exp(-film*24.)*smoothstep(.21,.84,lace+.24*froth)*(.4+.5*run);
+  col=mix(col,foam,sat(fringe*(.49+.51*lace)+wash));
  }else{
-  float phase=log(1.+d*11.)*3.54-.235*t+x*.68+.12*sin(x*6.+d*4.+t*.47)+.041*lace;
-  float wave=fract(phase);
-  float size=smoothstep(.0,.11,d);
-  float breakLine=.06+.16*B+.096*noise(vec2(x*5.,floor(phase)));
-  col=mix(col,sea*.48,size*.73*smoothstep(.58,.98,wave));
-  col=mix(col,foam,size*smoothstep(1.-breakLine,1.-.73*breakLine,wave)*(.55+.41*lace));
-  col+=glint*O*vec3(.34,.59,.5);
+  float spray=.008*(.4+froth)*run*(.7+.3*D);
+  col+=foam*smoothstep(.63,.92,lace)*exp(3.*film/max(.001,spray))*.7;
  }
- float wash=abs(edge-scallop+.012);
- return mix(col,foam,1.-smoothstep(.012,.016+.018*lace,wash));
+ return col;
 }`;
 
+// Surface shimmer, shafts, suspended plankton and seafloor move on
+// independent slow clocks. No moving shape samples a raw attack.
 export const reef = `
 vec3 scene(vec2 p){
- float z=1.04-p.y;
- float shaft=p.x/(z+.47);
- float beams=pow(noise(vec2(shaft*15.+sin(.2*t),t*.18)),3.)+.42*noise(vec2(47.*shaft,t*.23));
- vec3 c=mix(vec3(.009,.029,.102),vec3(.015,.45,.51),pow(p.y,1.8));
- c+=vec3(.15,.54,.52)*beams*exp(-z*2.)*(.23+V*.99);
+ float depth=1.-p.y;
+ vec2 q=vec2(p.x-.25,depth);
+ float sun=length(q*vec2(.65,1.));
+ float shaft=q.x/(depth+.54);
+ float rays=noise(vec2(shaft*17.+sin(.059*t),t*.039))+.45*noise(vec2(shaft*49.,t*.071));
+ vec3 deep=scuba?vec3(.005,.225,.362):vec3(.004,.034,.123);
+ vec3 shallow=scuba?vec3(.031,.705,.753):vec3(.017,.394,.628);
+ vec3 col=mix(deep,shallow,pow(p.y,1.7));
+ col+=vec3(.33,.84,.87)*sq(rays)*exp(-depth*2.76)*(.23+.19*V);
+ col+=vec3(.67,.97,.96)*exp(-sun*5.6)*(.55+.23*V);
+ vec2 surface=vec2(p.x*5.,2.7/(depth+.11));
+ float shimmer=cloud(surface+vec2(.079*t,t*.18));
+ col+=vec3(.6,.86,.91)*exp(-depth*19.)*smoothstep(.33,.7,shimmer);
  for(int i=0;i<3;i++){
-  float j=float(i),x=p.x*(4.+j)+j*15.;
-  float floorY=(.4-.093*j)*(.45*noise(vec2(x,3.))+.6*cloud(vec2(2.*x,0.)))+.03;
-  c=mix(c,vec3(.018,.13,.2)*(1.-.34*j),1.-smoothstep(floorY,floorY+.005,p.y));
+  float j=float(i);
+  float x=p.x*(3.+j)+j*11.;
+  float height=(.44-.12*j)*(.25*noise(vec2(x,1.))+cloud(vec2(2.*x,3.)))+.021;
+  height*=.49+.7*smoothstep(.09,.79,abs(p.x));
+  vec3 wall=mix(col,deep*.32,.38+.27*j);
+  col=mix(col,wall,1.-smoothstep(height,height+.005,p.y));
  }
- vec2 q=vec2(p.x*3.,1./(z+.11))*4.;
- q+=2.*vec2(sin(q.y*.8+t*.55),cos(q.x*.5-t*.33));
- float caustic=pow(sat(1.-abs(sin(q.x+t*.37)*cos(q.y)+.36*sin(q.y+q.x+t))),7.);
- c+=vec3(.35,.93,.88)*caustic*exp(-z*12.)*(.12+1.5*O);
- float dusty=stars(p*.51+vec2(t*.003,-t*.006));
- c+=vec3(.46,.95,1.)*dusty*(.38+O);
- return c;
+ if(scuba){
+  float h=.188+.038*sin(4.*p.x)+.018*noise(p*12.);
+  vec2 uv=vec2(p.x*5.,5./(.22+p.y));
+  float n=noise(uv*.83+vec2(.21*t,0.));
+  float net=exp(-9.*abs(sin(uv.x+n*4.)+sin(uv.y-n*2.+.25*t)));
+  vec3 sand=vec3(.19,.54,.56)*(.56+.34*n+(.28+.45*B)*net);
+  col=mix(col,sand,1.-smoothstep(h-.11,h+.014,p.y));
+ }
+ col+=stars(p*.24+vec2(.00092*t,-.0014*t))*(.22+.13*O);
+ return col;
 }`;
