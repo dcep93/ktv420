@@ -148,3 +148,68 @@ test('Rotary now takes almost half a second per revolution even at full speed',(
   }
   assert.equal(turns,11);
 });
+
+test('Harmonizer links the interval across a stereo melody without leaking channels', () => {
+  const rate = 48000, layer = new OctaveLayer(rate, 1);
+  const left = new Float32Array(rate), right = new Float32Array(rate);
+  // A dominant A needs a minor third. The quieter C in the right channel
+  // would independently select a major third, splitting the shared A.
+  for (let i = 0; i < rate; i++) {
+    const a = Math.sin(2 * Math.PI * 440 * i / rate);
+    layer.tick(.12 * a, .04 * a + .055 * Math.sin(2 * Math.PI * 261.626 * i / rate), 1, 0, false);
+    left[i] = layer.left;
+    right[i] = layer.right;
+  }
+  for (const signal of [left, right]) {
+    const correct = amplitude(signal, 523.25, rate, rate / 2);
+    assert.ok(correct > .01);
+    assert.ok(amplitude(signal, 554.37, rate, rate / 2) < correct * .1, 'no simultaneous C sharp');
+  }
+  assert.ok(amplitude(left, 311.13, rate, rate / 2) < .001);
+  layer.reset();
+  assert.equal(layer.confidence, 0);
+});
+
+test('Harmonizer prefers an in-key third for passing tones in either direction', () => {
+  const rate = 44100;
+  for (const [note, amount, expected, clash] of [
+    [63, 1, 67, 66], // E flat up to G, avoid F sharp in C major.
+    [61, 0, 57, 58], // C sharp down to A, avoid B flat.
+  ]) {
+    const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
+    const dsp = new StereoEffects(rate), c = control('harmonizer', amount), audio = new Float32Array(rate);
+    for (let i = 0; i < rate; i++) {
+      const x = .1 * Math.sin(2 * Math.PI * hz(note) * i / rate);
+      dsp.tick(x, -x, c, i / rate);
+      audio[i] = dsp.left;
+    }
+    const harmony = amplitude(audio, hz(expected), rate, Math.floor(rate / 2));
+    assert.ok(harmony > .01, 'the harmony should remain audible');
+    assert.ok(amplitude(audio, hz(clash), rate, Math.floor(rate / 2)) < harmony * .1);
+    assert.ok(amplitude(audio, hz(note), rate, Math.floor(rate / 2)) > .08, 'favor the original pitch');
+  }
+});
+
+test('Harmonizer yields to competing pitches and hiss, then returns on a clear melody', () => {
+  const rate = 48000, c = control('harmonizer', 1), dsp = new StereoEffects(rate);
+  let random = 123;
+  const residual = [];
+  for (const sound of ['chord', 'hiss', 'melody']) {
+    let energy = 0, delta = 0, output = 0;
+    for (let i = 0; i < rate / 2; i++) {
+      random = (Math.imul(1664525, random) + 1013904223) >>> 0;
+      const phase = 2 * Math.PI * i / rate;
+      const x = sound === 'hiss' ? .1 * (random / 2 ** 31 - 1) :
+        .08 * Math.sin(440 * phase) + (sound === 'chord' ? .08 * Math.sin(349.23 * phase) : 0);
+      dsp.tick(x, x, c, i / rate);
+      if (i < rate / 4) continue;
+      energy += x * x;
+      delta += (dsp.left - x) ** 2;
+      output += dsp.left ** 2;
+    }
+    assert.ok(Math.abs(10 * Math.log10(output / energy)) < 1.3, sound);
+    residual.push(delta / energy);
+  }
+  const [chord, hiss, melody] = residual;
+  assert.ok(melody > .25 && chord < melody * .4 && hiss < .001, JSON.stringify(residual));
+});

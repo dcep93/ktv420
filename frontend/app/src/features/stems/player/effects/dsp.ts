@@ -179,9 +179,12 @@ export class StereoEffects {
       layer.tick(l,r,harmony?direction:0,control.tonic,!!control.minor);
       // Keep the original fader law for saved performances. Compensate the
       // phase vocoder's measured loss separately from the equal-power blend.
-      const dry=1-strength*(harmony?.35:.85);
+      const blend=1-strength*(harmony?.35:.85);
       const makeup=harmony?(direction>0?1.25:1.05):(direction>0?1.55:1);
-      const wet=Math.sqrt(1-dry*dry)*layer.compensate(makeup);
+      // Hand power back to the lead when there is no clear harmony note.
+      const voice=Math.sqrt(1-blend*blend)*(harmony?layer.confidence:1);
+      const dry=harmony?Math.sqrt(1-voice*voice):blend;
+      const wet=voice*layer.compensate(makeup);
       outL=l*dry+layer.left*wet;outR=r*dry+layer.right*wet;
     }else if(kind==='freeze'){
       this.freeze.tick(this.delay,l,r,v,target>0&&!control.paused&&!control.bypass,control.sourceGain??1);
