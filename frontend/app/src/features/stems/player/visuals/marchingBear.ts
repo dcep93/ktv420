@@ -1,6 +1,24 @@
 // The supplied print is one pose. Clip the original texture at the shoulders
 // and hips and swing the far limbs behind the body on alternate steps.
-let bear: HTMLImageElement | undefined;
+import { sceneImage } from './sceneImage';
+const print = sceneImage(new URL('../../../../assets/marching-bear.png', import.meta.url));
+
+// Held poses, in pairs of steps. The heel stays out for an extra exposure
+// before landing. Stride, knee lift and head tilt all share the same clock.
+const poses = [
+  [1, 0, 0.08],
+  [1, 0, 0.08],
+  [0.67, 0.15, 0.03],
+  [0.22, 0.86, -0.035],
+  [-0.39, 1, -0.09],
+  [-0.88, 0.6, -0.12],
+  [-1, 0, -0.08],
+  [-1, 0, -0.08],
+  [-0.67, -0.15, -0.03],
+  [-0.22, -0.86, 0.035],
+  [0.39, -1, 0.09],
+  [0.88, -0.6, 0.12],
+];
 const outlines = {
   head: 'M156 51 Q187 41 216 68 Q259 46 303 67 Q339 41 361 49 L350 54 Q360 56 378 80 L366 78 L364 103 L359 96 L347 123 L343 115 L334 120 Q332 142 305 160 L322 180 L306 183 L314 207 L290 205 L298 236 L278 223 L276 265 L253 237 L248 265 L230 237 L219 254 L213 224 L206 234 L197 186 L180 190 L186 167 L168 160 L182 140 L180 118 L170 114 L161 120 L161 97 L149 108 L157 79 L142 81 L167 56 Z',
   body: 'M192 171 L289 177 Q330 220 320 287 Q315 350 251 365 Q189 366 176 324 L163 333 L166 302 L157 308 L169 269 L156 275 L189 239 Z',
@@ -13,26 +31,21 @@ const outlines = {
   farArm: 'M304 174 Q395 98 412 152 Q412 188 322 218 L292 197 Z',
 };
 let cuts: Record<keyof typeof outlines, Path2D> | undefined;
-export function marchingBear(c: CanvasRenderingContext2D, phase: number, voice: number) {
-  if (typeof Image === 'undefined' || typeof Path2D === 'undefined') return;
-  if (!bear) {
-    bear = new Image();
-    bear.src = new URL('../../../../assets/marching-bear.png', import.meta.url).href;
-  }
-  if (!bear.complete || !bear.naturalWidth) return;
+export function marchingBear(c: CanvasRenderingContext2D, exposure: number) {
+  const bear = print();
+  if (!bear || typeof Path2D === 'undefined') return;
   cuts ??= Object.fromEntries(Object.entries(outlines).map(([name, path]) => [name, new Path2D(path)])) as Record<
     keyof typeof outlines,
     Path2D
   >;
-  const stride = Math.sin(phase),
-    lift = Math.cos(phase);
+  const [stride, lift, tilt] = poses[exposure % poses.length];
   const pose = (part: keyof typeof outlines, x: number, y: number, angle: number, rise = 0) => {
     c.save();
     c.translate(x, y - rise);
     c.rotate(angle);
     c.translate(-x, -y);
     c.clip(cuts![part]);
-    c.drawImage(bear!, 0, 0, 500, 500);
+    c.drawImage(bear, 0, 0, 500, 500);
     c.restore();
   };
   c.save();
@@ -40,8 +53,8 @@ export function marchingBear(c: CanvasRenderingContext2D, phase: number, voice: 
   // Keep the planted foot on the same floor as the legs cross.
   const rearTurn = 1.05 * (1 - stride),
     frontTurn = -0.69 * (1 - stride);
-  const rearLift = Math.max(0, lift) * 18,
-    frontLift = Math.max(0, -lift) * 28;
+  const rearLift = Math.max(0, lift) * 23,
+    frontLift = Math.max(0, -lift) * 32;
   const rearSole = 319 + 145 * Math.sin(rearTurn) + 22 * Math.cos(rearTurn) + 33 - rearLift;
   const frontSole = 314 - 57 * Math.sin(frontTurn) + 106 * Math.cos(frontTurn) + 33 - frontLift;
   c.translate(-246, -Math.max(frontSole, rearSole));
@@ -50,6 +63,6 @@ export function marchingBear(c: CanvasRenderingContext2D, phase: number, voice: 
   pose('body', 241, 304, -stride * 0.049);
   pose('nearFoot', 217, 314, frontTurn, frontLift);
   pose('nearArm', 181, 175, -0.82 * (1 + stride));
-  pose('head', 247, 173, 0.064 * stride - 0.04 * voice, Math.abs(lift) * 4);
+  pose('head', 247, 173, tilt, Math.abs(lift) * 10);
   c.restore();
 }

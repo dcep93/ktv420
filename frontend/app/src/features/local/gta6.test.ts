@@ -202,3 +202,23 @@ test('explicit reset clears hit history even for a small paused forward seek',()
   drawGta6(fresh.canvas,voices,1.3,false);
   assert.deepEqual(r.take(),fresh.take());
 });
+
+test('Party vocal ribbons never fold back on tight turns or stop inside a wide screen', async () => {
+  const { traceRibbon } = await import('../stems/player/visuals/cinema/motor');
+  const { createMusicalMotion } = await import('../stems/player/visuals/musicalMotion');
+  const m = createMusicalMotion();
+  m.levels.vocals = 1;
+  const envelope = Float32Array.from({ length: 49 }, (_, i) => i % 2);
+  for (const [w,h] of [[1600,900], [1600,340]]) {
+    for (const side of [-1,1]) for (const bend of [-.318,0,.318]) {
+      const r = recordingCanvas(w,h);
+      traceRibbon({ c: r.canvas.getContext('2d')!, w, h, m, kick: 0, t: 42 }, side, bend*h, envelope);
+      const path = r.take();
+      const curves = path.filter(op => op[0] === 'quadraticCurveTo');
+      assert.ok(curves.length > 1);
+      for (const [, controlX, , endX] of curves) assert.ok(side * (Number(endX) - Number(controlX)) > 0);
+      const edge = Number(path.at(-1)![1]);
+      assert.ok(side < 0 ? edge < 0 : edge > w);
+    }
+  }
+});

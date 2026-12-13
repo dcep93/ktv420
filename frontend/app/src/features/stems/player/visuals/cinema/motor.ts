@@ -179,6 +179,21 @@ export function motor(frame: Frame, desert: boolean, party = false) {
       c.lineTo(x, top + k * 0.41);
       c.quadraticCurveTo(x, top, cx, top);
       c.stroke();
+      if (party && z < 48) {
+        // Project the lamp's recent path into the edge of the frame.
+        const behind = z + 2.15;
+        const px = center(behind) + (side * h * 5.58) / behind,
+          py = horizon - (4.19 * h) / behind;
+        const trail = c.createLinearGradient(px, py, cx, top);
+        trail.addColorStop(0, '#5c3dff00');
+        trail.addColorStop(1, side > 0 ? '#ff6486ba' : '#89dbffba');
+        c.strokeStyle = trail;
+        c.lineWidth = 0.066 * k;
+        c.beginPath();
+        c.moveTo(px, py);
+        c.lineTo(cx, top);
+        c.stroke();
+      }
       glow(
         c,
         cx,
@@ -193,6 +208,15 @@ export function motor(frame: Frame, desert: boolean, party = false) {
   }
   if (party) {
     const voice = m.levels.vocals;
+    // Smooth about a third of a second of vocal history. Advance the
+    // sampling window between 30 Hz ticks so peaks flow at display rate.
+    const envelope = new Float32Array(49);
+    const fraction = m.time - m.tick / 30;
+    for (let i = 0; i < envelope.length && voice >= 0.001; i++) {
+      for (let j = -5; j <= 5; j++) {
+        envelope[i] += (musicalHistory(m, 'vocals', i * 0.05 + j / 30 - fraction) * (6 - Math.abs(j))) / 36;
+      }
+    }
     c.save();
     c.globalCompositeOperation = 'lighter';
     for (const side of [-1, 1]) {
@@ -222,14 +246,7 @@ export function motor(frame: Frame, desert: boolean, party = false) {
         c.restore();
       }
       if (voice < 0.001) continue;
-      c.beginPath();
-      for (let i = 0; i < 160; i++) {
-        const u = i / 159,
-          z = 1 / (0.007 + u * 0.16);
-        const amplitude = musicalHistory(m, 'vocals', u * 2.4);
-        const y = horizon + h * u * (0.14 - 0.4 * amplitude - 0.142 * Math.sin(27 * u - 4 * t) * voice);
-        c.lineTo(center(z) + (side * h * 6.25) / z, y);
-      }
+      traceRibbon(frame, side, center(143) - w * 0.5, envelope);
       for (const [width, opacity] of [
         [0.041, 0.13],
         [0.016, 0.32],
@@ -243,4 +260,29 @@ export function motor(frame: Frame, desert: boolean, party = false) {
     c.restore();
   }
   if (!desert) coupe(frame, party, lift * (party ? 3.1 : 1.65));
+}
+
+export function traceRibbon({ c, w, h, t, m }: Frame, side: number, bend: number, envelope: Float32Array) {
+  const voice = m.levels.vocals;
+  // The same control points feed both rails. Each curve meets the next
+  // halfway between its controls, with a common tangent at the join.
+  c.beginPath();
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  let prevX = 0,
+    prevY = 0;
+  // A tight turn can project the inner wall back over itself at the
+  // horizon. Ease the bend out monotonically and run past both edges.
+  const reach = Math.max(h, w * 0.51);
+
+  for (let i = 0; i < envelope.length; i++) {
+    const u = i / (envelope.length - 1);
+    const x = w * 0.5 + bend * (1 - u) ** 3 + side * (h * 0.044 + reach * u);
+    const y = h * (0.44 + u * (0.14 - 0.4 * envelope[i] - 0.15 * Math.sin(27 * u - 4 * t) * voice));
+    if (i === 0) c.moveTo(x, y);
+    else c.quadraticCurveTo(prevX, prevY, (prevX + x) / 2, (prevY + y) / 2);
+    prevX = x;
+    prevY = y;
+  }
+  c.lineTo(prevX, prevY);
 }

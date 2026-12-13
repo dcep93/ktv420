@@ -40,18 +40,33 @@ export function drawRockShow({ c, w, h, state }: ArtFrame) {
     c.lineTo(endX - spread, endY);
     c.fill();
     c.restore();
-    glow(c, x, y, unit * (0.024 + 0.049 * power), tint, power * 0.94);
+    glow(c, x, y, unit * (0.024 + 0.049 * power), tint, power * (y === floor ? 0.16 : 0.94));
     c.fillStyle = 'rgba(255,251,229,' + Math.min(1, power * 1.6) + ')';
     c.beginPath();
     c.arc(x, y, unit * 0.005, 0, Math.PI * 2);
     c.fill();
   }
+  // A first reflection in the stage boards fades into the orchestra pit.
+  const reflection = c.createLinearGradient(0, floor, 0, h * 0.93);
+  reflection.addColorStop(0, 'rgba(164,91,201,' + (0.06 + 0.14 * other + 0.12 * vocals) + ')');
+  reflection.addColorStop(1, '#08061600');
+  c.fillStyle = reflection;
+  c.fillRect(0, floor, w, h * 0.066);
   // Light banks lift and rotate together around a central pivot.
   for (let bank = 0; bank < 5; bank++) {
-    const center = (bank - 2) * 0.123;
+    const center = (bank - 2) * 0.102;
     const x = w * (0.5 + center),
-      y = h * (0.22 + 0.069 * Math.cos(t * 0.27 + bank * 0.84));
-    const tilt = 0.24 * Math.sin(0.39 * t + bank);
+      y = h * (0.288 + 0.039 * Math.cos(t * 0.024 + bank * 0.84));
+    const tilt = 0.18 * Math.min(1, (2 * h) / w) * Math.sin(0.033 * t + bank);
+    c.strokeStyle = '#080514';
+    c.lineWidth = 0.0023 * unit;
+    c.beginPath();
+    for (const side of [-1, 1]) {
+      const dx = side * w * 0.039;
+      c.moveTo(x + dx, 0);
+      c.lineTo(x + dx, y + tilt * dx);
+    }
+    c.stroke();
     c.strokeStyle = '#302c48';
     c.lineWidth = unit * 0.004;
     c.beginPath();
@@ -61,10 +76,14 @@ export function drawRockShow({ c, w, h, state }: ArtFrame) {
     for (let i = -3; i <= 3; i++) {
       const origin = x + w * i * 0.016,
         top = y + i * w * 0.016 * tilt;
-      const offset = i * 0.036 * (1 + 0.8 * other) + 0.11 * Math.sin(0.58 * t + bank * 0.92);
+      const offset = i * (0.036 + 0.014 * Math.cos(t * 0.054 + bank)) + 0.11 * Math.sin(0.098 * t + bank * 0.92);
       const level = bank % 2 ? other : vocals;
-      const end = w * (0.5 + offset + center * Math.sin(t * 0.37));
+      const end = w * (0.5 + offset + center * Math.sin(t * 0.076));
       const tint = bank % 2 ? color[2] : color[1];
+      c.fillStyle = '#080615';
+      c.beginPath();
+      c.ellipse(origin, top - 0.008 * unit, 0.011 * unit, 0.014 * unit, tilt, 0, Math.PI * 2);
+      c.fill();
       beam(origin, top, end, floor, unit * (0.016 + 0.047 * level), tint, level * 0.81);
       if (i % 2 === 0) glow(c, end, floor, unit * 0.092, tint, level * 0.38);
     }
@@ -91,12 +110,11 @@ export function drawRockShow({ c, w, h, state }: ArtFrame) {
       c.fillRect(x - unit * 0.007, h * 0.4, unit * 0.014, unit * 0.009);
     }
   }
-  c.save();
-  c.globalAlpha = 0.71;
   theatre(c, w, h);
-  c.restore();
   for (const side of [-1, 1]) {
-    const x = w * 0.5 + side * (w * 0.5 - Math.min(0.067 * w, 0.143 * h));
+    const x = w * 0.5 + side * (w * 0.5 - Math.min(0.104 * w, 0.205 * h));
+    glow(c, x - side * unit * 0.16, h * 0.73, unit * 0.38, '#4691f9', 0.28 * bass);
+    glow(c, w * (0.5 + 0.16 * side), h * 0.12, unit * 0.32, '#fa4886', 0.23 * vocals);
     glow(c, x, h * 0.56, unit * 0.26, side < 0 ? '#df2347' : '#6420ee', 0.17 + 0.46 * other);
     glow(c, x, h * 0.22, unit * 0.17, '#ff8239', 0.13 + hit * 0.36);
   }

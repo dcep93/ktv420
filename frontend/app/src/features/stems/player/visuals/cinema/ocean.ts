@@ -1,3 +1,4 @@
+import { sceneImage } from '../sceneImage';
 import { seed } from '../artSceneState';
 import type { Frame } from './foreground';
 
@@ -140,169 +141,131 @@ function dart(c: Brush, phase: number, color: string) {
   c.fill();
   oval(c, 0.327, -0.029, 0.036, 0.037, '#052134');
 }
-function queen(c: Brush, phase: number) {
-  const yellow = '#f9cf42';
-  // Queen angelfish have a yellow tail and a blue-edged dark crown.
+function queen(c: Brush, phase: number, light: number) {
+  const wave = Math.sin(phase);
+  const tip = -0.59 + 0.065 * wave;
+  // Yellow caudal fan, with a foreshortened trailing edge on each stroke.
   c.beginPath();
-  c.moveTo(-0.32, -0.055);
-  c.quadraticCurveTo(-0.7, -0.43, -0.65 + 0.066 * Math.sin(phase), 0.186);
-  c.lineTo(-0.32, 0.08);
-  c.fillStyle = yellow;
+  c.moveTo(-0.29, 0);
+  c.quadraticCurveTo(-0.45, -0.036, tip, -0.128);
+  c.quadraticCurveTo(tip - 0.065, 0.004, tip, 0.124);
+  c.quadraticCurveTo(-0.48, 0.07, -0.29, 0.034);
+  c.fillStyle = shade(c, -0.13, 0.13, '#b08530', '#f7d752', '#edb839', '#a39037');
   c.fill();
+  c.lineWidth = 0.004;
+  c.strokeStyle = '#ffc34c';
+  for (let i = -5; i <= 5; i++) {
+    c.beginPath();
+    c.moveTo(-0.355, 0.013);
+    c.lineTo(tip - 0.016, 0.022 * i);
+    c.stroke();
+  }
+  // The dorsal and anal fins trail well past the tail stock.
+  for (const side of [-1, 1]) {
+    c.save();
+    c.scale(1, side);
+    c.beginPath();
+    c.moveTo(0.12, -0.209);
+    c.bezierCurveTo(-0.095, -0.359, -0.246, -0.297, -0.64, -0.248 + 0.035 * wave);
+    c.quadraticCurveTo(-0.385, -0.217, -0.34, -0.024);
+    c.lineTo(0.12, -0.209);
+    c.fillStyle = shade(c, -0.31, -0.055, '#32aeed', '#274e8b', '#b3a036', '#f3bf43');
+    c.fill();
+    c.strokeStyle = '#62dbff';
+    c.lineWidth = 0.007;
+    c.stroke();
+    c.restore();
+  }
   c.beginPath();
-  c.moveTo(0.45, 0.007);
-  c.bezierCurveTo(0.23, -0.47, -0.078, -0.393, -0.518, -0.408);
-  c.quadraticCurveTo(-0.327, -0.182, -0.378, -0.046);
-  c.lineTo(-0.38, 0.049);
-  c.quadraticCurveTo(-0.313, 0.21, -0.558, 0.396);
-  c.bezierCurveTo(-0.13, 0.274, 0.133, 0.49, 0.45, 0.007);
-  c.fillStyle = shade(c, -0.38, 0.36, '#1dabfa', '#174677', '#26a39e', '#f6cf35', '#37749a');
+  c.moveTo(0.431, 0.035);
+  c.bezierCurveTo(0.344, -0.054, 0.304, -0.265, 0.012, -0.257);
+  c.bezierCurveTo(-0.21, -0.257, -0.279, -0.144, -0.373, -0.044);
+  c.lineTo(-0.373, 0.045);
+  c.bezierCurveTo(-0.227, 0.12, -0.232, 0.228, 0.038, 0.223);
+  c.quadraticCurveTo(0.28, 0.22, 0.431, 0.035);
+  c.fillStyle = shade(c, -0.255, 0.225, '#5dbac0', '#4b725e', '#396b73', '#80a37c', '#edc75b', '#65531c');
   c.fill();
-  c.strokeStyle = '#79ddff';
-  c.lineWidth = 0.018;
-  c.stroke();
   c.save();
   c.clip();
   c.beginPath();
-  for (let j = 0; j < 7; j++)
-    for (let i = 0; i < 8; i++) {
-      const x = -0.35 + i * 0.068 + (j % 2) * 0.034,
-        y = -0.255 + 0.078 * j;
+  for (let j = 0; j < 13; j++)
+    for (let i = 0; i < 13; i++) {
+      const x = -0.36 + i * 0.039 + (j % 2) * 0.019,
+        y = -0.23 + 0.037 * j;
       c.moveTo(x, y);
-      c.quadraticCurveTo(x + 0.031, y + 0.038, x + 0.063, y);
+      c.quadraticCurveTo(x - 0.024, y + 0.019, x, y + 0.038);
     }
-  c.strokeStyle = '#ffdb5996';
-  c.lineWidth = 0.009;
+  c.strokeStyle = 'rgba(248,218,109,' + (0.24 + 0.38 * light) + ')';
+  c.lineWidth = 0.006;
   c.stroke();
+  c.beginPath();
+  c.moveTo(0.14, -0.194);
+  c.quadraticCurveTo(0.241, 0.023, 0.113, 0.171);
+  c.strokeStyle = '#203838aa';
+  c.lineWidth = 0.013;
+  c.stroke();
+  c.strokeStyle = '#38c5f7';
+  c.lineWidth = 0.006;
+  c.stroke();
+  // Blue-edged dark crown, ochre mask and a small catchlight.
+  oval(c, 0.218, -0.19, 0.084, 0.055, '#29b6ee', 0.49);
+  oval(c, 0.218, -0.19, 0.068, 0.04, '#0c3251', 0.49);
+  oval(c, 0.327, -0.051, 0.047, 0.147, '#d4b74cca', -0.61);
+  oval(c, 0.28, -0.067, 0.032, 0.032, '#e2be63');
+  oval(c, 0.28, -0.067, 0.024, 0.025, '#081c2d');
+  oval(c, 0.287, -0.077, 0.006, 0.006, '#ecffff');
+  oval(c, 0.423, 0.044, 0.041, 0.024, '#58aece');
   c.restore();
-  oval(c, 0.213, -0.23, 0.093, 0.062, '#35c6ff', 0.54);
-  oval(c, 0.213, -0.23, 0.066, 0.04, '#042348', 0.54);
-  oval(c, 0.274, -0.089, 0.05, 0.05, yellow);
-  oval(c, 0.278, -0.089, 0.032, 0.032, '#081c40');
-  oval(c, 0.038, 0.062, 0.163, 0.065, '#ffe14cbb', -0.28 + 0.23 * Math.sin(phase));
-  oval(c, 0.439, 0.015, 0.036, 0.024, '#51cbff');
+  c.translate(0.138, 0.044);
+  c.rotate(-0.43 + 0.29 * wave);
+  c.beginPath();
+  c.moveTo(0, -0.015);
+  c.bezierCurveTo(-0.07, -0.071, -0.214, -0.065, -0.247, -0.043);
+  c.quadraticCurveTo(-0.184, 0.078, 0, 0.021);
+  c.fillStyle = shade(c, -0.065, 0.05, '#ffe17f6b', '#ffd840bd', '#b5843977');
+  c.fill();
 }
 
-function coral(c: Brush, t: number, light: number, side: number) {
+const reefImage = sceneImage(new URL('../../../../../assets/aruba-reef.webp', import.meta.url));
+function outcrop(c: Brush, w: number, h: number, t: number, light: number) {
+  const reef = reefImage();
+  if (!reef) return;
+  const height = Math.min(h * 0.72, Math.max(w * 0.31, h * 0.5));
+  const width = w * 1.06;
   c.save();
-  c.rotate(side < 0 ? 0.23 : -0.36);
-  c.scale(side < 0 ? 0.77 : 1, 0.92);
-  // A sea fan, branching from a single holdfast.
-  c.strokeStyle = '#993f69';
-  c.lineCap = 'round';
-  for (let i = 0; i < 23; i++) {
-    const a = (i / 22) * 2.5 - 1.25,
-      r = 0.8 + 0.2 * seed(i);
-    const x = Math.sin(a) * r,
-      y = -Math.cos(a) * r;
-    c.lineWidth = 0.019;
-    c.beginPath();
-    c.moveTo(0, 0);
-    c.quadraticCurveTo(x * 0.22, -0.33, x, y);
-    c.stroke();
-    c.beginPath();
-    c.lineWidth = 0.006;
-    for (let j = 0; j < 10; j++) {
-      const u = j * 0.072 + 0.23;
-      const dx = x * u * (0.44 + 0.56 * u),
-        dy = -0.66 * u * (1 - u) + y * u * u;
-      c.moveTo(dx, dy);
-      c.quadraticCurveTo(dx + 0.09, dy - 0.035, dx + 0.092, dy - 0.134);
-      c.moveTo(dx, dy);
-      c.lineTo(dx - 0.062, dy - 0.07);
-    }
-    c.strokeStyle = i % 2 ? '#fa9671' : '#dd6788';
-    c.stroke();
-    c.strokeStyle = '#9f486e';
-  }
+  c.globalAlpha = 0.81 + 0.18 * light;
+  c.drawImage(reef, -0.03 * w, h * 1.06 - height, width, height);
   c.restore();
-  if (side === 1) {
-    // A loose colony of tube sponges, anchored behind the boulder corals.
-    for (let i = 0; i < 10; i++) {
-      const x = -0.86 + 0.071 * i + 0.056 * seed(i + 43),
-        y = -0.095 - 0.28 * seed(i + 18),
-        r = 0.033 + 0.041 * seed(i + 8);
-      c.save();
-      c.translate(x, 0);
-      c.rotate(0.32 * (x + 0.53) + 0.14 * Math.sin(i));
-      c.fillStyle = shade(c, y, 0.1, '#efac68', '#ac4566', '#392952');
-      c.beginPath();
-      c.moveTo(-r, y);
-      c.bezierCurveTo(-r * 0.76, y * 0.5, -1.55 * r, -0.09, -1.18 * r, 0.07);
-      c.quadraticCurveTo(0, 0.12, r, 0.07);
-      c.lineTo(r, y);
-      c.fill();
-      oval(c, 0, y, r, 0.027, '#ffd680');
-      oval(c, 0, y, r * 0.71, 0.017, '#751f44');
-      c.restore();
-    }
-  } else {
-    // Sparse, branching staghorns on the shallower outcrop.
-    for (let i = 0; i < 12; i++) {
-      const x = -1.11 + i * 0.092,
-        y = -0.12 - 0.39 * seed(i + 31);
-      c.strokeStyle = i % 2 ? '#af6f38' : '#c49253';
-      c.beginPath();
-      c.lineWidth = 0.044;
-      c.moveTo(x * 0.59, 0.03);
-      c.quadraticCurveTo(x, y * 0.41, x, y);
-      c.stroke();
-      for (let j = 0; j < 5; j++) {
-        const s = j % 2 ? -1 : 1;
-        c.beginPath();
-        c.lineWidth = 0.023;
-        c.moveTo(x, y + 0.042 * j);
-        c.quadraticCurveTo(x + 0.103 * s, y + 0.04 * j, x + 0.13 * s, y + 0.05 * j - 0.111);
-        c.stroke();
-        oval(c, x + 0.13 * s, y + 0.05 * j - 0.111, 0.014, 0.021, '#ffdaa0');
-      }
-    }
-  }
-  for (let i = 0; i < 19; i++) {
-    const x = seed(23 + i * side) * 2.36 - 1.17,
-      y = seed(i + 61) * 0.21,
-      r = 0.081 + seed(i) * 0.117;
-    const g = c.createRadialGradient(x - r * 0.3, y - r * 0.6, 0, x, y, r);
-    g.addColorStop(0, i % 2 ? '#e6a558' : '#64b498');
-    g.addColorStop(1, '#133f54');
-    oval(c, x, y, r, r, g);
-    c.lineWidth = 0.012;
-    c.strokeStyle = '#4c524b91';
-    c.beginPath();
-    for (let j = 0; j < 56; j++) {
-      const angle = j * 0.48,
-        d = r * (0.13 + j * 0.013 + 0.037 * Math.sin(j * 3));
-      c.lineTo(x + d * Math.cos(angle), y + d * Math.sin(angle));
-    }
-    c.stroke();
-  }
-  if (side === 1) return;
-  c.save();
-  c.translate(-0.27, 0);
-  c.strokeStyle = '#f1ce6b';
-  c.lineWidth = 0.014;
-  for (let i = 0; i < 14; i++) {
-    const x = 0.28 + 0.043 * i;
-    c.beginPath();
-    c.moveTo(x, 0);
-    c.bezierCurveTo(x + 0.15, -0.26, x - 0.08, -0.49, x + 0.07 * Math.sin(t * 0.28 + i), -0.63 - 0.26 * seed(i));
-    c.stroke();
-  }
-  // An Atlantic trumpetfish suspended nose-down among the sea rods.
-  c.save();
-  c.translate(0.56 + 0.028 * Math.sin(t * 0.29), -0.59 + 0.021 * Math.cos(t * 0.48));
-  c.rotate(0.086 * Math.sin(t * 0.32));
-  oval(c, 0, 0, 0.037, 0.246, 'hsl(39,49%,' + (48 + light * 12) + '%)');
-  c.fillStyle = '#e6c065';
-  c.fillRect(-0.013, 0.183, 0.026, 0.166);
+
+  // A golden Atlantic trumpetfish hangs nose-down beside the sea rods.
+  flank(
+    c,
+    w * (0.146 + 0.004 * Math.sin(t * 0.29)),
+    h * 1.06 - height * (0.49 + 0.012 * Math.cos(t * 0.48)),
+    Math.min(height, w * 0.46) * 0.41,
+    1,
+    0.086 * Math.sin(t * 0.32),
+  );
+  const skin = c.createLinearGradient(-0.031, 0, 0.031, 0);
+  skin.addColorStop(0, '#785124');
+  skin.addColorStop(0.52, '#d0a542');
+  skin.addColorStop(1, '#ffdf79');
+  c.fillStyle = skin;
   c.beginPath();
-  c.moveTo(0, -0.193);
-  c.lineTo(-0.046, -0.307);
-  c.lineTo(0.046, -0.307);
+  c.moveTo(-0.009, 0.344);
+  c.lineTo(-0.014, 0.197);
+  c.quadraticCurveTo(-0.049, 0.106, -0.009, -0.224);
+  c.quadraticCurveTo(0.048, 0.009, 0.013, 0.196);
+  c.lineTo(0.009, 0.344);
   c.fill();
-  oval(c, 0.009, 0.173, 0.012, 0.012, '#142b39');
-  for (let i = 0; i < 9; i++) oval(c, -0.008, -0.17 + i * 0.032, 0.02, 0.005, '#7a6a3a99');
-  c.restore();
+  c.beginPath();
+  c.moveTo(-0.008, -0.186);
+  c.lineTo(-0.048, -0.286);
+  c.quadraticCurveTo(-0.008, -0.311, 0.039, -0.289);
+  c.fill();
+  oval(c, 0.009, 0.169, 0.009, 0.01, '#142b39');
+  oval(c, -0.013, -0.261, 0.007, 0.01, '#312b1d');
+  for (let i = 0; i < 9; i++) oval(c, -0.008, -0.146 + i * 0.029, 0.013, 0.004, '#74531fa1');
   c.restore();
 }
 export function tank({ c, w, h, t, m }: Frame, scuba: boolean) {
@@ -392,30 +355,39 @@ export function tank({ c, w, h, t, m }: Frame, scuba: boolean) {
       c.fill();
     }
   } else {
-    for (const side of [-1, 1]) {
-      const size = unit * (side === 1 ? 0.395 : 0.32);
-      flank(
-        c,
-        side < 0 ? w * 0.114 : w * 0.945,
-        h * (side === 1 ? 0.95 : 0.912),
-        size,
-        side,
-        Math.sin(t * 0.17) * (0.03 + 0.033 * bass),
-      );
-      coral(c, t + side, other, side);
-      c.restore();
-    }
     for (let i = 0; i < 5; i++) {
+      if (i === 3) outcrop(c, w, h, t, 0.28 * vocals + 0.52 * other + 0.2 * drums);
       const dir = i % 2 ? 1 : -1;
       const u = ((t * (0.024 + i * 0.001) + 0.27 * i) % 1.55) - 0.26;
       const x = w * (dir === 1 ? u : 1 - u);
       const y = h * (0.35 + i * 0.105 + 0.069 * Math.sin(i + t * 0.37) + 0.006 * drums);
       flank(c, x, y, unit * (0.081 + i * 0.029), dir, 0.109 * Math.cos(t * 0.37 + i));
-      queen(c, t * 2.47 + i);
+      c.globalAlpha = 0.44 + 0.11 * i + 0.1 * other;
+      queen(c, t * (2.46 - 0.17 * i) + i, other);
       c.restore();
     }
     c.restore();
   }
+  // Moving glints wash across the silhouettes as well as the open water.
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  const cx = w * 0.5 + h * 0.25;
+  const spill = c.createLinearGradient(0, 0, 0, h);
+  spill.addColorStop(0, '#dcfff7');
+  spill.addColorStop(0.68, '#51e7fa54');
+  spill.addColorStop(1, '#288fe500');
+  c.fillStyle = spill;
+  for (let i = -3; i <= 3; i++) {
+    const lateral = i * 0.23 + 0.07 * Math.cos(t * 0.15 + i);
+    c.globalAlpha = (0.009 + 0.043 * vocals + 0.022 * drums) * (0.7 + 0.3 * Math.cos(i * 4 + t * 0.4));
+    c.beginPath();
+    c.moveTo(cx + h * lateral * 0.51, 0);
+    c.lineTo(cx + h * (lateral * 0.51 + 0.035), 0);
+    c.lineTo(cx + h * (lateral * 1.58 + 0.139), h);
+    c.lineTo(cx + h * lateral * 1.58, h);
+    c.fill();
+  }
+  c.restore();
   // A sparse column of bubbles comes up from below the diver's shoulder.
   for (let i = 0; i < (scuba ? 27 : 13); i++) {
     const u = (t * (0.052 + 0.03 * seed(i)) + seed(i + 26)) % 1;

@@ -23,8 +23,8 @@ const sources = {
 };
 export type Cinema = keyof typeof sources;
 const responseRates: Partial<Record<Cinema, number>> = {
-  aquarium: 1.2,
-  scuba: 1.2,
+  aquarium: 2.6,
+  scuba: 2.6,
   'stem-weather': 2.1,
   'night-city': 3,
   'gta-6': 7,
@@ -128,10 +128,11 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
   const dt = t - m.lastTime;
   updateMusicalMotion(m, voices, t, playing);
   // Delay changes to shapes and light pools without delaying individual drum attacks.
+  const underwater = type === 'aquarium' || type === 'scuba';
   const ease = (a: number, b: number, rate: number) =>
     !b || dt < 0 || dt > 0.5 ? b : a + (b - a) * (1 - Math.exp(-rate * dt));
   for (const role of musicalRoles) {
-    const rate = responseRates[type] ?? (role === 'bass' ? 8 : 17);
+    const rate = underwater && role === 'drums' ? 4.6 : (responseRates[type] ?? (role === 'bass' ? 8 : 17));
     flow[role] = ease(flow[role], m.levels[role], rate);
   }
   const pulse = musicalPulse(m, 'drums', 8);
@@ -183,7 +184,7 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     else c.drawImage(world, 0, 0, w, h);
     const frame = { c, w, h, t, m: { ...m, levels: flow }, kick: state.strike };
     if (type === 'beach') shore(frame);
-    else if (type === 'aquarium' || type === 'scuba') tank(frame, type === 'scuba');
+    else if (underwater) tank(frame, type === 'scuba');
     else if (type === 'gta-party') motor(frame, false, true);
     else if (type === 'highway' || type === 'gta-6') motor(frame, type === 'highway');
     return true;

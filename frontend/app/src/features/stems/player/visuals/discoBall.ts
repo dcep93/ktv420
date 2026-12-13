@@ -145,13 +145,14 @@ export function drawDiscoBall({ c, w, h, state }: ArtFrame) {
     const scale = Math.min(h * 0.154, w * 0.114);
     const spacing = (w + scale * 2) / 4;
     for (let i = 0; i < 4; i++) {
-      const travel = t * scale * 0.68 + spacing * i;
+      const exposure = Math.floor(t * 8 + i * 0.25);
+      const travel = (exposure - i * 0.25) * scale * 0.085 + spacing * i;
       const x = (travel % (w + 2 * scale)) - scale;
       c.save();
       c.translate(x, h * 0.943);
       c.scale(scale, scale);
       c.globalAlpha = Math.min(1, Math.sqrt(voice) * 1.4);
-      marchingBear(c, (travel / scale) * 6.2, voice);
+      marchingBear(c, exposure + i * 5);
       c.restore();
     }
   }

@@ -25,10 +25,12 @@ export function drawGtaPartyBassRoad(c: CanvasRenderingContext2D, v: Gta6View, d
     fill(c, [p(front, -.94), p(back, -.94), p(back, .94), p(front, .94)], tint('17,213,255', alpha));
   }
 }
-function sampleWave(audio: Gta6AudioFrame, world: number) {
-  const phase = ((world % 96) + 96) % 96 / 96 * (audio.vocalSamples.length - 1);
-  const i = Math.floor(phase), fraction = phase - i;
-  return audio.vocalSamples[i] * (1 - fraction) + audio.vocalSamples[Math.min(i + 1, audio.vocalSamples.length - 1)] * fraction;
+// A periodic curve avoids a jump from the last raw waveform sample to the first.
+function ribbonHeight(audio: Gta6AudioFrame, z: number, carZ: number) {
+  const age = Math.max(0, z - carZ) / 60;
+  let phrase = 0;
+  for (let i = -4; i <= 4; i++) phrase += gta6VocalPhrase(audio, age + i / 30) * (5 - Math.abs(i)) / 25;
+  return phrase * 2.8 + audio.levels.vocals * Math.sin(z * .43 - audio.effectTime * 4);
 }
 /** A thick, filled waveform ribbon follows each physical mid-height wall. */
 export function drawGtaPartyVocalRibbons(c: CanvasRenderingContext2D, v: Gta6View, d: number, near: number, far: number, tunnel: boolean, audio: Gta6AudioFrame) {
@@ -36,7 +38,7 @@ export function drawGtaPartyVocalRibbons(c: CanvasRenderingContext2D, v: Gta6Vie
   // Below this depth the ribbon projects to less than a useful pixel at 210px.
   if (!level || near > 180) return;
   const wall = tunnel ? 1.115 : 1.22, center = tunnel ? 2.3 : 1.9;
-  const steps = Math.max(1, Math.min(4, Math.ceil((far - near) / 4)));
+  const steps = Math.max(1, Math.min(12, Math.ceil(far - near)));
   for (const side of [-1, 1]) {
     for (const halo of [true, false]) {
       if (halo && near > 100) continue;
@@ -44,13 +46,11 @@ export function drawGtaPartyVocalRibbons(c: CanvasRenderingContext2D, v: Gta6Vie
       const points: Gta6Point[] = [];
       for (let j = 0; j <= steps; j++) {
         const z = near + (far - near) * j / steps;
-        const phrase = gta6VocalPhrase(audio, Math.max(0,z-v.carZ)/60);
-        points.push(gta6Point(v, d, z, side * wall, center + phrase * 2.8 + sampleWave(audio, d + z) * .8 + thickness));
+        points.push(gta6Point(v, d, z, side * wall, center + ribbonHeight(audio, z, v.carZ) + thickness));
       }
       for (let j = steps; j >= 0; j--) {
         const z = near + (far - near) * j / steps;
-        const phrase = gta6VocalPhrase(audio, Math.max(0,z-v.carZ)/60);
-        points.push(gta6Point(v, d, z, side * wall, center + phrase * 2.8 + sampleWave(audio, d + z) * .8 - thickness));
+        points.push(gta6Point(v, d, z, side * wall, center + ribbonHeight(audio, z, v.carZ) - thickness));
       }
       fill(c, points, tint(halo ? '247,43,160' : '255,104,199', level * (halo ? .4 : 1.6)));
     }

@@ -18,7 +18,7 @@ export function drawGta6(canvas:HTMLCanvasElement,voices:StemVoice[],time:number
     let state=states.get(canvas);
     if(!state||state.party!==party){state={audio:createGta6AudioState(),party};states.set(canvas,state);}
     const {audio}=state;
-    const t=gta6Time(time),v=gta6View(w,h),d=gta6Distance(t);
+    const t=gta6Time(time),v=gta6View(w,h),d=gta6Distance(party?t*1.75:t);
     updateGta6Audio(audio,voices,t,playing);
     const lights={...audio.levels,bass:gta6BassDrive(audio,party)};
     if(party){drawGtaPartySky(c,v,d,lights);drawGtaPartyRoad(c,v,d,lights,audio);}

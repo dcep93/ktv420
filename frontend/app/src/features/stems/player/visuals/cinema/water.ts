@@ -89,31 +89,41 @@ vec3 scene(vec2 p){
  vec2 q=vec2(p.x-.25,depth);
  float sun=length(q*vec2(.65,1.));
  float shaft=q.x/(depth+.54);
- float rays=noise(vec2(shaft*17.+sin(.059*t),t*.039))+.45*noise(vec2(shaft*49.,t*.071));
+ float rays=noise(vec2(shaft*13.+sin(.059*t),t*.039))+.42*noise(vec2(shaft*49.,t*.071));
+ rays*=.74+.32*noise(vec2(shaft*6.,depth*3.-t*.084));
  vec3 deep=scuba?vec3(.005,.225,.362):vec3(.004,.034,.123);
  vec3 shallow=scuba?vec3(.031,.705,.753):vec3(.017,.394,.628);
- vec3 col=mix(deep,shallow,pow(p.y,1.7));
- col+=vec3(.33,.84,.87)*sq(rays)*exp(-depth*2.76)*(.23+.19*V);
- col+=vec3(.67,.97,.96)*exp(-sun*5.6)*(.55+.23*V);
- vec2 surface=vec2(p.x*5.,2.7/(depth+.11));
+ // Low frequencies lift the deep blue. The shafts open with the voice,
+ // while percussion catches the surface and the moving caustics below.
+ deep+=vec3(.003,.096,.155)*B;
+ shallow+=vec3(.045,.092,.062)*O;
+ vec3 col=mix(deep,shallow,pow(p.y,1.85));
+ float threads=pow(max(rays-.18,0.),3.)*exp(-1.65*depth);
+ col+=vec3(.38,.74,.78)*threads*(.11+.61*V);
+ col+=vec3(.33,.84,.87)*sq(rays)*exp(-depth*2.76)*(.13+.13*V);
+ col+=vec3(.67,.97,.96)*exp(-sun*(6.7-1.8*V))*(.38+.38*V);
+ vec2 surface=vec2(p.x*7.,2.7/(depth+.11));
+ surface.y+=1.8*noise(surface*.81+vec2(.15*t,.29*t));
  float shimmer=cloud(surface+vec2(.079*t,t*.18));
- col+=vec3(.6,.86,.91)*exp(-depth*19.)*smoothstep(.33,.7,shimmer);
+ col+=vec3(.6,.86,.91)*exp(-depth*13.)*smoothstep(.39,.74,shimmer)*(.36+.79*D);
  for(int i=0;i<3;i++){
   float j=float(i);
   float x=p.x*(3.+j)+j*11.;
-  float height=(.44-.12*j)*(.25*noise(vec2(x,1.))+cloud(vec2(2.*x,3.)))+.021;
+  float height=(.32-.09*j)*(.25*noise(vec2(x,1.))+cloud(vec2(2.*x,3.)))+.021;
+  // Broken ledges and spurs dissolve into blue water in the distance.
+  height+=.068*noise(vec2(x*17.,p.y*56.))+.023*noise(vec2(x*49.,p.y*136.));
   height*=.49+.7*smoothstep(.09,.79,abs(p.x));
-  vec3 wall=mix(col,deep*.32,.38+.27*j);
-  col=mix(col,wall,1.-smoothstep(height,height+.005,p.y));
+  vec3 wall=mix(col,deep*.40,.19+.24*j);
+  col=mix(col,wall,1.-smoothstep(height,height+.063-j*.017,p.y));
  }
  if(scuba){
-  float h=.188+.038*sin(4.*p.x)+.018*noise(p*12.);
+  float h=.17+.038*sin(4.*p.x)+.018*noise(p*12.);
   vec2 uv=vec2(p.x*5.,5./(.22+p.y));
   float n=noise(uv*.83+vec2(.21*t,0.));
   float net=exp(-9.*abs(sin(uv.x+n*4.)+sin(uv.y-n*2.+.25*t)));
-  vec3 sand=vec3(.19,.54,.56)*(.56+.34*n+(.28+.45*B)*net);
+  vec3 sand=vec3(.23,.58,.62)*(.53+.32*n+(.07+.27*D)*net+.21*O+.085*noise(uv*8.));
   col=mix(col,sand,1.-smoothstep(h-.11,h+.014,p.y));
  }
- col+=stars(p*.24+vec2(.00092*t,-.0014*t))*(.22+.13*O);
+ col+=stars(p*.24+vec2(.00092*t,-.0014*t))*(.16+.47*O);
  return col;
 }`;

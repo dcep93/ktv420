@@ -3,7 +3,7 @@ import { midtown } from './midtown';
 // Scenes share the projection but have independent materials and skies.
 export const highwaySpeed = 9,
   citySpeed = 21,
-  partySpeed = 29;
+  partySpeed = 51;
 export const drive =
   midtown +
   `
@@ -106,7 +106,7 @@ vec3 scene(vec2 p){
   tile+=vec3(1.,.63,.27)*line(arc+1.28,.039)*(.39+.61*D);
   if(party){
    tile+=hue(t*1.26+q*.064)*O*exp(-89.*rib)*1.52;
-   tile+=vec3(.95,.09,.42)*V*exp(-4.*abs(arc-.42-2.4*history(wallZ/110.)));
+   tile+=vec3(.95,.09,.42)*V*exp(-4.*abs(arc-.42-V*(1.25+.52*sin(.175*wallZ+t*3.))));
   }
   col=mix(col,tile,1.-smoothstep(165.,245.,wallZ));
  }
@@ -120,6 +120,8 @@ vec3 scene(vec2 p){
   tar+=horizon*(.11+.22*dusk)*smoothstep(4.,95.,z)*(1.-inside);
   float lane=abs(road-width/3.);
   float dash=smoothstep(.0,.07,fract(dist/10.))*(1.-smoothstep(.44,.5,fract(dist/10.)));
+  // A short shutter blends approaching paint into the tarmac.
+  if(party)dash=smoothstep(-.47,.47,sin(dist*.62832))*.86+.07;
   float w=.065+z/res.y;
   tar+=vec3(.68,.67,.79)*smoothstep(.0,w,w-lane+.065)*dash*.76;
   float margin=abs(road-width+.25);
@@ -129,7 +131,15 @@ vec3 scene(vec2 p){
    float grid=pow(.5+.5*cos(dist*1.05),14.)*exp(-z*.038);
    tar+=edge*B*(.48*exp(-margin*.58)+grid*(.18+.28*road));
   }
-  if(party)tar+=vec3(.08,.58,1.)*B*(.16+.64*pow(.5+.5*cos(dist*.9),10.))*exp(-.37*margin);
+  if(party){
+   float wet=noise(vec2(x*21.,dist*.27));
+   vec3 rail=x<0.?vec3(.09,.67,1.):vec3(1.,.12,.42);
+   float streak=pow(.5+.5*cos(dist*.57),6.);
+   tar+=rail*(.13+B)*(.17+.73*streak)*exp(-.46*margin);
+   tar+=rail*(.085+.24*wet)*exp(-1.9*abs(road-3.8))*smoothstep(.3,.91,wet);
+   tar+=vec3(1.,.025,.1)*(.07+.42*wet)*exp(-sq((road-.69)*4.)-sq((z-4.65)*.53));
+   tar+=vec3(.74,.85,1.)*streak*exp(-abs(road-5.78)*16.)*.74;
+  }
   float hit=.5+.5*cos(dist*.52);
   tar+=vec3(1.,.59,.39)*sq(hit)*exp(-.87*abs(road-4.8))*(.05+lamp*.53+inside*hits.y*1.24);
   tar+=vec3(.09,.71,1.)*B*exp(-sq(x/2.45)-sq((z-6.)/3.1))*.7;
