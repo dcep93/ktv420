@@ -16,6 +16,7 @@ import { MixTools } from './MixTools';
 import { isCombinedVisualizer, drawCombinedVisualizer, resetCombinedVisualizer } from './visuals/combinedVisualizers';
 import { getLogarithmicVolumeGain } from './mixerGain';
 import { connectStemEffects } from './stemGraph';
+import { playbackBudget, prepareStem } from './prepareStem';
 import { TempoEngine } from './tempoEngine';
 import { createMasterAudio, type MasterAudio } from './masterAudio';
 import { validTempo, validPitch, outputContextTime } from './tempo';
@@ -51,7 +52,6 @@ import {
 import { formatPlaybackTime } from "./time";
 import { TrackRow } from "./TrackRow";
 import {
-  AMPLITUDE_WINDOW_SECONDS,
   type CachedTrackFile,
   type PlayerProps,
   type RecordingEvent,
@@ -738,18 +738,12 @@ export default function Player({
     const context = ensureAudioContext();
     const activeTrackIds = new Set(tracks.map((track) => track.id));
 
+    const yieldToPlayer = sceneTravel?.bridging ? playbackBudget(() => isCancelled) : undefined;
     const analyzeTrack = async (track: Track) => {
       try {
-        const audioBuffer = await context.decodeAudioData(
-          (await track.blob.arrayBuffer()).slice(0)
-        );
-        if (record.playbackGain && record.playbackGain !== 1) {
-          for (let channel = 0; channel < audioBuffer.numberOfChannels; channel++) {
-            const samples = audioBuffer.getChannelData(channel);
-            for (let i = 0; i < samples.length; i++) samples[i] /= record.playbackGain;
-          }
-        }
-
+        const audioBuffer = await context.decodeAudioData(await track.blob.arrayBuffer());
+        if (isCancelled) return;
+        const envelope = await prepareStem(audioBuffer, record.playbackGain, yieldToPlayer);
         if (isCancelled || !activeTrackIds.has(track.id)) {
           return;
         }
@@ -811,35 +805,6 @@ export default function Player({
           return Number.isFinite(maxDuration) ? maxDuration : 0;
         });
 
-        const windowSize = Math.max(
-          1,
-          Math.floor(audioBuffer.sampleRate * AMPLITUDE_WINDOW_SECONDS)
-        );
-        const envelope: number[] = [];
-        const channelCount = audioBuffer.numberOfChannels;
-        const totalWindows = Math.ceil(audioBuffer.length / windowSize);
-
-        for (let windowIndex = 0; windowIndex < totalWindows; windowIndex++) {
-          let sumSquares = 0;
-          const start = windowIndex * windowSize;
-          const end = Math.min(start + windowSize, audioBuffer.length);
-
-          for (let channel = 0; channel < channelCount; channel++) {
-            const channelData = audioBuffer.getChannelData(channel);
-            for (let i = start; i < end; i++) {
-              sumSquares += channelData[i]! * channelData[i]!;
-            }
-          }
-
-          const sampleCount = (end - start) * channelCount;
-          const rms = sampleCount > 0 ? Math.sqrt(sumSquares / sampleCount) : 0;
-          envelope.push(rms);
-        }
-
-        if (isCancelled || !activeTrackIds.has(track.id)) {
-          return;
-        }
-
         calibrateVisuals(analyser, envelope);
         const peak = envelope.reduce((max, value) => Math.max(max, value), 0);
         setAmplitudeMaximums((previous) => ({
@@ -863,18 +828,19 @@ export default function Player({
           setChordStatus("Harmonic analyzer ready");
         }
       } catch (error) {
-        if (!isCancelled) playbackErrorRef.current?.(`Could not load ${track.name}. Playing the Spotify capture instead.`);
+        if (isCancelled) return;
+        playbackErrorRef.current?.(`Could not load ${track.name}. Playing the Spotify capture instead.`);
         console.error("Failed to analyze track envelope", track.name, error);
       }
     };
 
     void (async () => {
-      await Promise.all(tracks.map((track) => analyzeTrack(track)));
+      await Promise.all(tracks.map(analyzeTrack));
       if (isCancelled || !tracks.length || tracks.some(track => !buffersRef.current[track.id])) return;
       try {
         const next = await TempoEngine.create(context, tracks.map(t => buffersRef.current[t.id]), tracks.map(t => gainNodesRef.current[t.id]), message => {
           setTransportError(message); setIsPlaying(false); playbackErrorRef.current?.(message);
-        }, () => playbackEnded.current(), masterAudio.current!.latencySeconds);
+        }, () => playbackEnded.current(), masterAudio.current!.latencySeconds, yieldToPlayer);
         if (isCancelled) { next.dispose(); return; }
         engine.current = next; next.set(tempoRef.current, pitchRef.current); setEngineReady(true);
         if (!captureMusic) {
@@ -905,6 +871,7 @@ export default function Player({
     inputTrackId,
     record.md5,
     record.playbackGain,
+    sceneTravel,
     captureMusic,
     tracks,
   ]);
@@ -987,7 +954,9 @@ export default function Player({
         const canvas = combinedCanvas.current;
         if (!canvas || !canDraw(canvas)) return;
         if (!sceneImageReady(visualizerType)) { settleUntil = now + 1500; return; }
-        const sceneTime=sceneTravel ? sceneTravel.frame(visualizerType,canvas,playbackTime,isPlaying,now) : playbackTime;
+        const sceneTime = sceneTravel
+          ? sceneTravel.frame(visualizerType, canvas, playbackTime, isPlaying, now, tempoRef.current)
+          : playbackTime;
         if(sceneTime===null){settleUntil=now+1500;return;}
         if (combinedNeedsResize.current) {
           resizeVisualizer(canvas);

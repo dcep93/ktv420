@@ -99,6 +99,13 @@ function newState(type: Cinema) {
     elapsed: 0,
   };
 }
+// Keep the adaptive resolution and motion history when the playlist swaps canvases.
+export function moveCinema(from: HTMLCanvasElement, to: HTMLCanvasElement) {
+  const state = states.get(from);
+  if (!state) return;
+  states.set(to, state);
+  states.delete(from);
+}
 export function resetCinema(canvas: HTMLCanvasElement) {
   states.delete(canvas);
 }

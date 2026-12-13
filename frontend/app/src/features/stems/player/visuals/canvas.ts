@@ -15,6 +15,13 @@ export function resizeVisualizer(canvas: HTMLCanvasElement) {
   surfaces.set(canvas, { width, height, background: style.getPropertyValue('--ww-bg-bottom').trim() || '#120d0b',
     text: style.getPropertyValue('--ww-text-soft').trim() || '#c9beb6', font: `12px ${style.fontFamily}` });
 }
+// The transition overlay lives outside the zoomed mixer. Reuse the original
+// drawing coordinates and backing resolution even when CSS pixels differ.
+export function copyVisualizerSize(from: HTMLCanvasElement, to: HTMLCanvasElement) {
+  to.width = from.width;
+  to.height = from.height;
+  surfaces.set(to, surfaceFor(from));
+}
 export function surfaceFor(canvas: HTMLCanvasElement): Surface {
   return surfaces.get(canvas) ?? { width: canvas.width, height: canvas.height, background: '#120d0b', text: '#c9beb6', font: '12px "Comic Relief", "Comic Sans MS", sans-serif' };
 }

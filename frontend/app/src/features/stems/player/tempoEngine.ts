@@ -1,6 +1,7 @@
 import SignalsmithStretch, { type StretchNode } from 'signalsmith-stretch';
 import processorUrl from 'signalsmith-stretch?url';
 import { SongClock, validPitch, validTempo } from './tempo';
+import { copyStemChannels, type YieldToPlayer } from './prepareStem';
 import { PlaybackEnd } from './playbackEnd';
 import { disposeWorkletNode } from './workletLifetime';
 // Use the immutable hosted module, never generated JS or a third-party runtime URL.
@@ -31,7 +32,7 @@ export class TempoEngine {
     this.completion = new PlaybackEnd(context, ended);
     this.outputDelaySeconds = outputDelaySeconds;
   }
-  static async create(context: BaseAudioContext, buffers: AudioBuffer[], destinations: AudioNode[], fail: (message: string) => void, ended = () => {}, outputDelaySeconds = 0) {
+  static async create(context: BaseAudioContext, buffers: AudioBuffer[], destinations: AudioNode[], fail: (message: string) => void, ended = () => {}, outputDelaySeconds = 0, yieldToPlayer?: YieldToPlayer) {
     if (!buffers.length || buffers.length !== destinations.length) throw new Error('Incomplete stem buffers.');
     const length = buffers[0].length;
     if (buffers.some(b => b.sampleRate !== context.sampleRate || b.length !== length)) throw new Error('Stem lengths or sample rates do not match.');
@@ -54,7 +55,7 @@ export class TempoEngine {
       });
       // Channel copies may fail under memory pressure, so they must be covered
       // by the same cleanup as the worklet upload and graph construction.
-      const channels = buffers.flatMap(buffer => [buffer.getChannelData(0).slice(), buffer.getChannelData(Math.min(1, buffer.numberOfChannels - 1)).slice()]);
+      const channels = await copyStemChannels(buffers, yieldToPlayer);
       await node.addBuffers(channels, channels.map(channel => channel.buffer));
       return next;
     } catch (error) {
