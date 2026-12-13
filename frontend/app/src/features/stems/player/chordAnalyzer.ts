@@ -2,16 +2,19 @@ import { centeredWindow, tuningCenters, type ChordSnapshot } from './harmony/cho
 import { frameSizeFor } from './harmony/spectrum';
 import type { HarmonyReply, HarmonyRequest } from './harmony/worker';
 export type { ChordSnapshot } from './harmony/chords';
-export const CHORD_ANALYZER_VERSION = 5;
+export const CHORD_ANALYZER_VERSION = 6;
 
-type AnalysisOptions = { signal?: AbortSignal; onProgress?: (fraction: number) => void };
+type AnalysisOptions = { bass?: AudioBuffer; signal?: AbortSignal; onProgress?: (fraction: number) => void };
 
 /** Copy bounded windows, never transfer/detach the buffers used for live playback. */
-export async function analyzeChordTimeline(buffer: AudioBuffer, { signal, onProgress }: AnalysisOptions = {}): Promise<ChordSnapshot[]> {
+export async function analyzeChordTimeline(buffer: AudioBuffer, { bass, signal, onProgress }: AnalysisOptions = {}): Promise<ChordSnapshot[]> {
   signal?.throwIfAborted();
   if (!buffer.length) return [];
   if (!Number.isFinite(buffer.sampleRate) || buffer.sampleRate < 8000 || buffer.sampleRate > 192000 || buffer.numberOfChannels < 1 || buffer.numberOfChannels > 2) {
     throw new Error('Harmony analysis needs mono or stereo audio at a supported sample rate.');
+  }
+  if (bass && (bass.sampleRate !== buffer.sampleRate || bass.numberOfChannels < 1 || bass.numberOfChannels > 2)) {
+    throw new Error('Bass and accompaniment must have matching sample rates and mono or stereo channels.');
   }
   const worker = new Worker(new URL('./harmony/worker.ts', import.meta.url), { type: 'module' });
   let rejectPending: ((reason: unknown) => void) | undefined;
@@ -30,13 +33,13 @@ export async function analyzeChordTimeline(buffer: AudioBuffer, { signal, onProg
   const size = frameSizeFor(buffer.sampleRate), hop = Math.round(buffer.sampleRate * .2);
   try {
     onProgress?.(0);
-    const windows = tuningCenters(buffer.length).map(center => centeredWindow(buffer, center, size));
+    const windows = tuningCenters(buffer.length).map(center => centeredWindow(buffer, center, size, bass));
     await request({ type: 'tune', sampleRate: buffer.sampleRate, windows }, windows.flat().map(samples => samples.buffer as ArrayBuffer));
     signal?.throwIfAborted(); onProgress?.(.08);
     for (let center = 0; center < buffer.length;) {
       const windows: { time: number; channels: Float32Array[] }[] = [];
       for (let i = 0; i < 4 && center < buffer.length; i++, center += hop) {
-        windows.push({ time: center / buffer.sampleRate, channels: centeredWindow(buffer, center, size) });
+        windows.push({ time: center / buffer.sampleRate, channels: centeredWindow(buffer, center, size, bass) });
       }
       await request({ type: 'analyze', windows }, windows.flatMap(window => window.channels.map(samples => samples.buffer as ArrayBuffer)));
       signal?.throwIfAborted(); onProgress?.(.08 + .9 * Math.min(1, center / buffer.length));

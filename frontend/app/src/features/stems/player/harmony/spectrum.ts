@@ -26,10 +26,17 @@ export class HarmonicSpectrum {
       let mean = 0;
       for (const sample of samples) mean += Number.isFinite(sample) ? sample : 0;
       mean /= Math.max(1, samples.length);
+      let centerSum = 0, centerSquares = 0;
       for (let i = 0; i < this.size; i++) {
         const sample = Number.isFinite(samples[i]) ? samples[i] - mean : 0;
-        squares += sample * sample; this.input[i] = sample * this.window[i];
+        // Ignore energy in the window tails when the playhead sits in a rest.
+        if (i >= this.size * 3 / 8 && i < this.size * 5 / 8) {
+          centerSum += sample;
+          centerSquares += sample * sample;
+        }
+        this.input[i] = sample * this.window[i];
       }
+      squares += Math.max(0, centerSquares - centerSum * centerSum / (this.size / 4));
       fft(this.real, this.imaginary, this.input, this.size);
       for (let i = 0; i < this.power.length; i++) this.power[i] += this.real[i] ** 2 + this.imaginary[i] ** 2;
     }
@@ -50,7 +57,7 @@ export class HarmonicSpectrum {
       const offset = Math.max(-.5, Math.min(.5, .5 * (a - c) / (a - 2 * b + c)));
       peaks.push({ frequency: (i + offset) * this.sampleRate / this.size, magnitude: Math.sqrt(Math.exp(b - .25 * (a - c) * offset)) });
     }
-    return { peaks, rms: Math.sqrt(squares / Math.max(1, this.size * channels.length)), flatness };
+    return { peaks, rms: Math.sqrt(squares / Math.max(1, this.size / 4 * channels.length)), flatness };
   }
 }
 
@@ -86,6 +93,9 @@ export function pitchClasses(frame: SpectrumFrame, tuningCents: number) {
   const chroma = new Float64Array(12), bass = new Float64Array(12);
   const fundamentals: Peak[] = [];
   for (const peak of frame.peaks) {
+    // Peaks are ordered. Higher partials cannot explain any remaining note in range.
+    const midi = 69 + 12 * Math.log2(peak.frequency / 440) - tuningCents / 100;
+    if (midi >= 95.5) break;
     let predicted = 0;
     for (const lower of fundamentals) {
       const ratio = peak.frequency / lower.frequency, harmonic = Math.round(ratio);
@@ -94,13 +104,13 @@ export function pitchClasses(frame: SpectrumFrame, tuningCents: number) {
       }
     }
     const magnitude = Math.max(0, peak.magnitude - predicted);
+    if (!magnitude) continue;
     fundamentals.push({ frequency: peak.frequency, magnitude });
-    const midi = 69 + 12 * Math.log2(peak.frequency / 440) - tuningCents / 100;
     const note = Math.round(midi), distance = Math.abs(midi - note);
-    if (note < 28 || note > 95 || distance > .4) continue;
+    if (note < 24 || distance > .4) continue;
     const weight = magnitude * Math.exp(-.5 * (distance / .2) ** 2) / Math.sqrt(Math.max(1, peak.frequency / 440));
-    chroma[(note % 12 + 12) % 12] += weight;
-    if (peak.frequency < 240) bass[(note % 12 + 12) % 12] += weight;
+    chroma[note % 12] += weight;
+    if (peak.frequency < 240) bass[note % 12] += weight * (100 / peak.frequency) ** 2;
   }
   const maximum = Math.max(...chroma);
   // Remove weak residual overtones, without spreading energy to adjacent notes.

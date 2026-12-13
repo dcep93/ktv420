@@ -162,9 +162,7 @@ export default function Player({
   >({});
   const [readyTrackIds, setReadyTrackIds] = useState<string[]>([]);
   const [chordTimeline, setChordTimeline] = useState<ChordSnapshot[]>([]);
-  const [chordStatus, setChordStatus] = useState<string>(
-    "Harmonic analyzer standing by"
-  );
+  const [chordStatus, setChordStatus] = useState("");
   const harmonicRun = useRef<AbortController | null>(null);
   const [isHarmonicAnalysisRunning, setIsHarmonicAnalysisRunning] =
     useState(false);
@@ -242,7 +240,12 @@ export default function Player({
       null,
     [tracks]
   );
-  const inputTrackId = inputTrack?.id ?? null;
+  const harmonyTracks = useMemo(() => {
+    const backing = tracks.find(t => !t.isInput && /^other\.(mp3|wav)$/i.test(t.name));
+    const bass = tracks.find(t => !t.isInput && /^bass\.(mp3|wav)$/i.test(t.name));
+    if (backing && bass) return [backing, bass];
+    return inputTrack ? [inputTrack] : [];
+  }, [tracks, inputTrack]);
   const spotlightTrack = useMemo(() => {
     const spotlightIntent = spotlightState?.intent;
 
@@ -265,14 +268,7 @@ export default function Player({
   const primaryTrack = tracks.find((track) => track.isInput) ?? tracks[0];
   const playerTitle = title ?? primaryTrack?.name ?? "Playback";
   const currentChord = chordAtTime(chordTimeline, currentTime);
-  const chordDisplay = isHarmonicAnalysisRunning ? chordStatus : currentChord?.chord ?? chordStatus;
-  const isInputTrackReady = useMemo(() => {
-    if (!inputTrackId) {
-      return false;
-    }
-
-    return readyTrackIds.includes(inputTrackId);
-  }, [inputTrackId, readyTrackIds]);
+  const harmonyReady = harmonyTracks.every(track => readyTrackIds.includes(track.id));
 
   const trackLookup = useMemo(() => {
     return tracks.reduce<Record<string, Track>>((lookup, track) => {
@@ -823,10 +819,6 @@ export default function Player({
 
           return [...previous, track.id];
         });
-
-        if (track.id === inputTrackId) {
-          setChordStatus("Harmonic analyzer ready");
-        }
       } catch (error) {
         if (isCancelled) return;
         playbackErrorRef.current?.(`Could not load ${track.name}. Playing the Spotify capture instead.`);
@@ -868,7 +860,6 @@ export default function Player({
     applyEffectValue,
     ensureAudioContext,
     getEffectiveVolumeFromRefs,
-    inputTrackId,
     record.md5,
     record.playbackGain,
     sceneTravel,
@@ -1039,41 +1030,45 @@ export default function Player({
   ]);
 
   const handleHarmonicAnalyze = useCallback(async (force = false) => {
-    const audioBuffer = inputTrackId ? buffersRef.current[inputTrackId] : undefined;
-    if (!audioBuffer) { setChordStatus("Original audio still loading..."); return; }
+    const [audioBuffer, bass] = harmonyTracks.map(track => buffersRef.current[track.id]);
+    if (!audioBuffer || (harmonyTracks.length === 2 && !bass)) return;
     harmonicRun.current?.abort();
     const run = new AbortController(); harmonicRun.current = run;
     const current = () => harmonicRun.current === run && !run.signal.aborted;
     setIsHarmonicAnalysisRunning(true);
     setChordStatus("Checking harmony...");
+    const showTimeline = (timeline: ChordSnapshot[]) => {
+      setChordTimeline(timeline);
+      setChordStatus(timeline.some(frame => frame.chord !== "Unclear") ? "" : "No clear chords detected");
+    };
     try {
       if (!force) {
         try {
           const cached = await getCachedChordTimeline(record.md5);
           if (!current()) return;
           if (cached?.analyzerVersion === CHORD_ANALYZER_VERSION) {
-            setChordTimeline(cached.timeline); setChordStatus("Harmony ready"); return;
+            showTimeline(cached.timeline); return;
           }
         } catch (error) { console.warn("Failed to load cached harmony", error); }
       }
       if (!current()) return;
       const timeline = await analyzeChordTimeline(audioBuffer, {
+        bass,
         signal: run.signal,
         onProgress: fraction => { if (current()) setChordStatus(`Analyzing harmony… ${Math.round(fraction * 100)}%`); },
       });
       if (!current()) return;
-      setChordTimeline(timeline);
-      setChordStatus(timeline.some(frame => frame.chord !== "Unclear") ? "Harmony ready" : "No clear chords detected");
+      showTimeline(timeline);
       try { await cacheChordTimeline(record.md5, timeline, CHORD_ANALYZER_VERSION); }
       catch (error) { console.warn("Failed to cache harmony", error); }
     } catch (error) {
       if (harmonicRun.current !== run) return;
-      if (run.signal.aborted) setChordStatus("Scan canceled");
+      if (run.signal.aborted) setChordStatus(force ? "" : "Scan canceled");
       else { console.error("Harmony scan failed", error); setChordStatus("Unable to analyze harmony. Try again."); }
     } finally {
       if (harmonicRun.current === run) { harmonicRun.current = null; setIsHarmonicAnalysisRunning(false); }
     }
-  }, [inputTrackId, record.md5]);
+  }, [harmonyTracks, record.md5]);
 
   const schedulePlayback = useCallback(
     async (offsetSeconds: number) => {
@@ -1554,14 +1549,10 @@ export default function Player({
     // Track changes/unmounts cancel analysis before stale results can update the UI.
     harmonicRun.current?.abort(); harmonicRun.current = null;
     setChordTimeline([]);
-    setChordStatus(
-      inputTrackId
-        ? "Harmonic analyzer standing by"
-        : "No original audio available for analysis"
-    );
+    setChordStatus("");
     setIsHarmonicAnalysisRunning(false);
     return () => { harmonicRun.current?.abort(); harmonicRun.current = null; };
-  }, [inputTrackId, record.md5]);
+  }, [harmonyTracks, record.md5]);
 
   return (
     <div
@@ -1717,40 +1708,21 @@ export default function Player({
               {transportError && <p role="status">{transportError}</p>}
               <div className="player-song-heading">
               <h3>{playerTitle}</h3>
-              {inputTrack && <div
-                style={{
-                  alignItems: "center",
-                  background: "var(--ktv-control-bg)",
-                  border: "1px solid var(--ww-border)",
-                  borderRadius: "999px",
-                  color: "var(--ww-text-soft)",
-                  display: "flex",
-                  gap: "0.5rem",
-                  minHeight: "40px",
-                  minWidth: "160px",
-                  padding: "0 0.35rem 0 0.7rem",
-                }}
+              {harmonyTracks.length > 0 && <div
+                style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
               >
-                <div
-                  style={{
-                    alignItems: "center",
-                    display: "flex",
-                    gap: "0.3rem",
-                  }}
-                  aria-label="Detected chord"
-                  title={currentChord ? (currentChord.chord === "Unclear" ? "Not enough tonal evidence for a chord" : `${currentChord.confidence >= .85 ? "Strong" : "Tentative"} chord estimate from the original audio`) : undefined}
-                >
-                  <span style={{ fontWeight: 700, color: "var(--ww-text)" }}>{pitch ? 'Source chord:' : 'Chord:'}</span>
+                {chordStatus ? <span role="status">{chordStatus}</span> : currentChord && (
                   <span
-                    style={{ fontStyle: chordTimeline.length ? "normal" : "italic" }}
+                    aria-label="Detected chord"
+                    title={currentChord.chord === "Unclear" ? "Not enough tonal evidence for a chord" : `${currentChord.confidence >= .85 ? "Strong" : "Tentative"} chord estimate`}
                   >
-                    {chordDisplay}
+                    <span>{pitch ? "Source chord" : "Chord"}</span> <strong>{currentChord.chord}</strong>
                   </span>
-                </div>
+                )}
                 <button
                   type="button"
                   onClick={() => { if (isHarmonicAnalysisRunning) harmonicRun.current?.abort(); else void handleHarmonicAnalyze(chordTimeline.length > 0); }}
-                  disabled={!isInputTrackReady && !isHarmonicAnalysisRunning}
+                  disabled={!harmonyReady && !isHarmonicAnalysisRunning}
                   style={{
                     fontSize: "0.9em",
                     height: "32px",

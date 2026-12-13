@@ -99,3 +99,48 @@ test('a pre-canceled scan never starts worker processing', async () => {
   const controller = new AbortController(); controller.abort();
   await assert.rejects(analyzeChordTimeline(synth([48, 52, 55]) as AudioBuffer, { signal: controller.signal }), { name: 'AbortError' });
 });
+
+test('the low note distinguishes suspended voicings with identical pitch classes', () => {
+  assert.equal(at(synth([48, 50, 55])), 'Csus2');
+  assert.equal(at(synth([43, 48, 50])), 'Gsus4');
+  assert.equal(at(synth([48, 51, 52, 55])), 'Unclear', 'conflicting thirds');
+});
+
+test('brief melody notes leave the triad intact while a sustained quiet ninth counts', () => {
+  for (const midi of [57, 59, 62]) {
+    const triad = synth([48, 52, 55], { seconds: 3, harmonics: 5 });
+    const melody = synth([midi], { seconds: .2, gain: .14, harmonics: 5 });
+    const samples = triad.getChannelData(0);
+    melody.getChannelData(0).forEach((value, i) => samples[i + 19200] += value);
+    assert.deepEqual(analyzeChordSamples(triad).map(frame => frame.chord), ['C']);
+  }
+  assert.equal(at(synth([48, 52, 55, 59, 62], { weights: [1, 1, 1, 1, .65], harmonics: 5 })), 'Cmaj9');
+});
+
+test('a brief rest stays silent even with the same chord on both sides', () => {
+  const triad = synth([48, 52, 55], { seconds: 2 });
+  triad.getChannelData(0).fill(0, 14400, 17600);
+  assert.deepEqual(analyzeChordSamples(triad).map(frame => frame.chord), ['C', 'Unclear', 'C']);
+});
+
+test('separate bass completes stereo backing without changing the playback buffers', () => {
+  const backing = synth([52, 55], { stereo: true });
+  const bass = synth([36], { seconds: 1.4, gain: .25 });
+  const left = backing.getChannelData(0).slice(), low = bass.getChannelData(0).slice();
+  const timeline = analyzeChordSamples(backing, bass);
+  assert.equal(chordAtTime(timeline, .8)?.chord, 'C');
+  assert.deepEqual(backing.getChannelData(0), left);
+  assert.deepEqual(bass.getChannelData(0), low);
+});
+
+test('a continuous progression has no one-hop gaps at mixed boundaries', () => {
+  const rate = 44100;
+  const notes = [[48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50], [48, 52, 55, 59], [48, 50, 52, 55]];
+  const samples = new Float32Array(rate * 2 * notes.length);
+  notes.forEach((chord, i) => {
+    samples.set(synth(chord, { rate, seconds: 2, harmonics: 5 }).getChannelData(0), i * 2 * rate);
+  });
+  const timeline = analyzeChordSamples({ sampleRate: rate, numberOfChannels: 1, length: samples.length, getChannelData: () => samples });
+  assert.deepEqual(timeline.map(frame => frame.chord), ['C', 'Am', 'F', 'G', 'Cmaj7', 'Cadd9']);
+  timeline.forEach((frame, i) => assert.ok(Math.abs(frame.time - 2 * i) <= .2));
+});
