@@ -94,8 +94,9 @@ function portal(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,l:Gta6Li
 }
 
 function destinationSign(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,l:Gta6Lights) {
-  const p=(side:number,y:number)=>gta6Point(v,d,z,side,y),scale=v.focal/z;
-  stroke(c,[p(-1.2,0),p(-1.2,9.3),p(1.2,9.3),p(1.2,0)],'#455165',Math.max(.6,scale*.13));
+  // Match the larger Party signs in the WebGL scene.
+  const p=(side:number,y:number)=>gta6Point(v,d,z,side*2,7.85+(y-7.85)*2),scale=2*v.focal/z;
+  stroke(c,[gta6Point(v,d,z,-1.2,0),p(-.6,9.3),p(.6,9.3),gta6Point(v,d,z,1.2,0)],'#455165',Math.max(.6,scale*.13));
   for(const side of [-1,1]) {
     const left=side<0?-.95:.08,right=side<0?-.08:.95,top=p(left,9.35),bottom=p(right,7.85);
     polygon(c,[top,p(right,9.35),bottom,p(left,7.85)],'#123544');

@@ -6,7 +6,7 @@ import { theatre } from './theatre';
 export function drawRockShow({ c, w, h, state }: ArtFrame) {
   const { music, time: t } = state;
   const { drums, bass, vocals, other } = music.levels;
-  if (Math.max(drums, bass, vocals, other) < 0.001) return;
+  // Keep the theatre in view through lead-in silence and breaks between songs.
   const hit = musicalPulse(music, 'drums', 10);
   const unit = Math.min(w, h);
   const floor = h * 0.864;
@@ -106,7 +106,7 @@ export function drawRockShow({ c, w, h, state }: ArtFrame) {
       const x = w * (0.5 + side * (0.018 + i * 0.032));
       const dx = side * w * (0.064 + 0.033 * Math.sin(t * 0.87 + i * 0.69));
       beam(x, h * 0.405, x + dx, floor, unit * (0.009 + hit * 0.028), color[3], 0.38 * drums + hit * 0.8);
-      c.fillStyle = 'rgba(255,192,116,' + (0.08 + drums * 0.38 + hit * 0.44) + ')';
+      c.fillStyle = 'rgba(255,192,116,' + (drums * 0.46 + hit * 0.44) + ')';
       c.fillRect(x - unit * 0.007, h * 0.4, unit * 0.014, unit * 0.009);
     }
   }

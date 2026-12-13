@@ -1,3 +1,5 @@
+import { bearStep } from '../stems/player/visuals/marchingBear';
+import { sceneImage } from '../stems/player/visuals/sceneImage';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { reflectedPosition } from '../stems/player/visuals/sceneMotion';
@@ -50,5 +52,56 @@ test('live scenes freeze exactly at a paused transport time and remain finite af
     ops = []; draw({ c, w: 1200, h: 800, state });
     assert.deepEqual(ops, first, draw.name);
     state.time = 7200; ops = []; draw({ c, w: 1200, h: 800, state }); assert.ok(ops.length < 7500, draw.name);
+  }
+});
+
+test('bear steps ease through the held kicks without jolting the body', () => {
+  for (let i = 0; i < 4; i++) {
+    let prev = bearStep(0, i);
+    for (let frame = 1; frame <= 240; frame++) {
+      const step = bearStep(frame / 60, i);
+      assert.ok(Math.abs(step.stride - prev.stride) < .1);
+      assert.ok(Math.abs(step.lift - prev.lift) < .1);
+      assert.ok(Math.abs(step.floor - prev.floor) < 1.4);
+      prev = step;
+    }
+  }
+  assert.ok(bearStep(0.1, 0).stride > .96);
+  assert.ok(bearStep(0.825, 0).stride < -.99);
+});
+
+test('scene art waits for decode, shares a single request and releases the frame on failure', async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'Image');
+  let calls = 0;
+  let resolve!: () => void, reject!: () => void;
+  class TestImage {
+    complete = true;
+    naturalWidth = 100;
+    decode() {
+      calls++;
+      return new Promise<void>((ok, fail) => { resolve = ok; reject = fail; });
+    }
+  }
+  Object.defineProperty(globalThis, 'Image', { configurable: true, value: TestImage });
+  try {
+    const art = sceneImage(new URL('https://example.org/art.webp'));
+    assert.equal(art.prepare(), false);
+    assert.equal(art.read(), undefined);
+    assert.equal(calls, 1);
+    resolve();
+    await Promise.resolve();
+    assert.equal(art.prepare(), true);
+    assert.ok(art.read() instanceof TestImage);
+    assert.equal(calls, 1);
+    const missing = sceneImage(new URL('https://example.org/missing.webp'));
+    assert.equal(missing.prepare(), false);
+    reject();
+    await Promise.resolve();
+    assert.equal(missing.prepare(), true);
+    assert.equal(missing.read(), undefined);
+    assert.equal(calls, 2);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'Image', original);
+    else Reflect.deleteProperty(globalThis, 'Image');
   }
 });

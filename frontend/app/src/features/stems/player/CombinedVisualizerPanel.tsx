@@ -56,7 +56,8 @@ export function CombinedVisualizerPanel({
         (hidden && playing ? ' is-idle' : '')
       }
     >
-      {isCinema(type) && <div className="scene-world" aria-hidden="true" />}
+      {/* Keep the previous GPU background behind the canvas until the next scene paints. */}
+      <div className="scene-world" aria-hidden="true" />
       <canvas
         data-cinema={isCinema(type) || type === 'resonance-plate' || undefined}
         ref={canvasRef}

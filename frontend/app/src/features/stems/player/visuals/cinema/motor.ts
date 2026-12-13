@@ -89,31 +89,45 @@ export function motor(frame: Frame, desert: boolean, party = false) {
     ? 0.205 * Math.sin(t * 0.52) + 0.113 * Math.sin(t * 0.27)
     : 0.083 * Math.sin(t * 0.38) + 0.059 * Math.sin(t * 0.19);
   const center = (z: number) => w * 0.5 + h * lift * (1 - Math.exp(-Math.max(0, z - 5) / (party ? 39 : 63)));
-  // The gantry ends at its two posts. Fade it in along the horizon.
+  // Fade the gantry in along the horizon.
   const distance = (162 - (travel % 420) + 420) % 420;
-  if (!desert && distance > 2 && distance < 240 && (travel + distance) % 1680 < 1370) {
-    const scale = h / distance,
-      y = horizon - 4.55 * scale;
+  const signVisible = !desert && distance > 2 && distance < 240 && (travel + distance) % 1680 < 1370;
+  const poleScale = signVisible ? h / distance : 0;
+  const signScale = poleScale * (party ? 2 : 1);
+  const signY = horizon - 4.55 * poleScale;
+  const signOpacity = Math.min(1, (240 - distance) / 94);
+  if (signVisible) {
+    const scale = poleScale,
+      y = signY;
+    // The faster drive gets twice the letter and panel size. Keep the bottom
+    // edge and the supports fixed so the whole road stays visible underneath.
+    const span = (party ? 13.1 : 8.58) * scale;
     c.save();
-    c.globalAlpha = Math.min(1, (240 - distance) / 94);
-    const steel = c.createLinearGradient(0, y - 1.5 * scale, 0, y);
+    c.globalAlpha = signOpacity;
+    const steel = c.createLinearGradient(0, y - 1.5 * signScale, 0, y);
     steel.addColorStop(0, '#584057');
     steel.addColorStop(0.31, '#302439');
     steel.addColorStop(1, '#161327');
     c.fillStyle = steel;
-    c.fillRect(center(distance) - 8.58 * scale, y - 1.5 * scale, 17.16 * scale, 1.5 * scale);
+    c.fillRect(center(distance) - span, y - 1.5 * signScale, 2 * span, 1.5 * signScale);
     c.fillStyle = '#cd8268';
-    c.fillRect(center(distance) - 8.58 * scale, y - 1.24 * scale, 17.16 * scale, 0.064 * scale);
+    c.fillRect(center(distance) - span, y - 1.24 * signScale, 2 * span, 0.064 * signScale);
     for (const side of [-1, 1]) {
       const x = center(distance) + side * 8.1 * scale;
       c.fillStyle = '#241c36';
       c.fillRect(x - scale * 0.48, y, scale * 0.96, scale * 6.71);
       glow(c, x, y, 1.5 * scale, '#ff8b56', 0.36 + kick * 0.6);
     }
+    c.restore();
+    if (!party) panels();
+  }
+  function panels() {
+    c.save();
+    c.globalAlpha = signOpacity;
     // Every fourth gantry lies inside a tunnel.
     const exit = Math.round((travel + distance - 162) / 420);
-    c.translate(center(distance), y);
-    c.scale(scale / 100, scale / 100);
+    c.translate(center(distance), signY);
+    c.scale(signScale / 100, signScale / 100);
     for (const side of [-1, 1]) {
       c.save();
       c.translate(side * 335, -86);
@@ -258,6 +272,8 @@ export function motor(frame: Frame, desert: boolean, party = false) {
       }
     }
     c.restore();
+    // In Party the beams and street lamps would wash out the lettering.
+    if (signVisible) panels();
   }
   if (!desert) coupe(frame, party, lift * (party ? 3.1 : 1.65));
 }

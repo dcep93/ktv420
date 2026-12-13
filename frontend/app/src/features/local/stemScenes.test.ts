@@ -159,16 +159,19 @@ for (const mode of artModes) test(`${mode} is bounded at full height, supports s
     }
     voices.forEach(v => { v.audible = false; });
     s.reset(); drawArtScene(mode, s.canvas, voices, 2, true);
-    assert.equal(s.read().marks, 1);
+    const silentMarks = s.read().marks;
+    // The theatre and mirror ball stay on screen when the lights go out.
+    if (mode === 'rock-show' || mode === 'disco-ball') assert.ok(silentMarks > 1);
+    else assert.equal(silentMarks, 1);
     for (const [index, v] of voices.entries()) {
       v.audible = true; s.reset(); drawArtScene(mode, s.canvas, voices, 2.1 + index / 60, true);
       if (mode === 'resonance-plate' && v.input) assert.equal(s.read().marks, 1, 'Original must not light Resonance Plate');
-      else assert.ok(s.read().marks > 1, `${mode} should draw ${v.name}`);
+      else assert.ok(s.read().marks > silentMarks, `${mode} should draw ${v.name}`);
       v.audible = false;
     }
     for (const time of [2.1, 2.1, 1, 4000]) {
       s.reset(); drawArtScene(mode, s.canvas, voices, time, false);
-      assert.equal(s.read().depth, 0); assert.equal(s.read().marks, 1);
+      assert.equal(s.read().depth, 0); assert.equal(s.read().marks, silentMarks);
     }
     resetArtScene(s.canvas);
   }

@@ -7,6 +7,7 @@ import { loadPlateArtwork, musicNoteArtwork } from './visuals/plateArtwork';
 import { CombinedVisualizerPanel } from './CombinedVisualizerPanel';
 import { settingsForTracks } from './mixerSettings';
 import { changeStemVolume, toggleStemFlag } from './stemVolumeControl';
+import { preloadSceneImages, sceneImageReady } from './visuals/sceneImage';
 import { resizeVisualizer, canvasVisible } from './visuals/canvas';
 import { createStereoTap, type StereoTap } from './visuals/analysis';
 import { drawSpectrogram, resetSpectrogram } from './visuals/spectrogram';
@@ -191,7 +192,9 @@ export default function Player({
   const analyserNodesRef = useRef<Record<string, AnalyserNode>>({});
   const analysisBranchesRef = useRef<Record<string, { delay: DelayNode; sink: GainNode }>>({});
   const combinedCanvas = useRef<HTMLCanvasElement | null>(null);
+  const combinedNeedsResize = useRef(true);
   const visualRevision = useRef(0);
+  useEffect(preloadSceneImages, []);
   useEffect(() => { visualRevision.current++; }, [volumes, trackMuteStates, trackDeafenStates, effectValues, effectTypes, effectSettings]);
   const canvasRefs = useRef<Record<string, HTMLCanvasElement | null>>({});
   const drawAnimationFrameRef = useRef<number | null>(null);
@@ -914,7 +917,15 @@ export default function Player({
 
   useEffect(() => {
     const canvases = [...Object.values(canvasRefs.current), combinedCanvas.current].filter((c): c is HTMLCanvasElement => !!c);
-    const resize = () => { canvases.forEach(resizeVisualizer); visualRevision.current++; };
+    const resize = () => {
+      // Changing canvas.width clears its pixels. Wait until a complete frame
+      // can replace the old scene, including when toggling full screen.
+      for (const canvas of canvases) {
+        if (canvas === combinedCanvas.current) combinedNeedsResize.current = true;
+        else resizeVisualizer(canvas);
+      }
+      visualRevision.current++;
+    };
     const observer = new ResizeObserver(resize);
     canvases.forEach(canvas => observer.observe(canvas));
     resize(); window.addEventListener('resize', resize);
@@ -975,8 +986,13 @@ export default function Player({
       if (isCombinedVisualizer(visualizerType)) {
         const canvas = combinedCanvas.current;
         if (!canvas || !canDraw(canvas)) return;
+        if (!sceneImageReady(visualizerType)) { settleUntil = now + 1500; return; }
         const sceneTime=sceneTravel ? sceneTravel.frame(visualizerType,canvas,playbackTime,isPlaying,now) : playbackTime;
         if(sceneTime===null){settleUntil=now+1500;return;}
+        if (combinedNeedsResize.current) {
+          resizeVisualizer(canvas);
+          combinedNeedsResize.current = false;
+        }
         drawCombinedVisualizer(visualizerType, canvas, tracks.flatMap(track => {
           const analyser = analyserNodesRef.current[track.id];
           const gain = getEffectiveVolumeFromRefs(track.id);

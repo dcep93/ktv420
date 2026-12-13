@@ -1,24 +1,16 @@
-// The supplied print is one pose. Clip the original texture at the shoulders
-// and hips and swing the far limbs behind the body on alternate steps.
-import { sceneImage } from './sceneImage';
-const print = sceneImage(new URL('../../../../assets/marching-bear.png', import.meta.url));
+import { bearPrint } from './sceneImage';
 
-// Held poses, in pairs of steps. The heel stays out for an extra exposure
-// before landing. Stride, knee lift and head tilt all share the same clock.
-const poses = [
-  [1, 0, 0.08],
-  [1, 0, 0.08],
-  [0.67, 0.15, 0.03],
-  [0.22, 0.86, -0.035],
-  [-0.39, 1, -0.09],
-  [-0.88, 0.6, -0.12],
-  [-1, 0, -0.08],
-  [-1, 0, -0.08],
-  [-0.67, -0.15, -0.03],
-  [-0.22, -0.86, 0.035],
-  [0.39, -1, 0.09],
-  [0.88, -0.6, 0.12],
-];
+// Slow down at each extended kick, then swing smoothly through the step.
+// The body travels at constant speed regardless of the pose.
+export function bearStep(time: number, index: number) {
+  const phase = time * ((2 * Math.PI) / 1.65) + index * 2.61;
+  const angle = phase - 0.22 * Math.sin(2 * phase);
+  const stride = Math.cos(angle),
+    lift = Math.sin(angle);
+  return { stride, lift, tilt: 0.07 * stride - 0.036 * lift, floor: 459 - 6 * stride + 8 * lift * lift };
+}
+
+// Clip the supplied print at the shoulders and hips.
 const outlines = {
   head: 'M156 51 Q187 41 216 68 Q259 46 303 67 Q339 41 361 49 L350 54 Q360 56 378 80 L366 78 L364 103 L359 96 L347 123 L343 115 L334 120 Q332 142 305 160 L322 180 L306 183 L314 207 L290 205 L298 236 L278 223 L276 265 L253 237 L248 265 L230 237 L219 254 L213 224 L206 234 L197 186 L180 190 L186 167 L168 160 L182 140 L180 118 L170 114 L161 120 L161 97 L149 108 L157 79 L142 81 L167 56 Z',
   body: 'M192 171 L289 177 Q330 220 320 287 Q315 350 251 365 Q189 366 176 324 L163 333 L166 302 L157 308 L169 269 L156 275 L189 239 Z',
@@ -31,17 +23,18 @@ const outlines = {
   farArm: 'M304 174 Q395 98 412 152 Q412 188 322 218 L292 197 Z',
 };
 let cuts: Record<keyof typeof outlines, Path2D> | undefined;
-export function marchingBear(c: CanvasRenderingContext2D, exposure: number) {
-  const bear = print();
+export function marchingBear(c: CanvasRenderingContext2D, time: number, index: number) {
+  const bear = bearPrint.read();
   if (!bear || typeof Path2D === 'undefined') return;
   cuts ??= Object.fromEntries(Object.entries(outlines).map(([name, path]) => [name, new Path2D(path)])) as Record<
     keyof typeof outlines,
     Path2D
   >;
-  const [stride, lift, tilt] = poses[exposure % poses.length];
-  const pose = (part: keyof typeof outlines, x: number, y: number, angle: number, rise = 0) => {
+  const { stride, lift, tilt, floor } = bearStep(time, index);
+  const pose = (part: keyof typeof outlines, x: number, y: number, angle: number, rise = 0, legScale = 1) => {
     c.save();
     c.translate(x, y - rise);
+    c.scale(1, legScale);
     c.rotate(angle);
     c.translate(-x, -y);
     c.clip(cuts![part]);
@@ -57,12 +50,16 @@ export function marchingBear(c: CanvasRenderingContext2D, exposure: number) {
     frontLift = Math.max(0, -lift) * 32;
   const rearSole = 319 + 145 * Math.sin(rearTurn) + 22 * Math.cos(rearTurn) + 33 - rearLift;
   const frontSole = 314 - 57 * Math.sin(frontTurn) + 106 * Math.cos(frontTurn) + 33 - frontLift;
-  c.translate(-246, -Math.max(frontSole, rearSole));
+  // Flex the legs to meet the floor. Switching the weight-bearing foot
+  // shouldn't jerk the head and shoulders up and down.
+  const sole = (frontSole + rearSole + Math.hypot(frontSole - rearSole, 9)) / 2;
+  const legScale = (floor - 317) / (sole - 317);
+  c.translate(-246, -floor);
   pose('farArm', 301, 187, 1.04 * (1 + stride));
-  pose('farFoot', 295, 319, rearTurn, rearLift);
+  pose('farFoot', 295, 319, rearTurn, rearLift, legScale);
   pose('body', 241, 304, -stride * 0.049);
-  pose('nearFoot', 217, 314, frontTurn, frontLift);
+  pose('nearFoot', 217, 314, frontTurn, frontLift, legScale);
   pose('nearArm', 181, 175, -0.82 * (1 + stride));
-  pose('head', 247, 173, tilt, Math.abs(lift) * 10);
+  pose('head', 247, 173, tilt, lift * lift * 4);
   c.restore();
 }

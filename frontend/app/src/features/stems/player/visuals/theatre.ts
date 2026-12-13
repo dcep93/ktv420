@@ -1,9 +1,7 @@
-import { sceneImage } from './sceneImage';
-
-const proscenium = sceneImage(new URL('../../../../assets/fox-proscenium.webp', import.meta.url));
+import { proscenium } from './sceneImage';
 
 export function theatre(c: CanvasRenderingContext2D, w: number, h: number) {
-  const frame = proscenium();
+  const frame = proscenium.read();
   if (!frame) return;
   const { naturalWidth: iw, naturalHeight: ih } = frame;
   // Keep the statuary in proportion on wide mixers. Only the central

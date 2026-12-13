@@ -1,4 +1,4 @@
-import { sceneImage } from '../sceneImage';
+import { reefImage } from '../sceneImage';
 import { seed } from '../artSceneState';
 import type { Frame } from './foreground';
 
@@ -226,9 +226,8 @@ function queen(c: Brush, phase: number, light: number) {
   c.fill();
 }
 
-const reefImage = sceneImage(new URL('../../../../../assets/aruba-reef.webp', import.meta.url));
 function outcrop(c: Brush, w: number, h: number, t: number, light: number) {
-  const reef = reefImage();
+  const reef = reefImage.read();
   if (!reef) return;
   const height = Math.min(h * 0.72, Math.max(w * 0.31, h * 0.5));
   const width = w * 1.06;

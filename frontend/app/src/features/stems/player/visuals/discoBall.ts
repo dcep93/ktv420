@@ -1,6 +1,6 @@
 import { marchingBear } from './marchingBear';
 import { color, seed, stemRoles, type ArtFrame } from './artSceneState';
-import { musicalPulse } from './musicalMotion';
+import { musicalHistory, musicalPulse } from './musicalMotion';
 
 export function spherePoint(latitude: number, longitude: number) {
   const ring = Math.cos(latitude);
@@ -10,9 +10,7 @@ export function mirrorLight(x: number, y: number, z: number) {
   return 0.09 + 0.91 * Math.max(0, x * -0.46 + y * -0.55 + z * 0.7);
 }
 export function drawDiscoBall({ c, w, h, state }: ArtFrame) {
-  const music = state.music,
-    energy = Math.max(...Object.values(music.levels));
-  if (energy < 0.001) return;
+  const music = state.music;
   const hit = musicalPulse(music, 'drums', 15),
     bass = Math.min(1, music.levels.bass + musicalPulse(music, 'bass', 5) * 0.3);
   const t = state.time,
@@ -139,20 +137,21 @@ export function drawDiscoBall({ c, w, h, state }: ArtFrame) {
       }
     }
   }
-  const voice = music.levels.vocals;
+  // Let a syllable carry through the short gaps between vocal sounds.
+  const voice =
+    (music.levels.vocals + musicalHistory(music, 'vocals', 0.08) + musicalHistory(music, 'vocals', 0.16)) / 3;
   if (voice > 0.001) {
     c.globalCompositeOperation = 'source-over';
     const scale = Math.min(h * 0.154, w * 0.114);
     const spacing = (w + scale * 2) / 4;
     for (let i = 0; i < 4; i++) {
-      const exposure = Math.floor(t * 8 + i * 0.25);
-      const travel = (exposure - i * 0.25) * scale * 0.085 + spacing * i;
+      const travel = t * scale * 0.62 + spacing * i;
       const x = (travel % (w + 2 * scale)) - scale;
       c.save();
       c.translate(x, h * 0.943);
       c.scale(scale, scale);
       c.globalAlpha = Math.min(1, Math.sqrt(voice) * 1.4);
-      marchingBear(c, exposure + i * 5);
+      marchingBear(c, t, i);
       c.restore();
     }
   }
