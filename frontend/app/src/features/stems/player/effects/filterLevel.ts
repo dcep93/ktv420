@@ -43,8 +43,8 @@ export class FilterLevel {
   private hp: number;
   private lp: number;
   private average: number;
-  private release: number;
-  private attack: number;
+  private release = 0;
+  private attack = 0;
   private input = 0;
   private output = 0;
   private gain = 1;
@@ -52,15 +52,23 @@ export class FilterLevel {
   private frame = 0;
   private lastPosition = 0;
   private limit = 0;
+  private minimum = 0.52;
+  private rate: number;
   constructor(rate: number) {
+    this.rate = rate;
     this.hp = 1 - Math.exp((-2 * Math.PI * 48) / rate);
     this.lp = 1 - Math.exp((-2 * Math.PI * 1700) / rate);
     this.average = 1 / (0.31 * rate);
-    this.attack = 1 / (0.028 * rate);
-    this.release = 1 / (0.105 * rate);
   }
   select(kind: AudioEffectType) {
     this.limit = limits[kind] ?? 0;
+    // Wah needs the natural rise as its resonance sweeps over a note.
+    // Only lift cuts. Let that boost build slowly, then shed it quickly
+    // when the pedal moves back into a strong harmonic.
+    const wah = kind === 'wah';
+    this.minimum = wah ? 1 : 0.52;
+    this.attack = 1 / ((wah ? 0.005 : 0.028) * this.rate);
+    this.release = 1 / ((wah ? 0.48 : 0.105) * this.rate);
     this.meters.forEach((m) => m.reset());
     this.lastPosition = this.frame = this.input = this.output = 0;
     this.gain = this.target = 1;
@@ -78,7 +86,7 @@ export class FilterLevel {
     this.output += follow * (m[2].power(wetL, hp, lp) + m[3].power(wetR, hp, lp) - this.output);
     if ((this.frame++ & 63) === 0) {
       const ratio = Math.sqrt((this.input + 1e-7) / (this.output + 1e-7));
-      this.target = Math.max(0.52, Math.min(this.limit, ratio));
+      this.target = Math.max(this.minimum, Math.min(this.limit, ratio));
     }
     this.gain += (this.target - this.gain) * (this.target < this.gain ? this.attack : this.release);
     return this.gain;

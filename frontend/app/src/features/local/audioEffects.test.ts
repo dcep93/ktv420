@@ -146,6 +146,41 @@ test('filter trims keep a mixed spectrum audible without changing stereo balance
  }
 });
 
+test('Wah lets a held note swell as the pedal sweeps past it', () => {
+  // A static two-tone contrast test cannot detect gain riding on a sweep.
+  const sampleRate = 48000;
+  for (const [frequency, start] of [[648, 0], [1400, 0.6]]) {
+    const dsp = new StereoEffects(sampleRate), c = control('wah', start);
+    const peakPosition = Math.log(frequency / 400) / Math.log(5);
+    let dry = 0, wet = 0;
+    for (let i = 0; i < 3 * sampleRate; i++) {
+      const t = i / sampleRate;
+      c.amount = start + 0.2 * (1 - Math.cos(2 * Math.PI * t));
+      const x = 0.04 * Math.sin(2 * Math.PI * frequency * t);
+      dsp.tick(x, x, c, t);
+      if (t > 1 && Math.abs(c.amount - peakPosition) < 0.02) {
+        dry += x * x;
+        wet += dsp.left ** 2;
+      }
+    }
+    const gain = Math.sqrt(wet / dry);
+    assert.ok(gain > 2.5 && gain < 3.2, frequency + ' Hz sweep gain ' + gain);
+  }
+});
+
+test('Wah discards low-position makeup gain before a jump to the bright end', () => {
+  const sampleRate = 48000, dsp = new StereoEffects(sampleRate), c = control('wah', 0);
+  let peak = 0;
+  for (let i = 0; i < 3 * sampleRate; i++) {
+    const t = i / sampleRate;
+    if (t >= 2) c.amount = 1;
+    const x = 0.015 * Math.sin(2 * Math.PI * 2000 * t);
+    dsp.tick(x, x, c, t);
+    if (t >= 2) peak = Math.max(peak, Math.abs(dsp.left));
+  }
+  assert.ok(peak < 0.015 * 3.5, 'excess boost on pedal jump ' + peak);
+});
+
 test('Wah replayed sweeps are deterministic, bounded, and settle back to clean',()=>{
  const sampleRate=48000,a=new StereoEffects(sampleRate),b=new StereoEffects(sampleRate),c=control('wah',.5);
  for(let i=0;i<sampleRate*3;i++){
