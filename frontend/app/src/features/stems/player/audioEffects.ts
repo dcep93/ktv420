@@ -1,9 +1,14 @@
-import { musicalParameters, type SongMusic } from './effects/music';
+import { keyAtTime, musicalParameters, transposedTonic, type SongMusic, type KeyChange } from './effects/music';
 import processorUrl from './effects/processor.ts?worker&url';
 import { defaultEffectSettings, effectIds, type AudioEffectType, type EffectSettings } from './effects/catalog';
 import { disposeWorkletNode } from './workletLifetime';
 export * from './effects/catalog';
-export type EffectNodes = { node: AudioWorkletNode };
+export type EffectNodes = {
+  node: AudioWorkletNode;
+  harmony?: KeyChange[];
+  pitch?: number;
+  clock?: { position: number; rate: number; when: number };
+};
 const modules=new WeakMap<BaseAudioContext,Promise<void>>();
 export function prepareAudioEffects(context:BaseAudioContext){
   let ready=modules.get(context);
@@ -34,11 +39,50 @@ export function applyAudioEffect({context,nodes,effect,value,settings=defaultEff
   parameter(nodes,'effect',Math.max(0,effectIds.indexOf(effect)),now);
   parameter(nodes,'amount',value,now);parameter(nodes,'bypass',settings.bypass?1:0,now);
   parameter(nodes,'tempo',tempo,now);
-  const musical=musicalParameters(effect,music,pitch,settings);
-  for(const [key,value] of Object.entries(musical))parameter(nodes,key,value,now);
+  const musical = musicalParameters(effect, music, pitch, settings);
+  parameter(nodes, 'bpm', musical.bpm, now);
+  parameter(nodes, 'beats', musical.beats, now);
+  const harmony = effect === 'harmonizer' ? music?.keyChanges : undefined;
+  if (harmony?.length) {
+    if (nodes.harmony === harmony && nodes.pitch === pitch) return;
+    nodes.harmony = harmony;
+    nodes.pitch = pitch;
+    const clock = nodes.clock ?? { position: 0, rate: 0, when: now };
+    const start = Math.max(now, clock.when);
+    scheduleHarmony(nodes, clock.position + (start - clock.when) * clock.rate, clock.rate, start);
+  } else {
+    if (nodes.harmony) {
+      nodes.node.parameters.get('tonic')!.cancelScheduledValues(now);
+      nodes.node.parameters.get('minor')!.cancelScheduledValues(now);
+      nodes.harmony = undefined;
+    }
+    parameter(nodes, 'tonic', musical.tonic, now);
+    parameter(nodes, 'minor', musical.minor, now);
+  }
+}
+
+// Use the audio clock for both live and offline playback. Reschedule only
+// when the source position, speed, pitch or song changes.
+function scheduleHarmony(nodes: EffectNodes, position: number, rate: number, when: number) {
+  const changes = nodes.harmony;
+  if (!changes?.length) return;
+  const tonic = nodes.node.parameters.get('tonic')!, minor = nodes.node.parameters.get('minor')!;
+  tonic.cancelScheduledValues(when);
+  minor.cancelScheduledValues(when);
+  const set = (key: KeyChange, time: number) => {
+    tonic.setValueAtTime(transposedTonic(key, nodes.pitch ?? 0), time);
+    minor.setValueAtTime(Number(key.minor), time);
+  };
+  set(keyAtTime(changes, position), when);
+  if (rate > 0) for (const key of changes) {
+    if (key.time > position) set(key, when + (key.time - position) / rate);
+  }
 }
 /** Same song position produces the same modulation phase during live/replay/export. */
-export function syncAudioEffects(nodes:EffectNodes,position:number,rate:number,when:number){
+export function syncAudioEffects(nodes:EffectNodes,position:number,rate:number,when:number,pitch=nodes.pitch){
+  nodes.clock = { position, rate, when };
+  nodes.pitch = pitch;
+  scheduleHarmony(nodes, position, rate, when);
   nodes.node.parameters.get('clockRate')!.cancelScheduledValues(when);
   nodes.node.parameters.get('clockOffset')!.cancelScheduledValues(when);
   nodes.node.parameters.get('clockRate')!.setValueAtTime(rate,when);

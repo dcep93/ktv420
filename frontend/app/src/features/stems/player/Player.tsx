@@ -1,6 +1,7 @@
 import { stemRole } from './visuals/stemScene';
 import { calibrateVisuals, stereoEnvelopeAt } from './visuals/analysis';
 import { capturedMusic, fallbackMusic, type SongMusic } from './effects/music';
+import { minModulationDuration } from './effects/songAnalysis';
 import { musicForBuffers } from './effects/musicClient';
 import { useSpacePlayback } from '../../local/useSpacePlayback';
 import { loadPlateArtwork, musicNoteArtwork } from './visuals/plateArtwork';
@@ -115,10 +116,9 @@ export default function Player({
   const [pitch, setPitch] = useState(initialSettings?.pitch ?? 0);
   const tempoRef = useRef(tempo), pitchRef = useRef(pitch);
   // The library may refresh its metadata object while the same song plays.
-  const { bpm, tonic, minor } = capturedMusic(trackMetadata) ?? {};
-  const captureMusic = useMemo(() =>
-    bpm !== undefined && tonic !== undefined && minor !== undefined ? {bpm, tonic, minor} : undefined,
-    [bpm, tonic, minor]);
+  const musicJson = useMemo(() => JSON.stringify(capturedMusic(trackMetadata)), [trackMetadata]);
+  const captureMusic = useMemo<SongMusic | undefined>(() =>
+    musicJson ? JSON.parse(musicJson) : undefined, [musicJson]);
   const musicRef = useRef<SongMusic | undefined>(captureMusic ?? fallbackMusic);
   const fromRecording = useRef(false);
   const applyTempoPitch = useCallback((rate: number, semitones: number) => {
@@ -126,10 +126,10 @@ export default function Player({
     engine.current?.set(rate, semitones);
     const context=audioCtxRef.current;
     if(context)Object.values(effectNodesRef.current).forEach(nodes=>{
-      nodes.node.parameters.get('tonic')!.setValueAtTime(transposedTonic(musicRef.current,semitones),context.currentTime);
+      if (!nodes.harmony) nodes.node.parameters.get('tonic')!.setValueAtTime(transposedTonic(musicRef.current,semitones),context.currentTime);
       nodes.node.parameters.get('tempo')!.setValueAtTime(rate,context.currentTime);
       const playing=nodes.node.parameters.get('clockRate')!.value>0;
-      syncAudioEffects(nodes,engine.current?.position ?? startOffsetRef.current,playing?rate:0,context.currentTime);
+      syncAudioEffects(nodes,engine.current?.position ?? startOffsetRef.current,playing?rate:0,context.currentTime,semitones);
     });
     tempoRef.current = rate; pitchRef.current = semitones;
     setTempo(rate); setPitch(semitones); visualRevision.current++;
@@ -835,10 +835,12 @@ export default function Player({
         }, () => playbackEnded.current(), masterAudio.current!.latencySeconds, yieldToPlayer);
         if (isCancelled) { next.dispose(); return; }
         engine.current = next; next.set(tempoRef.current, pitchRef.current); setEngineReady(true);
-        if (!captureMusic) {
-          void musicForBuffers(record.md5, tracks, buffersRef.current).then(music => {
+        const duration = buffersRef.current[tracks[0].id]?.duration ?? 0;
+        if (!captureMusic || (!captureMusic.keyChanges && duration >= minModulationDuration)) {
+          void musicForBuffers(record.md5, tracks, buffersRef.current).then(estimate => {
             if (isCancelled || fromRecording.current) return;
-            musicRef.current = music;
+            // Updating an older capture's keys mustn't change its delay tempo.
+            musicRef.current = captureMusic ? { ...estimate, bpm: captureMusic.bpm } : estimate;
             for (const track of tracks) applyEffectValue(track.id);
             // A fast recording start may have captured the default before this scan finished.
             if (isRecordingRef.current) onRecordingEventRef.current?.({

@@ -1,5 +1,5 @@
 // Dev-only exercise of production worklets and replay render; no audible output/storage.
-import { applyAudioEffect, createEffectNodes, prepareAudioEffects, disposeAudioEffects, type AudioEffectType } from './src/features/stems/player/audioEffects';
+import { applyAudioEffect, syncAudioEffects, createEffectNodes, prepareAudioEffects, disposeAudioEffects, type AudioEffectType } from './src/features/stems/player/audioEffects';
 import { renderSection } from './src/features/local/export/render';
 import { compileExport } from './src/features/local/export/timeline';
 import { encodeFloat32Wav } from './src/features/local/audio/wav';
@@ -25,11 +25,36 @@ async function render(effect:AudioEffectType,amount:number,count=1,seconds=3,bas
   nodes.forEach(disposeAudioEffects);
   return {audio,ms,fraction:ms/1000/seconds};
 }
+async function checkModulation() {
+  const context = new OfflineAudioContext(2, rate * 6, rate);
+  await prepareAudioEffects(context);
+  const nodes = createEffectNodes(context);
+  const tone = context.createOscillator(), gain = context.createGain();
+  gain.gain.value = .1;
+  tone.connect(gain).connect(nodes.node).connect(context.destination);
+  // Transpose B-flat and C up two semitones. A4 should harmonize to C5,
+  // then C#5 at source second 13, then back to C5 after seeking.
+  const music = { bpm: 100, tonic: 10, minor: false, keyChanges: [
+    { time: 0, tonic: 10, minor: false }, { time: 13, tonic: 0, minor: false },
+  ] };
+  applyAudioEffect({ context, nodes, music, pitch: 2, tempo: 1.5, effect: 'harmonizer', value: 1 });
+  syncAudioEffects(nodes, 10, 1.5, 0);
+  syncAudioEffects(nodes, 10, 1.5, 4);
+  tone.start();
+  const output = (await context.startRendering()).getChannelData(0);
+  disposeAudioEffects(nodes);
+  return [3, 4, 3].every((third, i) => {
+    const segment = output.subarray(i * rate * 2, (i + 1) * rate * 2);
+    const voice = (semitones: number) => amplitude(segment, 440 * 2 ** (semitones / 12));
+    return voice(third) > .02 && voice(third) > 4 * voice(7 - third);
+  });
+}
 document.querySelector('#run')!.addEventListener('click',async()=>{
   const checks:string[]=[],benchmarks:unknown[]=[];
   const show=(value:unknown)=>result.textContent=JSON.stringify(value,null,2);
   const assert=(value:boolean,label:string)=>{if(!value)throw Error(label);checks.push(label);show({running:true,checks,benchmarks});};
   try{
+    assert(await checkModulation(), 'Harmonizer follows source keys across tempo, pitch shift and backward seek');
     for(const [amount,ratio] of [[0,.5],[1,2]]){
       const {audio}=await render('octave',amount);
       assert(amplitude(audio.getChannelData(0),440*ratio)>.025,`Worklet octave ${ratio}× is audible and in tune`);

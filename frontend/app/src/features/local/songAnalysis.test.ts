@@ -6,7 +6,7 @@ import { cachedMusic, musicForBuffers } from '../stems/player/effects/musicClien
 import { processLocalTrack } from './processing';
 import { encodeFloat32Wav } from './audio/wav';
 import type { SeparationResult } from './inference/types';
-import { capturedMusic, fallbackMusic } from '../stems/player/effects/music';
+import { capturedMusic, fallbackMusic, isSongMusic, keyAtTime } from '../stems/player/effects/music';
 
 function fixture(rate: number, bpm: number, minor: boolean) {
   const drums = new Float32Array(rate * 10),
@@ -115,4 +115,51 @@ test('a replacement of exactly the same length cannot inherit the previous captu
   assert.ok(Math.abs(replacement.bpm - 94) < 0.6);
   assert.equal(replacement.tonic, 2);
   assert.equal(replacement.minor, false);
+});
+
+
+function progression(shifts: number[], seconds = 24) {
+  const rate = 11025;
+  const notes = new Float32Array(rate * seconds * shifts.length);
+  const chords = [[48, 52, 55], [43, 47, 50], [45, 48, 52], [41, 45, 48]];
+  for (let i = 0; i < notes.length; i++) {
+    const t = i / rate;
+    const shift = shifts[Math.floor(t / seconds)];
+    for (const note of chords[Math.floor(t / 3) % chords.length]) {
+      const frequency = 440 * 2 ** ((note + shift - 69) / 12);
+      notes[i] += .08 * Math.sin(2 * Math.PI * frequency * t);
+    }
+  }
+  return analyzeMusic(sampleMusic(rate, [new Float32Array(notes.length)], [notes]));
+}
+
+test('a sustained lift and return change the key at their source positions', () => {
+  const music = progression([0, 2, 0]);
+  assert.ok(isSongMusic(music));
+  const changes = music.keyChanges!;
+  assert.deepEqual(changes.map(k => [k.tonic, k.minor]), [[0, false], [2, false], [0, false]]);
+  assert.ok(Math.abs(changes[1].time - 24) <= .75);
+  assert.ok(Math.abs(changes[2].time - 48) <= .75);
+  assert.equal(keyAtTime(changes, 55).tonic, 0);
+  assert.equal(keyAtTime(changes, changes[1].time).tonic, 2);
+  assert.equal(keyAtTime(changes, 8).tonic, 0);
+});
+
+test('a final half-step lift counts while a passing chord and normal progression do not', () => {
+  const outro = progression([0, 0, 0, 0, 0, 1], 12);
+  assert.deepEqual(outro.keyChanges?.map(k => k.tonic), [0, 1]);
+  assert.ok(Math.abs(outro.keyChanges![1].time - 60) <= .75);
+  assert.deepEqual(progression([0, 0, 0, 0, 1, 0, 0, 0, 0], 3).keyChanges, []);
+  assert.deepEqual(progression([0, 0, 0, 0]).keyChanges, []);
+});
+
+test('recorded key changes have a valid first key, ordering and pitch classes', () => {
+  const first = { time: 0, tonic: 4, minor: true };
+  const valid = (keyChanges: unknown) => isSongMusic({ ...fallbackMusic, keyChanges });
+  assert.ok(valid([first, { ...first, time: 30 }]));
+  assert.ok(!valid([{ ...first, time: 10 }]));
+  assert.ok(!valid([first, first]));
+  assert.ok(!valid([first, { ...first, time: Infinity }]));
+  assert.ok(!valid([{ ...first, tonic: 12 }]));
+  assert.ok(!valid([null]));
 });

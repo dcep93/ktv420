@@ -29,7 +29,7 @@ const pending = new Map<string, Promise<SongMusic>>();
 /** Some older tracks lack capture metadata. Store estimates separately
  * from the track record so a scan never reloads the player. */
 export function cachedMusic(id: string, sample: () => MusicSample) {
-  const key = 'music-v1/' + id;
+  const key = 'music-v2/' + id;
   const active = pending.get(key);
   if (active) return active;
   const task = (async () => {
@@ -78,5 +78,5 @@ export async function musicForBuffers(
   );
   if (!globalThis.crypto?.subtle) return analyzeInWorker(sample);
   const [rhythm, notes] = await Promise.all([fingerprint(sample.rhythm), fingerprint(sample.notes)]);
-  return cachedMusic([id, sample.rate, rhythm, notes].join('-'), () => sample);
+  return cachedMusic([id, sample.rate, sample.step, rhythm, notes].join('-'), () => sample);
 }

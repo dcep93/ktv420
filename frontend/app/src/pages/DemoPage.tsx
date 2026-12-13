@@ -8,7 +8,7 @@ const title = 'Out Of The Woods';
 // Measured from the bundled drums and accompaniment at 48 kHz.
 const metadata = {
   trackArtworkSrc: import.meta.env.BASE_URL + 'demo-v1/woods.svg',
-  separation: { music: { bpm: 122.5, tonic: 0, minor: false } },
+  separation: { music: { bpm: 122.5, tonic: 0, minor: false, keyChanges: [] } },
 };
 const defaults = { visualizer: 'beach', stems: [], spotlight: null };
 
