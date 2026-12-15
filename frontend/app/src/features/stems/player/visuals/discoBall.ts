@@ -1,5 +1,5 @@
 import { color, seed, stemRoles, type ArtFrame } from './artSceneState';
-import { musicalHistory, musicalPulse, type MusicalMotion } from './musicalMotion';
+import { musicalPulse } from './musicalMotion';
 
 export function spherePoint(latitude: number, longitude: number) {
   const ring = Math.cos(latitude);
@@ -109,19 +109,16 @@ export function drawDiscoBall({ c, w, h, state }: ArtFrame) {
     c.fill();
   }
   for (let i = 0; i < 48; i++) {
-    const isVocal = i % 3 === 0,
-      isDrum = i % 3 === 1;
-    const role = isVocal ? 'vocals' : isDrum ? 'drums' : 'other';
-    const level = isDrum ? hit : music.levels[role];
+    // Preserve the existing positions of drum flashes and instrumental glints.
+    if (i % 3 === 0) continue;
+    const isDrum = i % 3 === 1;
+    const role = isDrum ? 'drums' : 'other';
+    const level = isDrum ? hit : music.levels.other;
     if (level < 0.001) continue;
     const a = seed(i + 771) * Math.PI * 2 + rotation * 0.75;
     const x = cx + Math.sin(a) * w * (0.2 + seed(i + 13) * 0.35),
       y = h * (0.13 + seed(i + 45) * 0.62);
     const gap = Math.hypot(x - cx, y - cy) - radius;
-    if (isVocal) {
-      vocalReflection(c, music, i, x, y, radius, gap);
-      continue;
-    }
     if (gap < radius * 0.1) continue;
     const r = isDrum ? 1 + hit * 4 : 1 + music.texture[i % 3] * 5;
     c.fillStyle = color(role, level * 0.7);
@@ -139,66 +136,6 @@ export function drawDiscoBall({ c, w, h, state }: ArtFrame) {
       c.stroke();
     }
   }
-}
-
-// These small reflections trace the last two thirds of a second of singing.
-// Leave an unlit gap around the mirror, fading the whole stroke as it approaches.
-function vocalReflection(
-  c: CanvasRenderingContext2D,
-  music: MusicalMotion,
-  i: number,
-  x: number,
-  y: number,
-  radius: number,
-  gap: number,
-) {
-  const length = radius * (0.16 + 0.1 * seed(i + 487));
-  const fade = Math.min(1, (gap - 0.68 * length) / (0.44 * radius));
-  if (fade <= 0) return;
-  const level = 0.58 * music.levels.vocals + 0.42 * music.vocalLight;
-  const strength = fade * Math.pow(level, 0.78) * (0.75 + 0.25 * seed(i + 734));
-  if (strength < 0.002) return;
-  const phase = i * 2.41 + music.time * 2.1;
-  const fraction = music.time - music.tick / 30;
-  const pen = Math.max(1.1, radius * 0.0072);
-  c.save();
-  c.translate(x, y);
-  c.rotate(0.33 * Math.sin(i + music.time * 0.16));
-  c.lineCap = 'round';
-  const pink = c.createLinearGradient(-length / 2, 0, length / 2, 0);
-  pink.addColorStop(0, '#fe399800');
-  pink.addColorStop(0.45, '#ff478f');
-  pink.addColorStop(1, '#ffacd6');
-  c.strokeStyle = pink;
-  c.beginPath();
-  const head = length * (0.1 - 0.25 * level + 0.21 * level * Math.sin(phase));
-  let lastX = length / 2,
-    lastY = head;
-  c.moveTo(lastX, lastY);
-  for (let j = 1; j <= 16; j++) {
-    const u = j / 16;
-    const voice = musicalHistory(music, 'vocals', u * 0.64 - fraction);
-    const px = length * (0.5 - u);
-    const py = length * (0.1 - 0.25 * voice + 0.21 * voice * Math.sin(phase - u * 10));
-    c.quadraticCurveTo(lastX, lastY, (lastX + px) / 2, (lastY + py) / 2);
-    lastX = px;
-    lastY = py;
-  }
-  c.lineTo(lastX, lastY);
-  c.globalAlpha = strength * 0.05;
-  c.lineWidth = pen * 6;
-  c.stroke();
-  c.globalAlpha = strength * 0.14;
-  c.lineWidth = pen * 2.7;
-  c.stroke();
-  c.globalAlpha = strength;
-  c.lineWidth = pen;
-  c.stroke();
-  c.fillStyle = '#ff97c7';
-  c.beginPath();
-  c.arc(length / 2, head, pen * (0.48 + 0.74 * music.vocalLight), 0, Math.PI * 2);
-  c.fill();
-  c.restore();
 }
 
 function sizeOfPool(width: number, bass: number) {

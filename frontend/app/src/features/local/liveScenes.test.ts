@@ -54,35 +54,24 @@ test('live scenes freeze exactly at a paused transport time and remain finite af
   }
 });
 
-test('Disco Ball traces vocal history outside the mirror and clears the traces on mute', () => {
+test('Disco Ball vocals light mirror tiles without drawing extra strokes', () => {
   const state = createArtState();
-  state.time = state.music.time = 60;
-  state.music.tick = 1800;
-  state.music.levels.vocals = state.music.vocalLight = .7;
-  const w = 1200, h = 675, radius = .35 * h;
-  let curves: number[] = [], gap = 0;
+  let tiles = 0, strokes = 0;
   const c = new Proxy({}, {
     get(_target, key) {
       if (key === 'createLinearGradient' || key === 'createRadialGradient') return () => ({ addColorStop() {} });
-      if (key === 'translate') return (x: number, y: number) => { gap = Math.hypot(x - w / 2, y - h * .43) - radius; };
-      if (key === 'quadraticCurveTo') return (x: number, y: number, endX: number, endY: number) => {
-        assert.ok(gap > Math.max(Math.hypot(x, y), Math.hypot(endX, endY)));
-        curves.push(y);
-      };
+      if (key === 'closePath') return () => { tiles++; };
+      if (key === 'stroke') return () => { strokes++; };
       return () => {};
     },
   }) as CanvasRenderingContext2D;
-  function trace() {
-    curves = [];
-    drawDiscoBall({ c, w, h, state });
-    return curves;
+  for (const vocals of [0, .7, 0]) {
+    tiles = strokes = 0;
+    state.music.levels.vocals = state.music.vocalLight = vocals;
+    drawDiscoBall({ c, w: 1200, h: 675, state });
+    assert.equal(tiles > 0, vocals > 0);
+    assert.equal(strokes, 1, 'only the hanging wire is stroked');
   }
-  const onset = trace();
-  assert.ok(onset.length > 0);
-  state.music.gestures.vocals.history.fill(.7);
-  assert.notDeepEqual(trace(), onset);
-  state.music.levels.vocals = state.music.vocalLight = 0;
-  assert.deepEqual(trace(), []);
 });
 
 test('scene art waits for decode, shares a single request and releases the frame on failure', async () => {
