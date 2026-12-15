@@ -1,6 +1,6 @@
 import { type ArtFrame } from './artSceneState';
 import { glow } from './cinema/foreground';
-import { musicalPulse, type MusicalMotion } from './musicalMotion';
+import { musicalPulse } from './musicalMotion';
 import { beam, pool, stageHaze } from './stageLight';
 import { theatre } from './theatre';
 
@@ -11,25 +11,13 @@ const rose = '#ff529d',
   ice = '#24ffbf',
   amber = '#ff9225';
 
-// Each attack starts at center stage. Keep the previous wave alive when
-// a second hit lands before the first one has reached the wings.
-export function drumChase(music: MusicalMotion, distance: number) {
-  const hits = music.gestures.drums;
-  let peak = 0;
-  for (let i = hits.count - 1; i >= 0; i--) {
-    const age = music.time - hits.times[i] - 0.19 * distance;
-    if (age < 0) continue;
-    if (age > 0.6) break;
-    peak = Math.max(peak, hits.strengths[i] * (1 - Math.exp(-age * 110)) * Math.exp(-age * 14));
-  }
-  return Math.min(1, peak * 1.6);
-}
-
 export function drawRockShow({ c, w, h, state }: ArtFrame) {
   const { music, time: t } = state;
   const { drums, bass, other } = music.levels;
   const voice = music.vocalLight;
-  const hit = musicalPulse(music, 'drums', 10);
+  // The drum envelope already has a fast attack and short release. Drive
+  // every amber light from it together, leaving room for louder accents.
+  const drumLight = drums * (0.4 + 0.6 * drums);
   const low = musicalPulse(music, 'bass', 6);
   const unit = Math.min(w / 1.54, h);
   const floor = h * 0.846;
@@ -154,19 +142,17 @@ export function drawRockShow({ c, w, h, state }: ArtFrame) {
       landing(end, width, tint, power * 0.58);
     }
   }
-  // Amber battens run a chase out to the wings, mirrored in the footlights.
+  // Amber battens and matching footlights.
   for (let i = 0; i < 9; i++) {
     const u = i / 8;
-    const chase = drumChase(music, u);
-    const power = 0.165 * drums + 0.07 * hit + 0.95 * chase;
     for (const side of [-1, 1]) {
       const x = mid + span * side * (0.026 + u * 0.388);
       const y = h * (0.375 + 0.061 * u * u);
       const end = x + side * span * (0.105 * Math.sin(t * 0.42 + u * 2.3) - 0.046);
-      beam(c, x, y, end, floor, width * (0.49 + 0.31 * chase), amber, power);
-      lens(x, y, amber, power);
-      landing(end, width * 0.76, amber, power * 0.73);
-      lens(x, h * 0.92, amber, 0.075 * drums + 0.65 * chase);
+      beam(c, x, y, end, floor, width * (0.49 + 0.31 * drumLight), amber, drumLight);
+      lens(x, y, amber, drumLight);
+      landing(end, width * 0.76, amber, drumLight * 0.73);
+      lens(x, h * 0.92, amber, 0.7 * drumLight);
     }
   }
   stageHaze(c, w, floor, t);
@@ -187,6 +173,6 @@ export function drawRockShow({ c, w, h, state }: ArtFrame) {
     glow(c, x - side * unit * 0.16, h * 0.73, unit * 0.38, blue, 0.3 * bass + 0.15 * low);
     glow(c, mid + span * 0.28 * side, h * 0.12, unit * 0.32, rose, 0.31 * voice);
     glow(c, x, h * 0.56, unit * 0.26, side < 0 ? rose : violet, 0.08 + 0.44 * other);
-    glow(c, x, h * 0.22, unit * 0.17, amber, 0.13 + hit * 0.46);
+    glow(c, x, h * 0.22, unit * 0.17, amber, 0.13 + drumLight * 0.46);
   }
 }
