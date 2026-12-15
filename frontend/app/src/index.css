@@ -1026,9 +1026,12 @@
 .player-visualizer-group + .player-visualizer-group { margin-top: 1rem; }
 .player-visualizer-group h3 { margin: 0 0 .5rem; color: var(--ww-text-muted); font-size: .8rem; font-weight: 600; }
 .player-visualizer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: .6rem; }
-/* One row for all seven per-stem views. Align scene tiles below it. */
+/* Keep Signal in complete rows and the 17 scenes in groups of six on desktop. */
+@container (min-width: 58rem) {
+  .player-visualizer-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
 @container (min-width: 81rem) {
-  .player-visualizer-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .player-visualizer-group[aria-label="Signal"] .player-visualizer-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 .combined-visualizer canvas { display: block; width: 100%; height: clamp(210px, 30vh / var(--mixer-scale, 1), 360px); }
 .player-track-row__name:disabled { opacity: 1; cursor: default; }

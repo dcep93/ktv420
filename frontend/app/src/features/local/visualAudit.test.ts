@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { drawVisualizer, resetVisualizerState } from '../stems/player/visualizers';
-import { retiredVisualizers, visualizerOptions } from '../stems/player/visualizerOptions';
+import { visualizerOptions } from '../stems/player/visualizerOptions';
 import { isCombinedVisualizer } from '../stems/player/visuals/combinedVisualizers';
 
 // Exercise every legacy drawing branch with finite coordinates and actual arc rules.
@@ -29,14 +29,14 @@ test('all per-stem renderers keep finite geometry and balanced canvas state',()=
     getByteTimeDomainData(data:Uint8Array){for(let i=0;i<data.length;i++)data[i]=128+Math.round(Math.sin(i*.05)*80);},
   } as unknown as AnalyserNode;
   const envelope=Array.from({length:1000},(_,i)=>.5+.5*Math.sin(i*.07));
-  for(const value of [...visualizerOptions.map(option => option.value), ...retiredVisualizers]){
-    if(isCombinedVisualizer(value)||value==='spectrogram'||value==='stereo-bloom')continue;
+  for(const option of visualizerOptions){
+    if(isCombinedVisualizer(option.value)||option.value==='spectrogram'||option.value==='stereo-bloom')continue;
     for(const [width,height] of [[360,102],[1400,800]]){
       const canvas={width,height,getContext:()=>context,addEventListener(){},removeEventListener(){}} as unknown as HTMLCanvasElement;
       for(const time of [0,1,30,30.016,300,0]){
         operations=0;
-        drawVisualizer({canvas,analyser,visualizerType:value,currentTime:time,duration:50,isPlaying:time!==30,amplitudeEnvelope:envelope,amplitudeMaximum:1,sampleRate:44100});
-        assert.equal(depth,0,value);assert.ok(operations<15000,`${value}: ${operations}`);
+        drawVisualizer({canvas,analyser,visualizerType:option.value,currentTime:time,duration:50,isPlaying:time!==30,amplitudeEnvelope:envelope,amplitudeMaximum:1,sampleRate:44100});
+        assert.equal(depth,0,option.value);assert.ok(operations<15000,`${option.value}: ${operations}`);
       }
       resetVisualizerState(canvas);
     }

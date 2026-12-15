@@ -18,8 +18,8 @@ test('quiet active passages stay visible and silence is empty', () => {
   assert.equal(pitchOpacity(0), 0); assert.equal(pitchOpacity(NaN), 0); assert.equal(pitchOpacity(1), 1);
 });
 
-test('Pitch Ribbon follows Time Ribbon and is accepted by replay/settings validation', () => {
-  const index = visualizerOptions.findIndex(option => option.value === 'time-ribbon');
+test('Pitch Ribbon follows Super Time Ribbon and is accepted by replay/settings validation', () => {
+  const index = visualizerOptions.findIndex(option => option.value === 'super-time-ribbon');
   assert.equal(visualizerOptions[index + 1].value, 'pitch-ribbon');
   assert.ok(supportsVisualizer('pitch-ribbon'));
 });

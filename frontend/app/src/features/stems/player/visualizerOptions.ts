@@ -2,15 +2,32 @@ import { type VisualizerType } from "./types";
 
 type VisualizerOption = { value: VisualizerType; label: string; hint: string };
 
-export const visualizerGroups = [
-  { label: "Per stem", options: [
+export const visualizerGroups: Array<{ label: string; options: VisualizerOption[] }> = [
+  { label: "Signal", options: [
     { value: "time-ribbon", label: "Time Ribbon", hint: "Amplitude Timeline" },
+    { value: "super-time-ribbon", label: "Super Time Ribbon", hint: "Prismatic trails & beat sparks" },
     { value: "pitch-ribbon", label: "Pitch Ribbon", hint: "Clear notes and volume" },
     { value: "waveform-waterline", label: "Waveform Waterline", hint: "Oscilloscope" },
+    { value: "nebula-trails", label: "Nebula Trails", hint: "Glowing waveform" },
+    { value: "ripple-weave", label: "Ripple Weave", hint: "Braided Ribbons" },
+    { value: "opal-current", label: "Opal Current", hint: "Opalescent Waves" },
+    { value: "stereo-bloom", label: "Stereo Bloom", hint: "Left / right image" },
     { value: "spectrum-safari", label: "Spectrum Safari", hint: "Linear frequency spectrum" },
     { value: "laser-ladders", label: "Laser Ladders", hint: "Peaks by logarithmic band" },
+    { value: "mirror-peaks", label: "Mirror Peaks", hint: "Symmetric Bars" },
     { value: "hollow-echoes", label: "Hollow Echoes", hint: "Stacked Pillars" },
+    { value: "pulse-grid", label: "Pulse Grid", hint: "Energy Matrix" },
+    { value: "transient-trails", label: "Transient Trails", hint: "Rhythm & frequency-band attacks" },
+    { value: "spectrogram", label: "Spectrogram", hint: "Frequency history" },
     { value: "contour-drift", label: "Contour Drift", hint: "Living topographic contours" },
+    { value: "cascade-horizon", label: "Cascade Horizon", hint: "Layered Terrain" },
+    { value: "solstice-waves", label: "Solstice Waves", hint: "Solar Horizon" },
+    { value: "echo-lantern", label: "Echo Lantern", hint: "Glowing Ripples" },
+    { value: "aurora-radar", label: "Aurora Radar", hint: "Radial Sweep" },
+    { value: "luminous-orbit", label: "Luminous Orbit", hint: "Layered Rings" },
+    { value: "prism-bloom", label: "Prism Bloom", hint: "Radiant Arcs" },
+    { value: "ember-mandala", label: "Ember Mandala", hint: "Radiant Petals" },
+    { value: "prismatic-turbine", label: "Prismatic Turbine", hint: "Whirling Shards" },
   ] },
   { label: "Scenes", options: [
     { value: "highway", label: "Highway", hint: "Vocals light the sun, bass lights the road" },
@@ -31,49 +48,12 @@ export const visualizerGroups = [
     { value: "glassworks", label: "Glassworks", hint: "The mix lights stained glass" },
     { value: "resonance-plate", label: "Resonance Plate", hint: "Frequency becomes sand" },
   ] },
-] as const;
+];
 
-type PickerVisualizer = (typeof visualizerGroups)[number]["options"][number]["value"];
+// Keyboard cycling follows the same order as the grouped picker.
+export const visualizerOptions = visualizerGroups.flatMap(group => group.options);
 
-// Mixer arrows follow the picker. Watch cycles through just the scenes.
-export const visualizerOptions: VisualizerOption[] = visualizerGroups.flatMap<VisualizerOption>(group => group.options);
-
-// Only migrate saved mixer choices. A replay keeps the renderer it recorded.
-const replacements = {
-  "super-time-ribbon": "time-ribbon",
-  "nebula-trails": "waveform-waterline",
-  "ripple-weave": "waveform-waterline",
-  "opal-current": "waveform-waterline",
-  "stereo-bloom": "waveform-waterline",
-  "mirror-peaks": "laser-ladders",
-  "pulse-grid": "laser-ladders",
-  "cascade-horizon": "contour-drift",
-  spectrogram: "spectrum-safari",
-  "transient-trails": "time-ribbon",
-  "ember-mandala": "contour-drift",
-  "prism-bloom": "contour-drift",
-  "prismatic-turbine": "contour-drift",
-  "luminous-orbit": "contour-drift",
-  "aurora-radar": "spectrum-safari",
-  "echo-lantern": "contour-drift",
-  "solstice-waves": "waveform-waterline",
-  "moire-silk": "contour-drift",
-  ectoplasm: "contour-drift",
-  "delay-pedal": "hollow-echoes",
-  "signal-loom": "resonance-plate",
-} satisfies Record<Exclude<VisualizerType, PickerVisualizer>, PickerVisualizer>;
-
-export const retiredVisualizers = Object.keys(replacements) as (keyof typeof replacements)[];
-
-function isRetired(value: string): value is keyof typeof replacements {
-  return Object.hasOwn(replacements, value);
-}
-
+// Retired picker entries still render faithfully in saved replays.
 export function supportsVisualizer(value: string): value is VisualizerType {
-  return isRetired(value) || visualizerOptions.some(option => option.value === value);
-}
-
-export function mixerVisualizer(value?: string): VisualizerType {
-  if (value && isRetired(value)) return replacements[value];
-  return visualizerOptions.find(option => option.value === value)?.value ?? visualizerOptions[0].value;
+  return value === "moire-silk" || value === "ectoplasm" || value === "delay-pedal" || value === "signal-loom" || visualizerOptions.some(option => option.value === value);
 }

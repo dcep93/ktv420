@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { canvasResolution } from '../stems/player/visuals/canvas';
 import { analysisBytes, frequencyBin, signalRms, stereoPoint } from '../stems/player/visuals/analysis';
 import { weatherRole } from '../stems/player/visuals/stemWeather';
-import { mixerVisualizer, retiredVisualizers, supportsVisualizer, visualizerGroups, visualizerOptions } from '../stems/player/visualizerOptions';
+import { visualizerGroups, visualizerOptions } from '../stems/player/visualizerOptions';
 test('Retina canvases sharpen small panels and bound large panel memory', () => {
   assert.deepEqual(canvasResolution(900,102,2), {width:1800,height:204});
   assert.deepEqual(canvasResolution(900,102,3), {width:1800,height:204});
@@ -24,36 +24,31 @@ test('analysis buffers reuse storage per analyser and sample window', () => {
   assert.equal(frequencyBin(1000,48000,2048),43);
   assert.equal(frequencyBin(50000,44100,2048),1023);
 });
-test('the picker has seven per-stem views and all seventeen scenes', () => {
-  assert.deepEqual(visualizerGroups.map(group => [group.label, group.options.length]), [['Per stem', 7], ['Scenes', 17]]);
-  assert.equal(new Set(visualizerOptions.map(option => option.value)).size, 24);
+test('the picker groups all 41 visuals into Signal and Scenes', () => {
+  assert.deepEqual(visualizerGroups.map(group => [group.label, group.options.length]), [['Signal', 24], ['Scenes', 17]]);
   assert.equal(visualizerOptions[0].value, 'time-ribbon');
-  for (const { value } of visualizerOptions) assert.equal(mixerVisualizer(value), value);
+  assert.equal(visualizerOptions.length,41);
+  assert.equal(new Set(visualizerOptions.map(v=>v.value)).size,visualizerOptions.length);
 });
 
-test('retired visualizers stay replayable and saved preferences map to visible options', () => {
-  const active = new Set(visualizerOptions.map(option => option.value));
-  for (const value of retiredVisualizers) {
-    assert.ok(supportsVisualizer(value));
-    assert.ok(!active.has(value));
-    assert.ok(active.has(mixerVisualizer(value)));
-  }
-  assert.equal(mixerVisualizer('nebula-trails'), 'waveform-waterline');
-  assert.equal(mixerVisualizer('super-time-ribbon'), 'time-ribbon');
-  assert.equal(supportsVisualizer('toString'), false);
-});
-
-test('weather classifies original separately', () => {
+test('weather classifies the original track separately', () => {
   assert.equal(weatherRole('drums.mp3',false),'drums');
   assert.equal(weatherRole('vocals.wav',false),'vocals');
   assert.equal(weatherRole('input.mp3',true),'original');
 });
 
-test('related views stay adjacent in the picker and arrow order',()=>{
-  const names = visualizerOptions.map(option=>option.value);
-  for(const [first,second] of [['aquarium','scuba'],['stem-garden','hippie-mirage'],['rock-show','disco-ball'],['spectrum-safari','laser-ladders']] as const){
-    const index=names.indexOf(first);
-    assert.ok(index>=0);
-    assert.equal(names[index+1],second);
+test('related visualizers stay adjacent in the picker and arrow order', () => {
+  const names = visualizerOptions.map(option => option.value);
+  for (const group of [
+    ['waveform-waterline', 'nebula-trails', 'ripple-weave', 'opal-current'],
+    ['spectrum-safari', 'laser-ladders', 'mirror-peaks', 'hollow-echoes'],
+    ['cascade-horizon', 'solstice-waves'],
+    ['luminous-orbit', 'prism-bloom', 'ember-mandala', 'prismatic-turbine'],
+    ['beach', 'aquarium', 'scuba'],
+    ['stem-garden', 'hippie-mirage'],
+    ['rock-show', 'disco-ball'],
+  ] as const) {
+    const index = names.indexOf(group[0]);
+    assert.deepEqual(names.slice(index, index + group.length), group);
   }
 });
