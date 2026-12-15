@@ -40,10 +40,12 @@ test('weather classifies the original track separately', () => {
 test('related visualizers stay adjacent in the picker and arrow order', () => {
   const names = visualizerOptions.map(option => option.value);
   for (const group of [
+    ['time-ribbon', 'super-time-ribbon', 'pitch-ribbon', 'transient-trails'],
     ['waveform-waterline', 'nebula-trails', 'ripple-weave', 'opal-current'],
-    ['spectrum-safari', 'laser-ladders', 'mirror-peaks', 'hollow-echoes'],
-    ['cascade-horizon', 'solstice-waves'],
-    ['luminous-orbit', 'prism-bloom', 'ember-mandala', 'prismatic-turbine'],
+    ['opal-current', 'solstice-waves', 'cascade-horizon', 'spectrum-safari'],
+    ['spectrum-safari', 'laser-ladders', 'mirror-peaks', 'hollow-echoes', 'pulse-grid', 'spectrogram'],
+    ['contour-drift', 'stereo-bloom', 'aurora-radar'],
+    ['aurora-radar', 'luminous-orbit', 'prism-bloom', 'echo-lantern', 'ember-mandala', 'prismatic-turbine'],
     ['beach', 'aquarium', 'scuba'],
     ['rock-show', 'disco-ball'],
   ] as const) {
