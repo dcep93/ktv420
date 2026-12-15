@@ -61,7 +61,7 @@ import {
   type Track,
   type VisualizerType,
 } from "./types";
-import { visualizerOptions, supportsVisualizer } from "./visualizerOptions";
+import { mixerVisualizer, visualizerOptions, supportsVisualizer } from "./visualizerOptions";
 import { PitchTimelineClient } from './visuals/pitchTimelineClient';
 import { drawVisualizer, resetVisualizerState } from "./visualizers";
 import { ribbonSeekTime } from "./visuals/ribbonTimeline";
@@ -146,7 +146,7 @@ export default function Player({
     Record<string, number>
   >({});
   const [visualizerType, setVisualizerType] = useState<VisualizerType>(
-    (initialSettings?.visualizer as VisualizerType) ?? visualizerOptions[0].value
+    () => mixerVisualizer(initialSettings?.visualizer)
   );
   const [trackMuteStates, setTrackMuteStates] = useState<
     Record<string, boolean>

@@ -1,7 +1,7 @@
 import type { MixerSnapshot } from '../../local/recording';
 import { getDefaultEffectValue } from './effects/catalog';
 import type { Track } from './types';
-import { visualizerOptions } from './visualizerOptions';
+import { mixerVisualizer } from './visualizerOptions';
 
 /** Carry mixer choices between songs without retaining song-specific IDs or clocks. */
 export function settingsForTracks(saved: MixerSnapshot | null | undefined, tracks: Pick<Track, 'name' | 'isInput'>[]): MixerSnapshot {
@@ -11,7 +11,7 @@ export function settingsForTracks(saved: MixerSnapshot | null | undefined, track
   const hasLegacySolo = saved?.stems.some(stem => stem.deafen && tracks.some(track => track.name === stem.name && track.isInput === stem.input)) ?? false;
   return {
     tempo: saved?.tempo ?? 1, pitch: saved?.pitch ?? 0,
-    visualizer: saved?.visualizer ?? visualizerOptions[0].value,
+    visualizer: mixerVisualizer(saved?.visualizer),
     spotlight: hasSpotlight ? structuredClone(spotlight) : null,
     stems: tracks.map(track => {
       const previous = saved?.stems.find(stem => stem.name === track.name && stem.input === track.isInput);
