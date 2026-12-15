@@ -24,6 +24,20 @@ function tail(c: Brush, stroke: number, base: number, reach: number, depth: numb
   c.lineWidth = 0.009;
   c.stroke();
 }
+// A broad moving glint follows the curve of the back. The lower edge picks
+// up reflected sand light. Called inside the existing body clip.
+function reflectedLight(c: Brush, phase: number, light: number) {
+  const x = 0.21 * Math.sin(phase * 0.43);
+  const sheen = c.createRadialGradient(x, -0.22, 0, x, -0.22, 0.4);
+  sheen.addColorStop(0, `rgba(206,255,242,${0.26 + 0.31 * light})`);
+  sheen.addColorStop(0.54, '#77e6e91a');
+  sheen.addColorStop(1, '#46dbe700');
+  c.fillStyle = sheen;
+  c.fillRect(-0.5, -0.36, 1, 0.72);
+  c.fillStyle = shade(c, 0.01, 0.28, '#05203400', '#05203957', '#d9dd9e55');
+  c.fillRect(-0.5, 0, 1, 0.33);
+}
+
 function fin(c: Brush, phase: number, tint: string) {
   c.save();
   c.rotate(-0.23 + 0.32 * Math.sin(phase));
@@ -35,6 +49,14 @@ function fin(c: Brush, phase: number, tint: string) {
   c.fill();
   c.strokeStyle = tint;
   c.lineWidth = 0.004;
+  c.stroke();
+  c.beginPath();
+  for (let i = 0; i < 5; i++) {
+    c.moveTo(-0.009, 0.005);
+    c.quadraticCurveTo(-0.083, i * 0.008 - 0.009, -0.174 + 0.009 * i, -0.017 + 0.017 * i);
+  }
+  c.strokeStyle = '#d9fbf64f';
+  c.lineWidth = 0.0025;
   c.stroke();
   c.restore();
 }
@@ -53,7 +75,17 @@ export function frenchAngel(c: Brush, phase: number, { voice, glint, beat }: Div
     c.fillStyle = shade(c, -0.323, -0.08, '#538d9a', '#071e37', '#152539');
     c.fill();
     c.lineWidth = 0.006;
-    c.strokeStyle = '#8cbfc9';
+    c.strokeStyle = '#8cbfc998';
+    c.stroke();
+    c.clip();
+    c.beginPath();
+    for (let i = 0; i < 17; i++) {
+      const u = i / 16;
+      c.moveTo(-0.08 - 0.23 * u, -0.11);
+      c.quadraticCurveTo(-0.1 - 0.24 * u, -0.22, -0.11 - 0.45 * u, -0.326 + 0.041 * u * wave);
+    }
+    c.strokeStyle = '#94dce254';
+    c.lineWidth = 0.003;
     c.stroke();
     c.restore();
   }
@@ -69,15 +101,16 @@ export function frenchAngel(c: Brush, phase: number, { voice, glint, beat }: Div
   c.save();
   c.clip();
   for (let j = 0; j < 15; j++) {
-    const y = -0.27 + j * 0.037;
+    const row = -0.27 + j * 0.037;
     c.beginPath();
     for (let i = 0; i < 13; i++) {
-      const x = -0.348 + i * 0.039 + (j % 2) * 0.019 - 0.57 * y * y;
+      const x = -0.348 + i * 0.039 + (j % 2) * 0.019 - 0.57 * row * row;
+      const y = row * (1 - 2.5 * x * x) + 0.006 * Math.sin(i * 0.59 + j * 0.23);
       c.moveTo(x, y);
-      c.quadraticCurveTo(x - 0.026, y + 0.013, x - 0.003, y + 0.027);
+      c.quadraticCurveTo(x - 0.026, y + 0.013, x - 0.003, y + 0.027 - 0.04 * x * x);
     }
     c.strokeStyle = `hsla(43,90%,${47 + 22 * glint + 12 * beat + 9 * Math.sin(j * 0.64 + phase * 0.62)}%,${0.58 + 0.4 * glint})`;
-    c.lineWidth = 0.005;
+    c.lineWidth = 0.004 + 0.003 * Math.cos(row * 6);
     c.stroke();
   }
   const cheek = c.createRadialGradient(0.34, 0.074, 0.005, 0.34, 0.074, 0.31);
@@ -94,17 +127,7 @@ export function frenchAngel(c: Brush, phase: number, { voice, glint, beat }: Div
   c.lineWidth = 0.004;
   c.strokeStyle = '#a5cede';
   c.stroke();
-  // Broken sun flecks on the shoulder, clipped to the fish's silhouette.
-  c.beginPath();
-  for (let i = 0; i < 12; i++) {
-    const x = -0.27 + i * 0.056 + 0.026 * Math.sin(phase * 0.49);
-    const y = -0.147 + 0.044 * Math.sin(i * 0.89 + phase * 0.63);
-    c.moveTo(x, y);
-    c.quadraticCurveTo(x + 0.022, y - 0.019, x + 0.054, y - 0.024);
-  }
-  c.strokeStyle = `rgba(153,236,244,${0.04 + 0.38 * voice})`;
-  c.lineWidth = 0.015;
-  c.stroke();
+  reflectedLight(c, phase, voice);
   c.restore();
   oval(c, 0.46, 0.023, 0.029, 0.017, '#a3adb5', -0.13);
   oval(c, 0.472, 0.023, 0.017, 0.004, '#263949', -0.1);
@@ -145,6 +168,7 @@ export function trunkfish(c: Brush, phase: number, { glint, voice }: DiveLight) 
       oval(c, x, y, r, r, patch ? '#e4c47c' : `hsl(50,77%,${80 + 17 * voice}%)`);
       if (patch) oval(c, x, y, r * 0.72, r * 0.72, '#3a403c');
     }
+  reflectedLight(c, phase, glint);
   c.restore();
   eye(c, 0.248, -0.123, 0.049, '#d5bc69');
   oval(c, 0.46, 0.113, 0.04, 0.023, '#ebd6a6');
@@ -154,7 +178,7 @@ export function trunkfish(c: Brush, phase: number, { glint, voice }: DiveLight) 
 }
 
 export function blueTang(c: Brush, phase: number, { bass, beat }: DiveLight) {
-  const rim = `hsl(186,94%,${48 + 32 * bass}%)`;
+  const rim = `hsla(186,84%,${48 + 32 * bass}%,.64)`;
   tail(c, phase, -0.298, 0.182, 0.155, 0.119, '#1763d4');
   c.beginPath();
   c.moveTo(0.471, 0.047);
@@ -177,11 +201,19 @@ export function blueTang(c: Brush, phase: number, { bass, beat }: DiveLight) {
     c.quadraticCurveTo(-0.073, j * 0.047, 0.201 - 0.0015 * j * j, j * 0.022);
   }
   c.lineWidth = 0.005;
-  c.strokeStyle = '#68c2f054';
+  c.strokeStyle = '#68c2f048';
   c.stroke();
+  c.beginPath();
+  c.moveTo(0.217, -0.174);
+  c.quadraticCurveTo(0.106, -0.04, 0.182, 0.127);
+  c.lineWidth = 0.012;
+  c.strokeStyle = '#09145890';
+  c.stroke();
+  reflectedLight(c, phase, bass);
   c.restore();
   oval(c, -0.308, 0, 0.038, 0.014, `hsl(51,100%,${61 + 37 * beat}%)`);
   eye(c, 0.295, -0.092, 0.033, '#61b5ec');
+  oval(c, 0.448, 0.049, 0.025, 0.009, '#152754', -0.12);
   c.translate(0.164, 0.011);
   fin(c, phase * 1.38, '#3935c2');
 }

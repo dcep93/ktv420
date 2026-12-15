@@ -172,6 +172,19 @@ function shoals(c: Brush, w: number, h: number, unit: number, t: number, lights:
   }
 }
 
+// Project a soft pool onto the sand, letting it spread as the fish rises.
+function sandShadow(c: Brush, x: number, y: number, size: number, clearance: number) {
+  c.save();
+  c.translate(x - clearance * 0.29, y);
+  c.scale(size * 0.55 + clearance * 0.42, size * 0.068 + clearance * 0.14);
+  const shadow = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  shadow.addColorStop(0, `rgba(5,59,88,${0.5 / (1 + (clearance / size) ** 2)})`);
+  shadow.addColorStop(1, '#053b5800');
+  c.fillStyle = shadow;
+  c.fillRect(-1, -1, 2, 2);
+  c.restore();
+}
+
 export function aruba(c: Brush, w: number, h: number, t: number, lights: DiveLight) {
   const unit = Math.min(h, w * 0.78);
   moray(c, w, h, t, lights);
@@ -184,37 +197,37 @@ export function aruba(c: Brush, w: number, h: number, t: number, lights: DiveLig
     lights,
   );
   shoals(c, w, h, unit, t, lights);
-  garden(c, w, h, wreckSize(w, h).height, t, lights);
+  const { height } = wreckSize(w, h);
+  const floor = h - height * 0.091;
+  const trunkSize = unit * 0.21, angelSize = unit * 0.353;
+  const trunkX = 0.751 * w + unit * (0.078 * Math.cos(t * 0.18) + 0.026 * Math.sin(t * 0.47));
+  const trunkY = 0.721 * h + 0.046 * unit * Math.sin(t * 0.33);
+  const angelX = 0.346 * w + unit * (0.092 * Math.sin(t * 0.15) + 0.025 * Math.cos(t * 0.378));
+  const angelY = 0.632 * h + 0.053 * unit * Math.sin(t * 0.2538);
+  sandShadow(c, trunkX, floor, trunkSize, floor - trunkY);
+  sandShadow(c, angelX, floor + 0.023 * unit, angelSize, floor - angelY);
+  garden(c, w, h, height, t, lights);
   // A loose string of blue tangs passes behind the two grazing fish.
   const path = w + 0.34 * unit;
   for (let i = 0; i < 6; i++) {
     const offset = Math.floor(i / 3) * 0.5 + (i % 3) * 0.087 + 0.045 * seed(i + 24) + 0.12;
-    const x = path * ((offset + ((0.073 * t + 0.026 * Math.sin(0.62 * t + i)) * unit) / path) % 1) - 0.17 * unit;
-    const y = h * 0.545 + unit * (0.063 * Math.sin((3 * x) / unit - 0.227 * t) + 0.082 * Math.sin(i * 4 + 0.34 * t));
-    flank(c, x, y, unit * (0.1 + 0.077 * seed(i + 7)), 1, 0.125 * Math.cos(t * 0.4 + i));
+    // Follow the tangent of the glide. The wrap happens fully off screen.
+    const stroke = 0.62 * t + i;
+    const x = path * ((offset + ((0.073 * t + 0.026 * Math.sin(stroke)) * unit) / path) % 1) - 0.17 * unit;
+    const current = (3 * x) / unit - 0.227 * t;
+    const bob = i * 4 + 0.34 * t;
+    const y = h * 0.545 + unit * (0.063 * Math.sin(current) + 0.082 * Math.sin(bob));
+    const dx = 0.073 + 0.026 * 0.62 * Math.cos(stroke);
+    const dy = 0.063 * (3 * dx - 0.227) * Math.cos(current) + 0.082 * 0.34 * Math.cos(bob);
+    flank(c, x, y, unit * (0.1 + 0.077 * seed(i + 7)), 1, 0.61 * Math.atan2(dy, dx));
     c.globalAlpha = 0.8 + 0.18 * seed(i + 33);
     blueTang(c, t * 2.54 + i, lights);
     c.restore();
   }
-  const a = t * 0.18;
-  flank(
-    c,
-    0.751 * w + unit * (0.078 * Math.cos(a) + 0.026 * Math.sin(t * 0.47)),
-    0.721 * h + 0.046 * unit * Math.sin(t * 0.33),
-    unit * 0.21,
-    -1,
-    0.09 + 0.14 * Math.cos(t * 0.39),
-  );
+  flank(c, trunkX, trunkY, trunkSize, -1, 0.09 + 0.14 * Math.cos(t * 0.39));
   trunkfish(c, t * 2.17, lights);
   c.restore();
-  flank(
-    c,
-    0.346 * w + unit * (0.092 * Math.sin(t * 0.15) + 0.025 * Math.cos(a * 2.1)),
-    0.632 * h + 0.053 * unit * Math.sin(a * 1.41),
-    unit * 0.353,
-    1,
-    0.048 + 0.094 * Math.sin(t * 0.287),
-  );
+  flank(c, angelX, angelY, angelSize, 1, 0.048 + 0.094 * Math.sin(t * 0.287));
   frenchAngel(c, t * 1.83, lights);
   c.restore();
 }
