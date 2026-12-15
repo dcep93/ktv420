@@ -32,11 +32,11 @@ export function sceneImage(url: URL) {
   };
 }
 
-export const reefImage = sceneImage(new URL('../../../../assets/aruba-reef.webp', import.meta.url));
+export const antillaImage = sceneImage(new URL('../../../../assets/antilla.webp', import.meta.url));
 export const proscenium = sceneImage(new URL('../../../../assets/fox-proscenium.webp', import.meta.url));
 
 const artwork = new Map([
-  ['scuba', reefImage],
+  ['scuba', antillaImage],
   ['rock-show', proscenium],
 ]);
 

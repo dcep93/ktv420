@@ -4,7 +4,8 @@ import type { StemVoice } from '../stemScene';
 import { createMusicalMotion, musicalRoles, musicalPulse, updateMusicalMotion } from '../musicalMotion';
 import { harbor, storm } from './skylines';
 import { light } from './light';
-import { coast, reef } from './water';
+import { coast, reef, antilla, wreckSize } from './water';
+import { antillaImage } from '../sceneImage';
 import { drive, partyRide } from './drive';
 import { tank, waterLight } from './ocean';
 import { shore } from './foreground';
@@ -15,8 +16,8 @@ const sources = {
   'stem-weather': storm,
   'night-city': harbor,
   beach: coast,
-  aquarium: 'const bool scuba=false;' + reef,
-  scuba: 'const bool scuba=true;' + reef,
+  aquarium: reef,
+  scuba: antilla,
   highway: 'const bool desert=true,party=false;' + drive,
   'gta-6': 'const bool desert=false,party=false;' + drive,
   'gta-party': 'const bool desert=false,party=true;' + drive,
@@ -57,6 +58,9 @@ function compile(gl: WebGL2RenderingContext, source: string) {
     program,
     time: loc('t'),
     ride: loc('ride'),
+    wreck: loc('wreck'),
+    extent: loc('extent'),
+    texture: null as WebGLTexture | null,
     res: loc('res'),
     music: loc('music'),
     vocalLight: loc('vocalLight'),
@@ -175,6 +179,26 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
     gl.useProgram(program.program);
     gl.uniform1f(program.time, type === 'kaleidoscope' ? t * 0.43 : t);
     gl.uniform2f(program.res, width, height);
+    if (program.wreck) {
+      const image = antillaImage.read();
+      if (!image) {
+        world.remove();
+        return false;
+      }
+      // Upload once per context. The program cache is rebuilt after context loss.
+      if (!program.texture) {
+        program.texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, program.texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.generateMipmap(gl.TEXTURE_2D);
+      }
+      gl.bindTexture(gl.TEXTURE_2D, program.texture);
+      gl.uniform1i(program.wreck, 0);
+      const size = wreckSize(w, h);
+      gl.uniform2f(program.extent, w / size.width, h / size.height);
+    }
     const ride = type === 'gta-party' ? partyRide(t, w / h) : undefined;
     if (ride) gl.uniform4f(program.ride, ride.travel, ride.turn, ride.ahead, ride.bank);
     const { drums, bass, vocals, other } = music.levels;

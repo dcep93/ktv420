@@ -346,3 +346,22 @@ test('Night City fallback reveals more blocks without stretching the central roo
   assert.ok(regular.some(point => point.length === 2) && regular.some(point => point.length === 4));
   assert.deepEqual(center(1884), regular);
 });
+
+test('Scuba keeps the moray in the wreck opening when the viewport changes shape', async () => {
+  const { swimmers } = await import('../stems/player/visuals/cinema/ocean');
+  const { wreckSize } = await import('../stems/player/visuals/cinema/water');
+  for (const [w,h] of [[390,844], [1920,1080], [1440,260]]) {
+    const { width, height } = wreckSize(w,h);
+    assert.ok(width <= w && height <= h);
+    assert.ok(width / height > 1.45 && width / height < 2.05);
+    const c = surface(w,h).canvas.getContext('2d')!;
+    const positions: number[][] = [];
+    const recorder = new Proxy(c, { get: (ctx,key) => key === "translate" ? (x:number,y:number) => positions.push([x,y]) : Reflect.get(ctx,key) });
+    const hole = [width * 268 / 1672, h - height * (1 - 600 / 941)];
+    for (const time of [0, 15, 131]) {
+      positions.length = 0;
+      swimmers(recorder,w,h,time,true,{bass:0,voice:0,beat:0,glint:0});
+      assert.ok(positions.some(([x,y]) => Math.hypot(x-hole[0],y-hole[1]) < height * .01));
+    }
+  }
+});
