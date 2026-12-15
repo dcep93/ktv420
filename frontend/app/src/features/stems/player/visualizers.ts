@@ -43,6 +43,7 @@ function drawLegacyVisualizer({
   canvas,
   currentTime,
   visualizerType,
+  effectiveVolume,
   isPlaying,
   sampleRate,
 }: VisualizerInputs) {
@@ -62,7 +63,9 @@ function drawLegacyVisualizer({
   if (visualizerType === "laser-ladders") {
     const bufferLength = analyser.frequencyBinCount;
     const dataArray = analysisBytes(analyser, bufferLength);
+    // Keep the smoothed spectrum current, but never paint its decay through a mute.
     analyser.getByteFrequencyData(dataArray);
+    if (effectiveVolume === 0) return;
     const bars = Math.max(8, Math.min(64, Math.floor(width / 10)));
     const barWidth = width / bars;
     const gradient = context.createLinearGradient(0, height, 0, 0);

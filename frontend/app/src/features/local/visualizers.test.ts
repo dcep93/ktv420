@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { drawVisualizer } from '../stems/player/visualizers';
 import { canvasResolution } from '../stems/player/visuals/canvas';
 import { analysisBytes, frequencyBin, signalRms, stereoPoint } from '../stems/player/visuals/analysis';
 import { weatherRole } from '../stems/player/visuals/stemWeather';
@@ -27,6 +28,7 @@ test('analysis buffers reuse storage per analyser and sample window', () => {
 test('the picker groups all 40 visuals into Signal and Scenes', () => {
   assert.deepEqual(visualizerGroups.map(group => [group.label, group.options.length]), [['Signal', 24], ['Scenes', 16]]);
   assert.equal(visualizerOptions[0].value, 'time-ribbon');
+  assert.equal(visualizerGroups[0].options.at(-1)?.value, 'transient-trails');
   assert.equal(visualizerOptions.length,40);
   assert.equal(new Set(visualizerOptions.map(v=>v.value)).size,visualizerOptions.length);
 });
@@ -40,16 +42,38 @@ test('weather classifies the original track separately', () => {
 test('related visualizers stay adjacent in the picker and arrow order', () => {
   const names = visualizerOptions.map(option => option.value);
   for (const group of [
-    ['time-ribbon', 'super-time-ribbon', 'pitch-ribbon', 'transient-trails'],
+    ['time-ribbon', 'super-time-ribbon', 'pitch-ribbon'],
     ['waveform-waterline', 'nebula-trails', 'ripple-weave', 'opal-current'],
     ['opal-current', 'solstice-waves', 'cascade-horizon', 'spectrum-safari'],
     ['spectrum-safari', 'laser-ladders', 'mirror-peaks', 'hollow-echoes', 'pulse-grid', 'spectrogram'],
     ['contour-drift', 'stereo-bloom', 'aurora-radar'],
-    ['aurora-radar', 'luminous-orbit', 'prism-bloom', 'echo-lantern', 'ember-mandala', 'prismatic-turbine'],
+    ['aurora-radar', 'luminous-orbit', 'prism-bloom', 'echo-lantern', 'ember-mandala', 'prismatic-turbine', 'transient-trails', 'highway'],
     ['beach', 'aquarium', 'scuba'],
     ['rock-show', 'disco-ball'],
   ] as const) {
     const index = names.indexOf(group[0]);
     assert.deepEqual(names.slice(index, index + group.length), group);
+  }
+});
+
+test('Laser Ladders clears even lingering low bins immediately at zero gain', () => {
+  const fills: number[][] = [];
+  const context = {
+    save() {}, restore() {}, setTransform() {}, clearRect() {},
+    createLinearGradient: () => ({ addColorStop() {} }),
+    fillRect(...rect: number[]) { if (rect[3] > 0) fills.push(rect); },
+  };
+  const canvas = { width: 640, height: 100, getContext: () => context } as unknown as HTMLCanvasElement;
+  const analyser = {
+    frequencyBinCount: 1024,
+    getByteFrequencyData(data: Uint8Array) { data[0] = 255; data[150] = 128; },
+  } as unknown as AnalyserNode;
+  for (const effectiveVolume of [1, 0, 0, .5]) {
+    fills.length = 0;
+    drawVisualizer({ analyser, canvas, visualizerType: 'laser-ladders', effectiveVolume,
+      currentTime: 1, duration: 10, sampleRate: 48000, isPlaying: true });
+    assert.deepEqual(fills[0], [0, 0, 640, 100]);
+    if (effectiveVolume === 0) assert.equal(fills.length, 1);
+    else assert.ok(fills.slice(1).some(([x]) => x === 0));
   }
 });
