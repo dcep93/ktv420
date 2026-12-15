@@ -2,105 +2,8 @@ import { musicalHistory } from '../musicalMotion';
 import { destination } from './destinations';
 import { highwaySpeed, citySpeed, partyHeight, partyBend, type PartyRide } from './drive';
 import { glow, type Frame } from './foreground';
-const paths = new Map<string, Path2D>();
-function coupe({ c, w, h, t, m, kick }: Frame, party: boolean, turn: number) {
-  const size = Math.min(h * (party ? 0.00124 : 0.00138), w * 0.00178);
-  const bass = m.levels.bass,
-    beat = kick,
-    shine = 0.5 + 0.5 * Math.cos(t * 5.32);
-  c.save();
-  // On the raceway the tail swings slightly outside the turn.
-  c.translate(w * 0.5 + h * turn * (party ? -0.034 : 0.029), h * (party ? 0.772 : 0.748));
-  c.rotate(turn * (party ? -0.054 : 0.045));
-  c.transform(1, 0, -turn * 0.32, 1, 0, 0);
-  c.scale(size, size);
-  function paint(d: string, fill: string | CanvasGradient) {
-    let path = paths.get(d);
-    if (!path) {
-      path = new Path2D(d);
-      paths.set(d, path);
-    }
-    c.fillStyle = fill;
-    c.fill(path);
-  }
-  function metal(top: number, bottom: number, ...stops: string[]) {
-    const g = c.createLinearGradient(0, top, 0, bottom);
-    stops.forEach((color, i) => g.addColorStop(i / (stops.length - 1), color));
-    return g;
-  }
-  c.fillStyle = '#040616c7';
-  c.beginPath();
-  c.ellipse(0, 36, 114, 16, 0, 0, Math.PI * 2);
-  c.fill();
-  c.save();
-  c.scale(1, 0.22);
-  glow(c, 0, 185, 148, '#00bcff', bass * (party ? 1.7 : 0.65));
-  c.restore();
-  const body = metal(-64, 36, '#efa9a2', '#553f80', party ? '#b444ac' : '#9283af', '#201e42', '#131027');
-  for (const side of [-1, 1]) {
-    c.save();
-    c.scale(side * (1 - side * turn * 0.092), 1);
-    paint('M72 10H106L104 42Q103 47 98 47H79Q75 47 73 40Z', '#070813');
-    paint('M77 -27L104 -33Q116 -30 107 -23L85 -21Z', body);
-    paint('M-1 -62Q42 -63 55 -57L86 -32Q101 -30 108 -14L109 13L101 35L71 39L50 33H-1Z', body);
-    paint('M0 -60L48 -58L65 -38L59 -25L0 -24Z', metal(-63, -24, '#846b9f', '#191834', '#0a1028'));
-    paint('M45 -59Q59 -57 78 -29L91 -17L75 -20L50 -40Z', metal(-58, -19, '#d48689', '#4f447e', '#aea3d0'));
-    paint('M-1 -43H40L55 -16H-1Z', '#16152e');
-    c.fillStyle = '#575274';
-    for (let i = 0; i < 5; i++) c.fillRect(2, -40 + i * 5, 38 + i * 2, 1.15);
-    paint('M0 -14L107 -16L104 7L72 20L0 13Z', '#0c0c20');
-    paint('M0 20L51 21L80 26L106 17L100 35L0 40Z', '#10101e');
-    paint('M0 29L66 29L90 36L70 43H0Z', '#050717');
-    paint('M0 -17L94 -20L108 -16L69 -13L0 -14Z', '#c1afd3');
-    paint('M26 -9L102 -12L95 -6L32 -3Z', '#ff2945');
-    paint('M28 -9L101 -12L97 -10L31 -7Z', '#ffdbc4');
-    c.fillStyle = '#ff644a';
-    for (let j = 0; j < 9; j++) c.fillRect(37 + j * 6, -4 - j * 0.25, 3.4, 3);
-    glow(c, 68, -7, 49, '#ff112e', 0.26 + beat * 0.58);
-    c.fillStyle = '#45405a';
-    for (let j = 0; j < 7; j++) c.fillRect(21 + j * 7, 6, 3, 5);
-    for (let j = 0; j < 4; j++) c.fillRect(19 + j * 13, 30, 1.3, 11);
-    if (party && bass > 0.01) {
-      // Taper the exhaust into the slipstream behind the two outlets.
-      const length = 32 + bass * 146;
-      const jet = c.createLinearGradient(0, 28, 0, 28 + length);
-      jet.addColorStop(0, '#fff7fd');
-      jet.addColorStop(0.14, '#50dcffcd');
-      jet.addColorStop(0.52, '#6744ff6e');
-      jet.addColorStop(1, '#861bff00');
-      c.save();
-      c.globalCompositeOperation = 'lighter';
-      c.globalAlpha = Math.min(1, bass * 1.5);
-      c.fillStyle = jet;
-      c.beginPath();
-      c.moveTo(75, 28);
-      c.lineTo(93, 28);
-      c.lineTo(84 + length * 0.43, 28 + length);
-      c.closePath();
-      c.fill();
-      glow(c, 84, 31, 31, '#47bcff', bass);
-      c.restore();
-    }
-    c.strokeStyle = '#8d859f';
-    c.lineWidth = 1.4;
-    c.beginPath();
-    c.ellipse(84, 28, 10, 4, 0, 0, Math.PI * 2);
-    c.stroke();
-    c.strokeStyle = 'rgba(255,226,203,' + (0.17 + 0.53 * shine) + ')';
-    c.beginPath();
-    c.moveTo(41, -60);
-    c.quadraticCurveTo(54, -62, 88, -25);
-    c.stroke();
-    glow(c, 79, -29, 22, party ? '#ce3bff' : '#ff9071', shine * 0.31 + m.levels.other * 0.4);
-    c.restore();
-  }
-  paint('M-15 14H15V26H-15Z', '#a692b7');
-  c.font = 'bold 8px monospace';
-  c.fillStyle = '#251828';
-  c.textAlign = 'center';
-  c.fillText('KTV420', 0, 23);
-  c.restore();
-}
+import { drawCoupe, roadHeading } from '../gta6Car';
+
 export function motor(frame: Frame, desert: boolean, ride?: PartyRide) {
   const { w, h, t, c, m } = frame,
     horizon = h * (desert ? 0.49 : 0.44),
@@ -305,8 +208,18 @@ export function motor(frame: Frame, desert: boolean, ride?: PartyRide) {
     // In Party the beams and street lamps would wash out the lettering.
     if (signVisible) panels();
   }
+  // Keep the camera bank active through the tire contact patches.
+  if (!desert) {
+    const axleY = h * (party ? .828 : .811);
+    const axleZ = eye * h / (axleY - horizon);
+    const offset = (z: number) => (center(z) - w * .5) * z / h;
+    const yaw = roadHeading(offset, axleZ, 6.5);
+    drawCoupe(c, {
+      x: center(axleZ), y: axleY, horizon, halfWidth: Math.min(h * (party ? .133 : .147), w * .185), yaw,
+      zoom: party, bass: m.levels.bass, beat: kick, other: m.levels.other, travel,
+    });
+  }
   if (ride) c.restore();
-  if (!desert) coupe(frame, party, lift * (party ? 2.36 : 1.65));
 }
 
 export function traceRibbon({ c, w, h, t, m }: Frame, side: number, bend: number, envelope: Float32Array) {

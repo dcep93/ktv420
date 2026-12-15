@@ -82,7 +82,11 @@ vec3 scene(vec2 p){
  float dusk=.5+.5*cos(t*.052);
  vec3 horizon=desert?mix(vec3(1.,.49,.21),hue(phase+1.33),.62):mix(vec3(.12,.08,.26),vec3(.38,.155,.244),dusk);
  vec3 zenith=desert?.24*hue(phase)+vec3(.028,.026,.12):mix(vec3(.018,.024,.085),vec3(.109,.046,.181),dusk);
- vec2 skyP=vec2(p.x-bend(180.),max(y,0.));
+ // On a vertical display compress the whole skyline pan so the moon
+ // keeps its place among the towers, even under the camera roll.
+ float aspect=res.x/res.y;
+ float pan=bend(180.)*(desert?1.:smoothstep(.34,1.44,aspect));
+ vec2 skyP=vec2(p.x-pan,max(y,0.));
  float cy=skyP.y;
  vec3 sky=mix(horizon,zenith,1.-exp(-cy*5.5));
  float f=cloud(vec2(skyP.x*2.+t*.018,cy*8.-t*.014));
@@ -110,7 +114,11 @@ vec3 scene(vec2 p){
    sky=mix(sky,rock,smoothstep(-.002,0.,ridge));
   }
  }else{
-  float r=length(skyP-vec2(.11*sin(.037*t),.296));
+  // Stay in the clear sky between the Empire State and Chrysler spires.
+  // Account for camera roll at the apex so the disc clears the top border.
+  float moonX=(-.128+.012*sin(.037*t))*min(1.,aspect/.44);
+  float rise=party?(moonX+pan)*sin(ride.w):0.;
+  float r=length(skyP-vec2(moonX,.348-max(0.,rise-.025)));
   sky+=vec3(1.,.65,.36)*.29*exp(-8.*r);
   sky=mix(sky,vec3(1.,.94,.79),1.-smoothstep(.038,.041,r));
   sky+=horizon*.14*exp(-14.*abs(y));

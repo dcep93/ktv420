@@ -24,7 +24,7 @@ export function drawGtaPartySky(c:CanvasRenderingContext2D,v:Gta6View,d:number,l
     c.fillStyle=rgba('185,197,243',.18+seed(i+44)*.36);
     c.fillRect(seed(i+100)*w,seed(i+200)*horizon*.68,.6+seed(i)*.8,.6+seed(i)*.8);
   }
-  c.beginPath();c.arc(w*.79,horizon*.29,Math.max(2,h*.012),0,Math.PI*2);c.fillStyle='#c4b9d6';c.fill();
+  c.beginPath();c.arc(w*.72,h*.078,h*.04,0,Math.PI*2);c.fillStyle='#c4b9d6';c.fill();
   const drift=gta6RoadSlope(d+v.carZ)*v.focal*.35;
   // Seeded layered skyline: broad silhouettes, rooftop machinery and tiny windows.
   for(let layer=0;layer<3;layer++)for(let i=-3;i<47;i++) {

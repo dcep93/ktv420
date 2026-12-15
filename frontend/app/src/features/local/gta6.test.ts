@@ -1,20 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GTA6_CYCLE, GTA6_SPEED, gta6Distance, gta6View, gta6Point, gta6Sections, gta6Tunnel, gta6RoadX, gta6RoadSlope, GTA6_INTERVALS } from '../stems/player/visuals/gta6Route';
+import { coupeProjection, roadHeading } from '../stems/player/visuals/gta6Car';
 import { drawGta6, resetGta6 } from '../stems/player/visuals/gta6';
 import type { StemVoice } from '../stems/player/visuals/stemScene';
 import { drawCombinedVisualizer } from '../stems/player/visuals/combinedVisualizers';
 import { visualizerOptions } from '../stems/player/visualizerOptions';
 
-test('GTA Party immediately follows GTA 6 and Signal Loom is retired from the picker',()=>{
+test('GTA 6 Zoom immediately follows GTA 6 and Signal Loom is retired from the picker',()=>{
   const index=visualizerOptions.findIndex(option=>option.value==='gta-6');
   assert.ok(index>=0);
   assert.equal(visualizerOptions[index+1].value,'gta-party');
-  assert.equal(visualizerOptions[index+1].label,'GTA Party');
+  assert.equal(visualizerOptions[index+1].label,'GTA 6 Zoom');
   assert.ok(!visualizerOptions.some(option=>option.value==='signal-loom'));
 });
 
-test('GTA Party restores loud layers without changing GTA 6 or retaining state across switches',()=>{
+test('GTA 6 Zoom restores loud layers without changing GTA 6 or retaining state across switches',()=>{
   for(const t of [1,12.5,23]) {
     const r=recordingCanvas(), voices=[voice('original',true)];
     drawCombinedVisualizer('gta-6',r.canvas,voices,t,true);const quiet=r.take();
@@ -203,7 +204,7 @@ test('explicit reset clears hit history even for a small paused forward seek',()
   assert.deepEqual(r.take(),fresh.take());
 });
 
-test('Party vocal ribbons never fold back on tight turns or stop inside a wide screen', async () => {
+test('GTA 6 Zoom vocal ribbons never fold back on tight turns or stop inside a wide screen', async () => {
   const { traceRibbon } = await import('../stems/player/visuals/cinema/motor');
   const { createMusicalMotion } = await import('../stems/player/visuals/musicalMotion');
   const m = createMusicalMotion();
@@ -224,7 +225,7 @@ test('Party vocal ribbons never fold back on tight turns or stop inside a wide s
 });
 
 
-test('Party speeds up between turns without reversing or crossing tunnel rings', async () => {
+test('GTA 6 Zoom speeds up between turns without reversing or crossing tunnel rings', async () => {
   const { partyRide, partyBend } = await import('../stems/player/visuals/cinema/drive');
   let fastest = 0, slowest = Infinity;
   for (let i = 0; i < 3000; i++) {
@@ -245,4 +246,36 @@ test('Party speeds up between turns without reversing or crossing tunnel rings',
   }
   assert.ok(slowest > 60 && slowest < 70);
   assert.ok(fastest > 100 && fastest < 105);
+});
+
+test('steering pivots at the rear axle and foreshortens the far side without shearing the cabin', () => {
+  const straight = coupeProjection(0, 275);
+  assert.equal(Math.hypot(...straight(0, 0, 0)), 0);
+  assert.ok(straight(95, 0, 251)[0] < straight(95, 0, 0)[0]);
+  for (const direction of [-1, 1]) {
+    const yaw = roadHeading(z => direction * .2 * (z - 5), 5, 6.5);
+    const project = coupeProjection(yaw, 275);
+    assert.deepEqual(project(0, 0, 0), straight(0, 0, 0));
+    assert.ok(direction * project(0, 0, 251)[0] > 0);
+    assert.ok(direction * project(0, 0, -54)[0] < 0);
+    assert.ok(project(direction * 95, 0, 0)[1] > project(-direction * 95, 0, 0)[1]);
+    // The roof and floor of one pillar remain vertically aligned before camera roll.
+    assert.equal(project(64, 110, 115)[0], project(64, 0, 115)[0]);
+  }
+});
+
+test('Zoom follows the lane continuously through both directions of steering', async () => {
+  const { partyRide, partyBend, partyHeight } = await import('../stems/player/visuals/cinema/drive');
+  const axle = partyHeight / (.828 - .44);
+  let previous = 0, left = 0, right = 0;
+  for (let i = 0; i < 1800; i++) {
+    const ride = partyRide(i / 60, 16 / 9);
+    const yaw = roadHeading(z => partyBend(ride, z) * z, axle, 6.5);
+    if (i) assert.ok(Math.abs(yaw - previous) < .012);
+    assert.ok(Math.abs(yaw) < .26);
+    left = Math.min(left, yaw);
+    right = Math.max(right, yaw);
+    previous = yaw;
+  }
+  assert.ok(left < -.16 && right > .16);
 });

@@ -32,7 +32,7 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
   { label: "Scenes", options: [
     { value: "highway", label: "Highway", hint: "Vocals light the sun, bass lights the road" },
     { value: "gta-6", label: "GTA 6", hint: "A sunset drive through tunnels and the city" },
-    { value: "gta-party", label: "GTA Party", hint: "Waveform ribbons, neon panels, and pulsing roads" },
+    { value: "gta-party", label: "GTA 6 Zoom", hint: "Waveform ribbons, neon panels, and pulsing roads" },
     { value: "night-city", label: "Night City", hint: "Harbor lights" },
     { value: "stem-orbit", label: "Orbit", hint: "The mix becomes a solar system" },
     { value: "stem-weather", label: "Stem Weather", hint: "Rolling thunderclouds" },

@@ -22,7 +22,7 @@ export function drawGta6Sky(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gta
   const haze=c.createRadialGradient(w*.65,horizon,0,w*.65,horizon,w*.5);
   haze.addColorStop(0,'rgba(251,139,157,.18)');haze.addColorStop(1,'rgba(203,109,159,0)');c.fillStyle=haze;c.fillRect(0,0,w,horizon);
   const drift=gta6RoadSlope(d+v.carZ)*v.focal*.35;
-  c.fillStyle='#fff4d5'; c.beginPath(); c.arc(w*.62-drift,h*.118,h*.054,0,Math.PI*2);c.fill();
+  c.fillStyle='#fff4d5'; c.beginPath(); c.arc(w*.62-drift,h*.078,h*.04,0,Math.PI*2);c.fill();
   // Seeded layered skyline: broad silhouettes, rooftop machinery and tiny windows.
   for(let layer=0;layer<2;layer++)for(let i=-3;i<47;i++) {
     if(seed(i+layer*69)<.43)continue;

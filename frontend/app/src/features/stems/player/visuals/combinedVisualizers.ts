@@ -22,7 +22,7 @@ export const combinedVisualizers = {
   glassworks: { label: 'Glassworks' },
   highway: { label: 'Highway' },
   'gta-6': { label: 'GTA 6' },
-  'gta-party': { label: 'GTA Party' },
+  'gta-party': { label: 'GTA 6 Zoom' },
   'stem-weather': { label: 'Stem Weather' },
   'night-city': { label: 'Night City' },
   'stem-garden': { label: 'Stem Garden' },

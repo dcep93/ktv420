@@ -39,7 +39,7 @@ The mixer retains independent tempo/pitch, effects, linked faders, mute, spotlig
 
 Each effect has a single percentage slider. Zero bypasses the effect. Double-click a slider to reset it. Separation estimates tempo from up to 36 seconds of drums. The harmonizer samples bass and accompaniment throughout the song and follows sustained key changes. Older tracks use a local analysis cache. The demo includes the measured values.
 
-Choose a scene and click **Watch** for a full window. The arrows change scenes, Space toggles playback and Escape returns to the mixer. Beach, Aquarium, Highway, GTA 6, GTA Party, Night City and Stem Weather use WebGL2 where available, with Canvas fallback. For a local timing and context-recovery check, open `/cinema-preview.html` on the Vite development server.
+Choose a scene and click **Watch** for a full window. The arrows change scenes, Space toggles playback and Escape returns to the mixer. Beach, Aquarium, Highway, GTA 6, GTA 6 Zoom, Night City and Stem Weather use WebGL2 where available, with Canvas fallback. For a local timing and context-recovery check, open `/cinema-preview.html` on the Vite development server.
 
 ## Development
 

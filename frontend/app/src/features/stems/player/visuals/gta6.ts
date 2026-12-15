@@ -2,11 +2,10 @@ import { partyTravel } from './cinema/drive';
 import { beginVisualizer } from './canvas';
 import { vocalLight, type StemVoice } from './stemScene';
 import { createGta6AudioState, updateGta6Audio } from './gta6Audio';
-import { gta6Distance, gta6Time, gta6View } from './gta6Route';
+import { gta6Distance, gta6Time, gta6View, gta6Point } from './gta6Route';
 import { drawGta6Sky, drawGta6Road } from './gta6Environment';
-import { drawGta6Car } from './gta6Car';
+import { drawCoupe, roadHeading } from './gta6Car';
 import { drawGtaPartySky, drawGtaPartyRoad } from './gtaPartyEnvironment';
-import { drawGtaPartyCar } from './gtaPartyCar';
 import { gta6BassDrive } from './gta6Effects';
 
 const states=new WeakMap<HTMLCanvasElement,{audio:ReturnType<typeof createGta6AudioState>;party:boolean;cityLight:number}>();
@@ -40,7 +39,12 @@ export function drawGta6(canvas:HTMLCanvasElement,voices:StemVoice[],time:number
       c.fillStyle=reflection;c.beginPath();c.moveTo(x-carScale*.2,cy);c.lineTo(x+carScale*.2,cy);
       c.lineTo(x+carScale*.42,h*.99);c.lineTo(x-carScale*.42,h*.99);c.closePath();c.fill();
     }
-    (party?drawGtaPartyCar:drawGta6Car)(c,v,d,lights.bass,lights.drums);
+    const offset = (z: number) => (gta6Point(v,d,z,0).x - w*.5)*z/v.focal;
+    const yaw = roadHeading(offset,v.carZ,party ? 90 : 55);
+    drawCoupe(c, {
+      x: w*.5, y: cy, horizon: v.horizon, halfWidth: Math.min(carScale*1.48,w*.185), yaw,
+      zoom: party, bass: lights.bass, beat: lights.drums, other: lights.other, travel: d,
+    });
     const vignette=c.createLinearGradient(0,0,w,0);
     vignette.addColorStop(0,'rgba(3,4,15,.42)');vignette.addColorStop(.22,'rgba(3,4,15,0)');
     vignette.addColorStop(.78,'rgba(3,4,15,0)');vignette.addColorStop(1,'rgba(3,4,15,.42)');
