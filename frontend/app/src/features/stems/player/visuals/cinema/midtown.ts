@@ -37,10 +37,8 @@ vec3 tower(vec3 city,vec2 p,float cx,float halfWidth,float height,int kind,bool 
   float teeth=abs(fract(u*4.)-.5);
   trim=vec3(1.,.896,.68)*smoothstep(.61,.69,v)*(.31+.86*step(teeth,fract(arcs)*.51));
   if(v>.886)trim=vec3(.95,.87,.68);
-  if(waterfront){
-   trim*=mix(vec3(1.,.46,.72),vec3(1.,.96,.91),voice);
-   trim*=.48+.75*smoothstep(.1,.76,voice+.17*cos(arcs*PI));
-  }
+  // Fixed rose tint keeps the brightest triangles in range as the floodlights rise.
+  if(waterfront)trim*=vec3(.85,.76,.83);
  }else if(kind==3){
   // One Vanderbilt has asymmetric glass steps and a needle.
   roof=abs(u-.34)<.052?1.:.865+.06*u-.22*step(.54,a)-.11*step(.81,a);
@@ -62,7 +60,7 @@ vec3 tower(vec3 city,vec2 p,float cx,float halfWidth,float height,int kind,bool 
  float pane=panes(vec2((u+1.)*columns*.5,v*floors),float(kind)*31.,kind==4?.67:.42);
  vec3 facade=face*(.75+.25*step(-.61,u));
  if(waterfront){
-  // The Chrysler crown is lit separately from the office floors below it.
+  // Stop the office windows below the arches. All crowns share one vocal response.
   if(kind==2)pane*=1.-smoothstep(.59,.65,v);
   float flood=1.32*voice;
   return facade+trim*flood+windows*pane*(.075+1.36*voice);
