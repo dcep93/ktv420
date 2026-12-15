@@ -68,9 +68,13 @@ function smoothstep(start: number, end: number, distance: number) {
 // Ease the whole gantry through reading distance. Match the road again at
 // the horizon and overhead, and always pick the exit from its true distance.
 export function signDepth(distance: number, zoom: boolean) {
-  const overhead = zoom ? 24 : 14;
-  const near = smoothstep(2, overhead, distance);
-  const far = smoothstep(zoom ? 140 : 66, zoom ? 306 : 210, distance);
-  const ease = (zoom ? .48 : .38) * near * (1 - far);
-  return distance + (overhead - distance) * ease;
+  if (zoom) {
+    // Let the last stretch pass at full road speed. Taper the offset to
+    // zero with a flat slope so the sign keeps growing smoothly overhead.
+    const ahead = Math.max(0, distance - 24);
+    const offset = .24 * ahead * ahead / (ahead + 12);
+    return distance - offset * (1 - smoothstep(140, 306, distance));
+  }
+  const ease = .38 * smoothstep(2, 14, distance) * (1 - smoothstep(66, 210, distance));
+  return distance + (14 - distance) * ease;
 }

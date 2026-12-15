@@ -312,9 +312,23 @@ test('GTA gantries slow through reading distance without reversing or changing t
       if (projected >= near && projected <= far) readable += .1;
       previous = projected;
     }
-    assert.ok(readable > 1.4 * (far - near));
+    const ratio = readable / (far - near);
+    if (zoom) assert.ok(ratio > 1.2 && ratio < 1.35);
+    else assert.ok(ratio > 1.4);
     assert.equal(signDepth(2, zoom), 2);
     assert.equal(signDepth(320, zoom), 320);
+  }
+});
+
+test('Zoom signs keep growing faster as the car approaches at constant speed', () => {
+  let size = 1 / signDepth(306, true), growth = 0;
+  for (let z = 305; z >= 2; z--) {
+    const depth = signDepth(z, true);
+    if (z <= 24) assert.equal(depth, z);
+    const next = 1 / depth;
+    assert.ok(next - size > growth, `sign slows at distance ${z}`);
+    growth = next - size;
+    size = next;
   }
 });
 
