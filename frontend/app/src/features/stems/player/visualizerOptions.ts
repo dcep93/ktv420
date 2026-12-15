@@ -9,10 +9,11 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
     { value: "pitch-ribbon", label: "Pitch Ribbon", hint: "Clear notes and volume" },
     { value: "waveform-waterline", label: "Waveform Waterline", hint: "Oscilloscope" },
     { value: "nebula-trails", label: "Nebula Trails", hint: "Glowing waveform" },
+    { value: "stereo-bloom", label: "Stereo Bloom", hint: "Left / right image" },
     { value: "ripple-weave", label: "Ripple Weave", hint: "Braided Ribbons" },
     { value: "opal-current", label: "Opal Current", hint: "Opalescent Waves" },
-    { value: "solstice-waves", label: "Solstice Waves", hint: "Solar Horizon" },
 
+    { value: "solstice-waves", label: "Solstice Waves", hint: "Solar Horizon" },
     { value: "cascade-horizon", label: "Cascade Horizon", hint: "Layered Terrain" },
     { value: "spectrum-safari", label: "Spectrum Safari", hint: "Linear frequency spectrum" },
     { value: "laser-ladders", label: "Laser Ladders", hint: "Peaks by logarithmic band" },
@@ -20,9 +21,8 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
     { value: "hollow-echoes", label: "Hollow Echoes", hint: "Stacked Pillars" },
     { value: "pulse-grid", label: "Pulse Grid", hint: "Energy Matrix" },
     { value: "spectrogram", label: "Spectrogram", hint: "Frequency history" },
-    { value: "contour-drift", label: "Contour Drift", hint: "Living topographic contours" },
 
-    { value: "stereo-bloom", label: "Stereo Bloom", hint: "Left / right image" },
+    { value: "contour-drift", label: "Contour Drift", hint: "Living topographic contours" },
     { value: "aurora-radar", label: "Aurora Radar", hint: "Radial Sweep" },
     { value: "luminous-orbit", label: "Luminous Orbit", hint: "Layered Rings" },
     { value: "prism-bloom", label: "Prism Bloom", hint: "Radiant Arcs" },

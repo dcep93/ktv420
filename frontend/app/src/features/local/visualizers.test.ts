@@ -43,10 +43,10 @@ test('related visualizers stay adjacent in the picker and arrow order', () => {
   const names = visualizerOptions.map(option => option.value);
   for (const group of [
     ['time-ribbon', 'super-time-ribbon', 'pitch-ribbon'],
-    ['waveform-waterline', 'nebula-trails', 'ripple-weave', 'opal-current'],
+    ['waveform-waterline', 'nebula-trails', 'stereo-bloom', 'ripple-weave', 'opal-current'],
     ['opal-current', 'solstice-waves', 'cascade-horizon', 'spectrum-safari'],
     ['spectrum-safari', 'laser-ladders', 'mirror-peaks', 'hollow-echoes', 'pulse-grid', 'spectrogram'],
-    ['contour-drift', 'stereo-bloom', 'aurora-radar'],
+    ['spectrogram', 'contour-drift', 'aurora-radar'],
     ['aurora-radar', 'luminous-orbit', 'prism-bloom', 'echo-lantern', 'ember-mandala', 'prismatic-turbine', 'transient-trails', 'highway'],
     ['beach', 'aquarium', 'scuba'],
     ['rock-show', 'disco-ball'],
