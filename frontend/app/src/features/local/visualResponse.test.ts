@@ -74,11 +74,14 @@ test('retired patterns still play in saved recordings', () => {
 
 test('GTA signs show the complete shuffled route before repeating, including across a seek', () => {
   const read = (index: number) => destination(Math.floor(index / 2), index % 2 ? 1 : -1);
-  const signs = Array.from({ length: 100 }, (_, i) => read(i));
-  assert.equal(new Set(signs).size, 100);
+  const signs = destinations.map((_, i) => read(i));
+  assert.equal(signs.length, 45);
+  assert.equal(new Set(signs).size, signs.length);
   assert.deepEqual(new Set(signs), new Set(destinations));
-  for (const place of ['Los Santos', 'New Donk City', 'Paradise City']) assert.ok(signs.some((name) => name === place));
-  assert.equal(read(100), signs[0]);
+  for (const place of ["Franklin's Tower", 'Gamehenge', '渋谷109', '銀記腸粉店', 'La Sagrada Família', '43.78725° N, 102.19097° E'] as const) {
+    assert.ok(signs.includes(place));
+  }
+  assert.deepEqual(signs.map((_, i) => read(signs.length + i)), signs);
   assert.equal(read(7), signs[7]);
 });
 
