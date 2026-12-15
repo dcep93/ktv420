@@ -114,11 +114,10 @@ vec3 scene(vec2 p){
    sky=mix(sky,rock,smoothstep(-.002,0.,ridge));
   }
  }else{
-  // Stay in the clear sky between the Empire State and Chrysler spires.
-  // Account for camera roll at the apex so the disc clears the top border.
-  float moonX=(-.128+.012*sin(.037*t))*min(1.,aspect/.44);
-  float rise=party?(moonX+pan)*sin(ride.w):0.;
-  float r=length(skyP-vec2(moonX,.348-max(0.,rise-.025)));
+  // Place the moon left of the towers at its original elevation. On narrow
+  // screens the gap between the two spires stays visible through tight bends.
+  float moonX=aspect>=1.55?-min(.22*aspect,.5*aspect-.47):-min(.128,.24*aspect);
+  float r=length(skyP-vec2(moonX,.296));
   sky+=vec3(1.,.65,.36)*.29*exp(-8.*r);
   sky=mix(sky,vec3(1.,.94,.79),1.-smoothstep(.038,.041,r));
   sky+=horizon*.14*exp(-14.*abs(y));
