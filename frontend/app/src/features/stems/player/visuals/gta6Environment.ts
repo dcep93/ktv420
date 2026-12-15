@@ -1,4 +1,4 @@
-import { destination } from './cinema/destinations';
+import { destination, signDepth, signFont, signGreen } from './cinema/destinations';
 import { streetlightGain } from './cinema/drive';
 import { gta6HitPulse } from './gta6Effects';
 import { GTA6_CYCLE, GTA6_INTERVALS, gta6Point, gta6RoadSlope, gta6Sections, gta6Tunnel, type Gta6Point, type Gta6View } from './gta6Route';
@@ -91,15 +91,16 @@ function portal(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,l:Gta6Li
   }
 }
 
-function destinationSign(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,l:Gta6Lights) {
-  const p=(side:number,y:number)=>gta6Point(v,d,z,side,y),scale=v.focal/z;
-  stroke(c,[p(-1.2,0),p(-1.2,9.3),p(1.2,9.3),p(1.2,0)],'#455165',Math.max(.6,scale*.13));
+export function destinationSign(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,l:Gta6Lights,zoom=false) {
+  const depth=signDepth(z,zoom), size=zoom?2:1, scale=size*v.focal/depth;
+  const p=(side:number,y:number)=>gta6Point(v,d,depth,side*size,7.85+(y-7.85)*size);
+  stroke(c,[gta6Point(v,d,depth,-1.2,0),p(-1.2/size,9.3),p(1.2/size,9.3),gta6Point(v,d,depth,1.2,0)],'#455165',Math.max(.6,scale*.13));
   for(const side of [-1,1]) {
     const left=side<0?-.95:.08,right=side<0?-.08:.95,top=p(left,9.35),bottom=p(right,7.85);
-    polygon(c,[top,p(right,9.35),bottom,p(left,7.85)],'#123544');
+    polygon(c,[top,p(right,9.35),bottom,p(left,7.85)],signGreen);
     stroke(c,[top,p(right,9.35),bottom,p(left,7.85),top],rgba('255,224,174',.45+l.drums*.5),Math.max(.5,scale*.045));
-    c.save();c.font=`600 ${Math.max(.5,scale*.53)}px sans-serif`;c.textAlign='center';c.textBaseline='middle';
-    c.fillStyle=rgba('255,243,218',.75+l.drums*.25);
+    c.save();c.font=signFont(Math.max(.5,scale*.56));c.textAlign='center';c.textBaseline='middle';
+    c.fillStyle='#ffffff';
     const label=p((left+right)/2,8.92);
     c.fillText(destination(Math.round((d+z-48)/192),side),label.x,label.y,Math.abs(bottom.x-top.x)*.85);
     c.restore();

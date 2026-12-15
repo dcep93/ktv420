@@ -1,3 +1,4 @@
+import { destinationSign } from './gta6Environment';
 import { streetlightGain } from './cinema/drive';
 import { gta6HitPulse } from './gta6Effects';
 import { GTA6_CYCLE, GTA6_INTERVALS, gta6Point, gta6RoadSlope, gta6Sections, gta6Tunnel, type Gta6Point, type Gta6View } from './gta6Route';
@@ -94,25 +95,6 @@ function portal(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,l:Gta6Li
   }
 }
 
-function destinationSign(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,l:Gta6Lights) {
-  // Match the larger Party signs in the WebGL scene.
-  const p=(side:number,y:number)=>gta6Point(v,d,z,side*2,7.85+(y-7.85)*2),scale=2*v.focal/z;
-  stroke(c,[gta6Point(v,d,z,-1.2,0),p(-.6,9.3),p(.6,9.3),gta6Point(v,d,z,1.2,0)],'#455165',Math.max(.6,scale*.13));
-  for(const side of [-1,1]) {
-    const left=side<0?-.95:.08,right=side<0?-.08:.95,top=p(left,9.35),bottom=p(right,7.85);
-    polygon(c,[top,p(right,9.35),bottom,p(left,7.85)],'#123544');
-    stroke(c,[top,p(right,9.35),bottom,p(left,7.85),top],rgba('255,224,174',.45+l.drums*.5),Math.max(.5,scale*.045));
-    c.save();c.font=`600 ${Math.max(.5,scale*.29)}px sans-serif`;c.textAlign='center';c.textBaseline='middle';
-    c.fillStyle=rgba('255,243,218',.75+l.drums*.25);
-    const label=p((left+right)/2,8.92);
-    c.fillText(side<0?'DOWNTOWN':'OCEAN DRIVE',label.x,label.y,Math.abs(bottom.x-top.x)*.85);
-    c.restore();
-    const mid=(left+right)/2;
-    stroke(c,[p(mid,8.65),p(mid,8.03),p(mid-.05,8.32),p(mid,8.03),p(mid+.05,8.32)],rgba('255,226,179',.7+l.drums*.3),Math.max(.6,scale*.055));
-    stroke(c,[p(left,9.4),p(right,9.4)],rgba('255,208,137',.25+l.drums*.7),Math.max(.5,scale*.08));
-  }
-}
-
 export function drawGtaPartyRoad(c:CanvasRenderingContext2D,v:Gta6View,d:number,l:Gta6Lights,audio:Gta6AudioFrame) {
   const sections=gta6Sections(v,d);
   const beat=gta6HitPulse(audio.drumHits,audio.effectTime,9);
@@ -168,7 +150,7 @@ export function drawGtaPartyRoad(c:CanvasRenderingContext2D,v:Gta6View,d:number,
     } else if(mark) {
       if(index%8===0)for(const side of [-1,1])building(c,v,d,near,side,(index+side*17+800)%400,l,audio);
       if(index%4===0)for(const side of [-1,1])streetlight(c,v,d,near,side,fixtureLights);
-      if(index%16===4)destinationSign(c,v,d,near,fixtureLights);
+      if(index%16===4)destinationSign(c,v,d,near,fixtureLights,true);
       // Low crash barriers continue the curve and catch city light.
     }
     if(!tunnel)for(const side of [-1,1]) {

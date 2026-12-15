@@ -1,5 +1,5 @@
 import { musicalHistory } from '../musicalMotion';
-import { destination } from './destinations';
+import { destination, signDepth, signFont, signGreen } from './destinations';
 import { highwaySpeed, citySpeed, streetlightGain, partyHeight, partyBend, type PartyRide } from './drive';
 import { glow, type Frame } from './foreground';
 import { drawCoupe, roadHeading } from '../gta6Car';
@@ -25,7 +25,8 @@ export function motor(frame: Frame, desert: boolean, ride?: PartyRide) {
   const distance = (162 - (travel % 420) + 420) % 420;
   const range = party ? 306 : 240;
   const signVisible = !desert && distance > 2 && distance < range && (travel + distance) % 1680 < 1370;
-  const poleScale = signVisible ? h / distance : 0;
+  const depth = signDepth(distance, party);
+  const poleScale = signVisible ? h / depth : 0;
   const signScale = poleScale * (party ? 2.5 : 1);
   const signY = horizon - (6.71 - eye) * poleScale;
   const signOpacity = Math.min(1, (range - distance) / 94);
@@ -42,11 +43,11 @@ export function motor(frame: Frame, desert: boolean, ride?: PartyRide) {
     steel.addColorStop(0.31, '#302439');
     steel.addColorStop(1, '#161327');
     c.fillStyle = steel;
-    c.fillRect(center(distance) - span, y - 1.5 * signScale, 2 * span, 1.5 * signScale);
+    c.fillRect(center(depth) - span, y - 1.5 * signScale, 2 * span, 1.5 * signScale);
     c.fillStyle = '#cd8268';
-    c.fillRect(center(distance) - span, y - 1.24 * signScale, 2 * span, 0.064 * signScale);
+    c.fillRect(center(depth) - span, y - 1.24 * signScale, 2 * span, 0.064 * signScale);
     for (const side of [-1, 1]) {
-      const x = center(distance) + side * 8.1 * scale;
+      const x = center(depth) + side * 8.1 * scale;
       c.fillStyle = '#241c36';
       c.fillRect(x - scale * 0.48, y, scale * 0.96, scale * 6.71);
       glow(c, x, y, 1.5 * scale, '#ff8b56', 0.36 + kick * 0.6);
@@ -59,20 +60,20 @@ export function motor(frame: Frame, desert: boolean, ride?: PartyRide) {
     c.globalAlpha = signOpacity;
     // Every fourth gantry lies inside a tunnel.
     const exit = Math.round((travel + distance - 162) / 420);
-    c.translate(center(distance), signY);
+    c.translate(center(depth), signY);
     c.scale(signScale / 100, signScale / 100);
     for (const side of [-1, 1]) {
       c.save();
       c.translate(side * 335, -86);
-      c.fillStyle = '#095451';
+      c.fillStyle = signGreen;
       c.fillRect(-300, -86, 600, 172);
       c.strokeStyle = '#b8e3ca';
       c.lineWidth = 5.5;
       c.strokeRect(-294, -80, 588, 160);
       c.textAlign = 'center';
-      c.fillStyle = '#fbffe0';
-      c.font = '600 76px sans-serif';
-      c.fillText(destination(exit - Math.floor(exit / 4), side), 0, -6, 545);
+      c.fillStyle = '#ffffff';
+      c.font = signFont(76);
+      c.fillText(destination(exit - Math.floor(exit / 4), side), 0, -10, 545);
       c.scale(100, 100);
       c.translate(0, 0.35);
       if (side === 1) c.rotate(-2.36);

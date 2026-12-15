@@ -55,3 +55,22 @@ for (let i = route.length - 1; i > 0; i--) {
 export function destination(visible: number, side: number) {
   return route[(visible * 2 + (side > 0 ? 1 : 0)) % route.length];
 }
+
+export const signGreen = '#004132';
+export const signFont = (size: number) =>
+  `700 ${size}px "DIN Alternate", "Bahnschrift SemiCondensed", "Arial Narrow", "Roboto Condensed", sans-serif`;
+
+function smoothstep(start: number, end: number, distance: number) {
+  const u = Math.max(0, Math.min(1, (distance - start) / (end - start)));
+  return u * u * (3 - 2 * u);
+}
+
+// Ease the whole gantry through reading distance. Match the road again at
+// the horizon and overhead, and always pick the exit from its true distance.
+export function signDepth(distance: number, zoom: boolean) {
+  const overhead = zoom ? 24 : 14;
+  const near = smoothstep(2, overhead, distance);
+  const far = smoothstep(zoom ? 140 : 66, zoom ? 306 : 210, distance);
+  const ease = (zoom ? .48 : .38) * near * (1 - far);
+  return distance + (overhead - distance) * ease;
+}

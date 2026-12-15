@@ -5,8 +5,9 @@ import { coupeProjection, roadHeading } from '../stems/player/visuals/gta6Car';
 import { drawGta6, resetGta6 } from '../stems/player/visuals/gta6';
 import type { StemVoice } from '../stems/player/visuals/stemScene';
 import { drawCombinedVisualizer } from '../stems/player/visuals/combinedVisualizers';
+import { destination, destinations, signDepth } from '../stems/player/visuals/cinema/destinations';
 import { motor } from '../stems/player/visuals/cinema/motor';
-import { partyRide } from '../stems/player/visuals/cinema/drive';
+import { citySpeed, partyRide } from '../stems/player/visuals/cinema/drive';
 import { createMusicalMotion } from '../stems/player/visuals/musicalMotion';
 import { visualizerOptions } from '../stems/player/visualizerOptions';
 
@@ -298,5 +299,40 @@ test('roadside bulbs fade toward the horizon even at the peak of a drum hit', ()
     assert.ok(bulbs.length > 8);
     assert.ok(bulbs[0] < .05 && bulbs.at(-1)! > .95, mode);
     assert.ok(bulbs.every((alpha,i) => i === 0 || alpha >= bulbs[i-1]), mode);
+  }
+});
+
+test('GTA gantries slow through reading distance without reversing or changing the pass point', () => {
+  for (const zoom of [false, true]) {
+    const near = zoom ? 30 : 16, far = zoom ? 80 : 35;
+    let previous = 0, readable = 0;
+    for (let i = 1; i <= 3200; i++) {
+      const z = i / 10, projected = signDepth(z, zoom);
+      assert.ok(projected > previous && projected - previous < .25);
+      if (projected >= near && projected <= far) readable += .1;
+      previous = projected;
+    }
+    assert.ok(readable > 1.4 * (far - near));
+    assert.equal(signDepth(2, zoom), 2);
+    assert.equal(signDepth(320, zoom), 320);
+  }
+});
+
+test('both GTA drives keep the same pair of destinations throughout the approach', () => {
+  const w = 1280, h = 720;
+  for (const zoom of [false, true]) {
+    const r = recordingCanvas(w, h);
+    const texts = () => r.take().filter(([op, text]) => op === 'fillText' && text !== 'KTV420').map(op => op[1]);
+    for (const z of [200, 120, 65, 32, 18]) {
+      const travel = 162 + 420 * 4 - z;
+      const t = travel / citySpeed;
+      motor({c:r.canvas.getContext('2d')!, w,h,t,m:createMusicalMotion(),kick:0}, false,
+        zoom ? {...partyRide(t,w/h), travel} : undefined);
+      assert.deepEqual(texts(), [destination(3,-1), destination(3,1)]);
+    }
+    drawGta6(r.canvas, [], 10, true, zoom);
+    const labels = texts();
+    assert.ok(labels.length >= 2);
+    assert.ok(labels.every(label => destinations.some(place => place === label)));
   }
 });
