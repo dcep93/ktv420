@@ -1,6 +1,5 @@
 import { balancedPlatePalette } from './platePalette';
 
-export const PLATE_SIZE = 128;
 export type PlateArtwork = { width: number; height: number; grains: Float32Array };
 
 // Four values per grain: anchored x/y, visual weight, fixed palette index.
@@ -29,27 +28,12 @@ export function analyzePlateArtwork(data: Uint8ClampedArray, width: number, heig
   return { width, height, grains: new Float32Array(grains) };
 }
 
-function musicNotes() {
-  const data = new Uint8ClampedArray(PLATE_SIZE * PLATE_SIZE * 4);
-  for (let y = 0; y < PLATE_SIZE; y++) for (let x = 0; x < PLATE_SIZE; x++) {
-    const u = x / PLATE_SIZE, v = y / PLATE_SIZE;
-    const note = ((u - .32) / .105) ** 2 + ((v - .72 + (u - .32) * .35) / .07) ** 2 < 1 ||
-      ((u - .69) / .105) ** 2 + ((v - .62 + (u - .69) * .35) / .07) ** 2 < 1;
-    const stems = (u > .365 && u < .414 && v > .26 && v < .72) || (u > .735 && u < .784 && v > .16 && v < .62);
-    const beam = u > .365 && u < .784 && v > .26 - (u - .365) * .27 && v < .34 - (u - .365) * .27;
-    const i = (y * PLATE_SIZE + x) * 4;
-    data[i] = data[i + 1] = data[i + 2] = note || stems || beam ? 255 : 0; data[i + 3] = 255;
-  }
-  return analyzePlateArtwork(data, PLATE_SIZE, PLATE_SIZE);
-}
-export const musicNoteArtwork = musicNotes();
-
 // No persistent image cache: only the current bounded field survives in Player.
-export function loadPlateArtwork(src: string, signal: AbortSignal): Promise<PlateArtwork> {
-  if (!src || signal.aborted) return Promise.resolve(musicNoteArtwork);
+export function loadPlateArtwork(src: string, signal: AbortSignal): Promise<PlateArtwork | undefined> {
+  if (!src || signal.aborted) return Promise.resolve(undefined);
   return new Promise(resolve => {
     const image = new Image(); image.crossOrigin = 'anonymous';
-    const finish = (field = musicNoteArtwork) => {
+    const finish = (field?: PlateArtwork) => {
       clearTimeout(timeout); image.onload = image.onerror = null;
       signal.removeEventListener('abort', cancel); resolve(field);
     };
@@ -67,7 +51,7 @@ export function loadPlateArtwork(src: string, signal: AbortSignal): Promise<Plat
         if (!context) { finish(); return; }
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
         finish(analyzePlateArtwork(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height));
-      } catch { finish(); } // Includes CORS/tainted canvas: the note remains usable.
+      } catch { finish(); }
     };
     image.src = src;
   });

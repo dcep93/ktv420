@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzePlateArtwork, loadPlateArtwork, musicNoteArtwork } from '../stems/player/visuals/plateArtwork';
+import { analyzePlateArtwork, loadPlateArtwork } from '../stems/player/visuals/plateArtwork';
 
 test('artwork grains preserve geometry, emphasize edges and use deterministic balanced colors', () => {
   const size = 16, pixels = new Uint8ClampedArray(size * size * 4);
@@ -31,12 +31,10 @@ test('equally bright color boundaries retain strong contours', () => {
   assert.ok(weights.get(8)! > weights.get(12)! * 2);
 });
 
-test('missing and canceled artwork use the bounded music-note fallback', async () => {
+test('missing and canceled artwork yield no image', async () => {
   const controller = new AbortController();
-  assert.equal(await loadPlateArtwork('', controller.signal), musicNoteArtwork);
-  controller.abort(); assert.equal(await loadPlateArtwork('unused', controller.signal), musicNoteArtwork);
-  assert.ok(musicNoteArtwork.grains.length > 1000);
-  assert.ok(musicNoteArtwork.grains.length <= 128 * 128 * 4);
+  assert.equal(await loadPlateArtwork('', controller.signal), undefined);
+  controller.abort(); assert.equal(await loadPlateArtwork('unused', controller.signal), undefined);
 });
 
 test('a failed or canceled image load settles safely and detaches its callbacks', async () => {
@@ -50,10 +48,10 @@ test('a failed or canceled image load settles safely and detaches its callbacks'
   try {
     const controller = new AbortController();
     const canceled = loadPlateArtwork('old-cover', controller.signal);
-    controller.abort(); assert.equal(await canceled, musicNoteArtwork);
+    controller.abort(); assert.equal(await canceled, undefined);
     assert.equal(images[0].src, ''); assert.equal(images[0].onload, null);
     const failed = loadPlateArtwork('broken-cover', new AbortController().signal);
-    images[1].onerror!(); assert.equal(await failed, musicNoteArtwork);
+    images[1].onerror!(); assert.equal(await failed, undefined);
     assert.equal(images[1].onload, null); assert.equal(images[1].onerror, null);
   } finally {
     if (previous) Object.defineProperty(globalThis, 'Image', previous);

@@ -149,30 +149,46 @@ test('Highway palette evolves continuously across minute boundaries and wraparou
   assert.ok(Number.isFinite(highwayHue(NaN)));
 });
 
+const plateCover = { width: 2, height: 2, grains: new Float32Array([
+  .25, .25, 1, 0,  .75, .25, 1, 1,  .25, .75, 1, 2,  .75, .75, 1, 3,
+]) };
+
+test('Resonance Plate paints only the background before loading or after clearing a cover', async () => {
+  const { drawArtScene } = await import('../stems/player/visuals/artScenes');
+  const s = surface(640, 360), voices = stemRoles.map(role => voice(role));
+  for (const artwork of [undefined, plateCover, undefined]) {
+    s.reset();
+    drawArtScene('resonance-plate', s.canvas, voices, 1, true, artwork);
+    if (artwork) assert.ok(s.read().marks > 1);
+    else assert.equal(s.read().marks, 1);
+  }
+});
+
 const artModes = ['signal-loom', 'ink-tank', 'resonance-plate', 'glassworks', 'beach', 'aquarium', 'scuba', 'rock-show', 'disco-ball', 'hippie-mirage'] as const;
 for (const mode of artModes) test(`${mode} is bounded at full height, supports solos and clears every muted layer`, async () => {
   const { drawArtScene, resetArtScene } = await import('../stems/player/visuals/artScenes');
+  const artwork = mode === 'resonance-plate' ? plateCover : undefined;
   for (const [width, height] of [[360, 210], [1600, 360], [2400, 1200]]) {
     const s = surface(width, height), voices = stemRoles.map(role => voice(role));
     for (let frame = 0; frame < 120; frame++) {
-      s.reset(); drawArtScene(mode, s.canvas, voices, frame / 60, true);
+      s.reset(); drawArtScene(mode, s.canvas, voices, frame / 60, true, artwork);
       assert.equal(s.read().depth, 0); assert.ok(s.read().operations < 6500, `${mode}: ${s.read().operations}`);
     }
     voices.forEach(v => { v.audible = false; });
-    s.reset(); drawArtScene(mode, s.canvas, voices, 2, true);
+    s.reset(); drawArtScene(mode, s.canvas, voices, 2, true, artwork);
     const silentMarks = s.read().marks;
     // Scenes with a persistent backdrop still draw it in silence.
     if (mode === 'aquarium' || mode === 'scuba') assert.ok(silentMarks > 100);
     else if (mode === 'rock-show' || mode === 'disco-ball' || mode === 'hippie-mirage') assert.ok(silentMarks > 1);
     else assert.equal(silentMarks, 1);
     for (const [index, v] of voices.entries()) {
-      v.audible = true; s.reset(); drawArtScene(mode, s.canvas, voices, 2.1 + index / 60, true);
+      v.audible = true; s.reset(); drawArtScene(mode, s.canvas, voices, 2.1 + index / 60, true, artwork);
       if (mode === 'resonance-plate' && v.input) assert.equal(s.read().marks, 1, 'Original must not light Resonance Plate');
       else assert.ok(s.read().marks > silentMarks, `${mode} should draw ${v.name}`);
       v.audible = false;
     }
     for (const time of [2.1, 2.1, 1, 4000]) {
-      s.reset(); drawArtScene(mode, s.canvas, voices, time, false);
+      s.reset(); drawArtScene(mode, s.canvas, voices, time, false, artwork);
       assert.equal(s.read().depth, 0); assert.equal(s.read().marks, silentMarks);
     }
     resetArtScene(s.canvas);

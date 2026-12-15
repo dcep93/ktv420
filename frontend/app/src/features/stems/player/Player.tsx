@@ -4,7 +4,7 @@ import { capturedMusic, fallbackMusic, type SongMusic } from './effects/music';
 import { minModulationDuration } from './effects/songAnalysis';
 import { musicForBuffers } from './effects/musicClient';
 import { useSpacePlayback } from '../../local/useSpacePlayback';
-import { loadPlateArtwork, musicNoteArtwork } from './visuals/plateArtwork';
+import { loadPlateArtwork, type PlateArtwork } from './visuals/plateArtwork';
 import { CombinedVisualizerPanel } from './CombinedVisualizerPanel';
 import { settingsForTracks } from './mixerSettings';
 import { changeStemVolume, toggleStemFlag } from './stemVolumeControl';
@@ -898,19 +898,28 @@ export default function Player({
     return () => canvases.forEach(canvas => { resetVisualizerState(canvas); resetSpectrogram(canvas); resetCombinedVisualizer(canvas); });
   }, [tracks, visualizerType]);
 
-  const plateArtwork = useRef(musicNoteArtwork);
+  const plateArtwork = useRef<PlateArtwork | undefined>(undefined);
   const artworkSrc = typeof trackMetadata?.trackArtworkSrc === 'string' ? trackMetadata.trackArtworkSrc : '';
-  const localArtwork = record.artwork;
+  const cover = record.artwork ?? artworkSrc;
   useEffect(() => {
+    plateArtwork.current = undefined;
+    visualRevision.current++;
+  }, [cover]);
+
+  useEffect(() => {
+    if (visualizerType !== 'resonance-plate' || !cover || plateArtwork.current) return;
     const controller = new AbortController();
-    plateArtwork.current = musicNoteArtwork; visualRevision.current++;
-    const localUrl = localArtwork ? URL.createObjectURL(localArtwork) : '';
-    if (visualizerType === 'resonance-plate') void loadPlateArtwork(localUrl || artworkSrc, controller.signal).then(field => {
-      if (controller.signal.aborted) return;
-      plateArtwork.current = field; visualRevision.current++;
+    const src = typeof cover === 'string' ? cover : URL.createObjectURL(cover);
+    void loadPlateArtwork(src, controller.signal).then(field => {
+      if (controller.signal.aborted || !field) return;
+      plateArtwork.current = field;
+      visualRevision.current++;
     });
-    return () => { controller.abort(); if (localUrl) URL.revokeObjectURL(localUrl); };
-  }, [artworkSrc, localArtwork, visualizerType]);
+    return () => {
+      controller.abort();
+      if (typeof cover !== 'string') URL.revokeObjectURL(src);
+    };
+  }, [cover, visualizerType]);
 
   useEffect(() => {
     const taps = new Map<string, StereoTap>();

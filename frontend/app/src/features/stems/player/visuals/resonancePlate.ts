@@ -1,6 +1,6 @@
 import { stemRoles, type ArtFrame } from './artSceneState';
 import { sceneColors } from './stemScene';
-import { musicNoteArtwork, type PlateArtwork } from './plateArtwork';
+import type { PlateArtwork } from './plateArtwork';
 
 const artworkGroups = new WeakMap<PlateArtwork, number[][]>();
 function groupsFor(artwork: PlateArtwork) {
@@ -56,7 +56,8 @@ function plateLayers(artwork: PlateArtwork, groups: number[][], compact: boolean
   return cached;
 }
 
-export function drawPlate({ c, w, h, state }: ArtFrame, artwork: PlateArtwork = musicNoteArtwork) {
+export function drawPlate({ c, w, h, state }: ArtFrame, artwork?: PlateArtwork) {
+  if (!artwork) return;
   const scale = Math.min(w * .9 / artwork.width, h * .91 / artwork.height);
   const width = artwork.width * scale, height = artwork.height * scale;
   const left = (w - width) / 2, top = (h - height) / 2;
