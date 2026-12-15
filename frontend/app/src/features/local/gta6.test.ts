@@ -5,6 +5,9 @@ import { coupeProjection, roadHeading } from '../stems/player/visuals/gta6Car';
 import { drawGta6, resetGta6 } from '../stems/player/visuals/gta6';
 import type { StemVoice } from '../stems/player/visuals/stemScene';
 import { drawCombinedVisualizer } from '../stems/player/visuals/combinedVisualizers';
+import { motor } from '../stems/player/visuals/cinema/motor';
+import { partyRide } from '../stems/player/visuals/cinema/drive';
+import { createMusicalMotion } from '../stems/player/visuals/musicalMotion';
 import { visualizerOptions } from '../stems/player/visualizerOptions';
 
 test('GTA 6 Zoom immediately follows GTA 6 and Signal Loom is retired from the picker',()=>{
@@ -278,4 +281,22 @@ test('Zoom follows the lane continuously through both directions of steering', a
     previous = yaw;
   }
   assert.ok(left < -.16 && right > .16);
+});
+
+test('roadside bulbs fade toward the horizon even at the peak of a drum hit', () => {
+  for (const mode of ['highway','gta-6','gta-party']) {
+    const w = 1280, h = 720, t = .36;
+    const r = recordingCanvas(w,h);
+    const m = createMusicalMotion();
+    m.levels.drums = 1;
+    motor({c:r.canvas.getContext('2d')!, w,h,t,m,kick:1}, mode === 'highway',
+      mode === 'gta-party' ? partyRide(t,w/h) : undefined);
+    const prefix = 'rgba(255,242,188,';
+    const bulbs = r.take().flatMap(([key,value]) =>
+      key === 'fillStyle' && typeof value === 'string' && value.startsWith(prefix)
+        ? [Number(value.slice(prefix.length,-1))] : []);
+    assert.ok(bulbs.length > 8);
+    assert.ok(bulbs[0] < .05 && bulbs.at(-1)! > .95, mode);
+    assert.ok(bulbs.every((alpha,i) => i === 0 || alpha >= bulbs[i-1]), mode);
+  }
 });

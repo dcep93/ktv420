@@ -1,3 +1,4 @@
+import { streetlightGain } from './cinema/drive';
 import { gta6HitPulse } from './gta6Effects';
 import { GTA6_CYCLE, GTA6_INTERVALS, gta6Point, gta6RoadSlope, gta6Sections, gta6Tunnel, type Gta6Point, type Gta6View } from './gta6Route';
 import { seed } from './stemScene';
@@ -70,6 +71,7 @@ function building(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,side:n
 function streetlight(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,side:number,l:Gta6Lights) {
   const p=(s:number,y:number)=>gta6Point(v,d,z,s,y),foot=p(side*1.32,0),top=p(side*1.32,8),tip=p(side*.92,8.1);
   stroke(c,[foot,top,tip],'#354158',Math.max(.7,foot.scale*.1));
+  c.save(); c.globalAlpha=streetlightGain(z);
   stroke(c,[p(side*.94,8.08),p(side*1.12,8.08)],rgba('255,231,190',.1+l.drums*.9),Math.max(1,foot.scale*.1));
   const radius=Math.max(1,foot.scale*(.3+l.drums*.32));
   const glow=c.createRadialGradient(tip.x,tip.y,0,tip.x,tip.y,radius*5);
@@ -77,6 +79,7 @@ function streetlight(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,sid
   c.fillStyle=glow;c.fillRect(tip.x-radius*5,tip.y-radius*5,radius*10,radius*10);
   const a=gta6Point(v,d,z,side*.81),b=gta6Point(v,d,z+15,side*.86);
   polygon(c,[{...a,x:a.x-foot.scale*.22},{...a,x:a.x+foot.scale*.22},{...b,x:b.x+b.scale*.12},{...b,x:b.x-b.scale*.12}],rgba('86,183,227',.01+l.drums*.24));
+  c.restore();
 }
 
 function portal(c:CanvasRenderingContext2D,v:Gta6View,d:number,z:number,l:Gta6Lights) {

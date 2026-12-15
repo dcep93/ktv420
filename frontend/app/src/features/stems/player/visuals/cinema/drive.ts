@@ -4,6 +4,14 @@ import { midtown } from './midtown';
 export const highwaySpeed = 9,
   citySpeed = 21;
 export const partyHeight = 1.74;
+
+// Keep passing lamps at full intensity. The distant bulbs converge on a
+// handful of pixels, so their additive halos need to fade with depth.
+const lampNear = 18, lampFalloff = 40;
+export function streetlightGain(z: number) {
+  return 1 / (1 + (Math.max(0, z - lampNear) / lampFalloff) ** 2);
+}
+
 const turnDepth = 19,
   anticipation = 0.44;
 
@@ -216,7 +224,9 @@ vec3 scene(vec2 p){
    tar+=vec3(.74,.85,1.)*streak*exp(-abs(road-5.78)*16.)*.74;
   }
   float hit=.5+.5*cos(dist*.52);
-  tar+=vec3(1.,.59,.39)*sq(hit)*exp(-.87*abs(road-4.8))*(.05+lamp*.53+inside*hits.y*1.24);
+  // Match streetlightGain for the pools on open asphalt.
+  float spill=mix(1./(1.+sq(max(0.,z-${lampNear}.)/${lampFalloff}.)),1.,inside);
+  tar+=vec3(1.,.59,.39)*sq(hit)*exp(-.87*abs(road-4.8))*((.05+lamp*.53)*spill+inside*hits.y*1.24);
   tar+=vec3(.09,.71,1.)*B*exp(-sq(x/2.45)-sq((z-6.)/3.1))*.7;
   if(!desert)tar+=vec3(1.,.073,.12)*(.28+.39*grain)*exp(-sq((road-1.06)*3.)-sq((z-4.3)*.6));
   if(road>width){

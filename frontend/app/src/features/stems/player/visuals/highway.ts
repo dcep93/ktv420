@@ -139,9 +139,10 @@ export function drawHighway(canvas: HTMLCanvasElement, voices: StemVoice[], time
   if(drums>.001) for(let i=0;i<20;i++)for(const side of [-1,1]){
     const q=(i/20+state.travel%1)%1,p=q*q, point=highwayPoint(p,side*1.12,w,h,time);
     const height=(1+p*21)*Math.min(1.3,w/800), intensity=drums*(.4+q*.5)+pulse*.45;
-    c.strokeStyle=color(40,85,72,Math.min(.95,intensity));c.lineWidth=1+p*2;
+    const fade=Math.min(1,p*4);
+    c.strokeStyle=color(40,85,72,fade*Math.min(.95,intensity));c.lineWidth=1+p*2;
     c.beginPath();c.moveTo(point.x,point.y);c.lineTo(point.x,point.y-height);c.stroke();
-    c.fillStyle=color(40,90,82,Math.min(.8,intensity)*p);
+    c.fillStyle=color(40,90,82,Math.min(.8,intensity)*p*fade);
     c.fillRect(point.x-2-p*3,point.y-height-1-p*2,4+p*6,2+p*4);
   }
   // One tiny cluster per long stretch of road; each cactus passes only once.

@@ -1,6 +1,6 @@
 import { musicalHistory } from '../musicalMotion';
 import { destination } from './destinations';
-import { highwaySpeed, citySpeed, partyHeight, partyBend, type PartyRide } from './drive';
+import { highwaySpeed, citySpeed, streetlightGain, partyHeight, partyBend, type PartyRide } from './drive';
 import { glow, type Frame } from './foreground';
 import { drawCoupe, roadHeading } from '../gta6Car';
 
@@ -98,6 +98,7 @@ export function motor(frame: Frame, desert: boolean, ride?: PartyRide) {
     if (!desert && (travel + z) % 1680 >= 1380) continue;
     const id = Math.round((z + travel) / 12);
     if (!desert && !party && id % 2) continue;
+    const gain = streetlightGain(z);
     for (const side of [-1, 1]) {
       const x = mid + side * k * (desert ? 6.12 : 6.78);
       if (x < -3 * k || x > w + 3 * k) continue;
@@ -147,9 +148,9 @@ export function motor(frame: Frame, desert: boolean, ride?: PartyRide) {
         top,
         Math.max(2, k * (0.8 + chase * 1.5)),
         party ? (side > 0 ? '#ff4285' : '#67d8ff') : '#ff9a49',
-        0.19 + 0.38 * drums + chase,
+        gain * Math.min(1, 0.19 + 0.38 * drums + chase),
       );
-      c.fillStyle = 'rgba(255,242,188,' + Math.min(1, 0.4 + drums + 0.84 * chase) + ')';
+      c.fillStyle = 'rgba(255,242,188,' + gain * Math.min(1, 0.4 + drums + 0.84 * chase) + ')';
       c.fillRect(cx - 0.14 * k, top, Math.max(1, k * 0.28), Math.max(1, k * 0.11));
     }
   }
