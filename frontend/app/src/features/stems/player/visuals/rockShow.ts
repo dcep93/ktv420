@@ -18,7 +18,7 @@ export function drawRockShow({ c, w, h, state }: ArtFrame) {
   // The drum envelope already has a fast attack and short release. Drive
   // every amber light from it together, leaving room for louder accents.
   const drumLight = drums * (0.4 + 0.6 * drums);
-  const low = musicalPulse(music, 'bass', 6);
+  const low = Math.min(bass, musicalPulse(music, 'bass', 6));
   const unit = Math.min(w / 1.54, h);
   const floor = h * 0.846;
   const span = Math.max(w * 0.56, w - h * 0.76);

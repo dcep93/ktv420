@@ -41,7 +41,7 @@ test('plate softens short hits and lingers through gaps before fading to silence
   scene.setAmplitude(0);
   for (let frame = 4; frame < 9; frame++) scene.draw(frame / 60);
   const tail = scene.draw(9 / 60);
-  assert.ok(tail > peak * .7 && tail < peak * .8, 'a 100 ms gap retains a visible, fading image');
+  assert.ok(tail > peak * .4 && tail < peak * .45, 'a 100 ms gap retains a visible, fading image');
   let previous = tail;
   for (let frame = 10; frame <= 183; frame++) {
     const current = scene.draw(frame / 60);
@@ -61,7 +61,7 @@ test('rapid repeated hits sustain the artwork instead of flashing on and off', (
   }
   const peak = Math.max(...settled), trough = Math.min(...settled);
   assert.ok(peak > .1, 'repeated hits must remain clearly visible');
-  assert.ok(trough > peak * .8, 'short gaps must not blink the artwork off');
+  assert.ok(trough > peak * .64, 'short gaps must not blink the artwork off');
 });
 
 test('plate attack and release agree at 30, 60 and 120 fps', () => {

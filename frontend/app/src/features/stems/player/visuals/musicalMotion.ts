@@ -1,5 +1,5 @@
 import { bandLevel, visualRms, waveform } from './analysis';
-import { stemRole, vocalLight, type StemVoice } from './stemScene';
+import { lightRate, stemRole, vocalLight, type StemResponse, type StemVoice } from './stemScene';
 
 export const musicalRoles = ['drums', 'bass', 'vocals', 'other'] as const;
 export type MusicalRole = typeof musicalRoles[number];
@@ -20,7 +20,7 @@ function clear(g: ReturnType<typeof gesture>) {
   g.times.fill(0); g.strengths.fill(0); g.history.fill(0);
 }
 /** Fixed absolute response; neither solo status nor a running peak scales brightness. */
-export function updateMusicalMotion(s: MusicalMotion, voices: readonly StemVoice[], time: number, playing: boolean) {
+export function updateMusicalMotion(s: MusicalMotion, voices: readonly StemVoice[], time: number, playing: boolean, lighting?: StemResponse) {
   time = Number.isFinite(time) ? Math.max(0, time) : 0;
   const reset = s.lastTime < 0 || time < s.lastTime || time - s.lastTime > .5;
   const dt = reset ? 0 : Math.min(.1, Math.max(0, time - s.lastTime));
@@ -54,7 +54,9 @@ export function updateMusicalMotion(s: MusicalMotion, voices: readonly StemVoice
     if (!playing && !reset) continue;
     const attack = role === 'drums' ? 55 : role === 'bass' ? 20 : 13;
     const release = role === 'drums' ? 24 : role === 'bass' ? 4.5 : 5;
-    s.levels[role] += (target - s.levels[role]) * (reset ? 1 : 1 - Math.exp(-dt * (target > s.levels[role] ? attack : release)));
+    const rate = lighting && role !== 'drums' ? lightRate(lighting, s.levels[role], target)
+      : target > s.levels[role] ? attack : release;
+    s.levels[role] += (target - s.levels[role]) * (reset ? 1 : 1 - Math.exp(-dt * rate));
     const onset = target - g.reference;
     const interval = role === 'drums' ? .1 : role === 'vocals' ? .45 : .25;
     if (onset < (role === 'drums' ? .006 : .025)) g.armed = true;

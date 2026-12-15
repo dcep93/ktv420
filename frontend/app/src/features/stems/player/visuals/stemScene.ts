@@ -13,7 +13,16 @@ export function vocalLight(previous: number, vocals: number, dt: number) {
 export const stemRoles = ['drums', 'bass', 'vocals', 'other', 'original'] as const;
 export type StemRole = typeof stemRoles[number];
 export type StemVoice = { name: string; input: boolean; analyser: AnalyserNode; audible: boolean; stereoRms?: number };
-export type StemResponse = { attack: number; release: number };
+export type StemResponse = { attack: number; release: number; gapRelease: number };
+// Rates per second. Smooth small variations within notes, then shorten the tail
+// as the calibrated signal approaches silence. Quiet notes keep their level.
+export const lampResponse = { attack: 26, release: 10, gapRelease: 23 };
+export function lightRate(response: StemResponse, previous: number, target: number) {
+  if (target > previous) return response.attack;
+  const quiet = Math.max(0, 1 - target / .12);
+  return response.release + (response.gapRelease - response.release) * quiet;
+}
+
 export function stemRole(name: string, input: boolean): StemRole {
   if (input) return 'original';
   const stem = name.replace(/\.(mp3|wav)$/i, '').toLowerCase();
@@ -48,7 +57,7 @@ export function updateStemScene(state: StemSceneState, voices: readonly StemVoic
   for (const role of stemRoles) {
     // Explicit mute/solo clears the layer immediately, not just its new emissions.
     const enabled = voices.some(voice => voice.audible && stemRole(voice.name, voice.input) === role);
-    const rate = response ? (state.targets[role] > state.levels[role] ? response.attack : response.release) : 9;
+    const rate = response ? lightRate(response, state.levels[role], state.targets[role]) : 9;
     const elapsed = response ? dt : Math.max(.016, dt);
     state.levels[role] = enabled ? state.levels[role] + (state.targets[role] - state.levels[role]) *
       (reset ? 1 : playing ? 1 - Math.exp(-elapsed * rate) : .25) : 0;

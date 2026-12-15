@@ -8,10 +8,15 @@ export function spherePoint(latitude: number, longitude: number) {
 export function mirrorLight(x: number, y: number, z: number) {
   return 0.09 + 0.91 * Math.max(0, x * -0.46 + y * -0.55 + z * 0.7);
 }
+// Keep some contrast through the mirror's brightening curve, even when a
+// sustained instrument only dips partway between notes.
+function tileLight(level: number) {
+  return level * (0.62 + 0.6 * level);
+}
 export function drawDiscoBall({ c, w, h, state }: ArtFrame) {
   const music = state.music;
   const hit = musicalPulse(music, 'drums', 15),
-    bass = Math.min(1, music.levels.bass + musicalPulse(music, 'bass', 5) * 0.3);
+    bass = Math.min(1, music.levels.bass * (1 + musicalPulse(music, 'bass', 10) * 0.3));
   const t = state.time,
     radius = Math.min(w * 0.28, h * 0.35),
     cx = w * 0.5,
@@ -58,7 +63,7 @@ export function drawDiscoBall({ c, w, h, state }: ArtFrame) {
       if (center.z <= 0.015) continue;
       const role = stemRoles[Math.floor(seed(row * cols + col + 73) * 4)],
         raw = music.levels[role as keyof typeof music.levels];
-      const level = role === 'drums' ? Math.min(1, raw * 0.12 + hit) : raw;
+      const level = role === 'drums' ? Math.min(1, raw * 0.12 + hit) : tileLight(raw);
       if (level < 0.001) continue;
       const light = mirrorLight(center.x, center.y, center.z);
       c.beginPath();
@@ -113,14 +118,14 @@ export function drawDiscoBall({ c, w, h, state }: ArtFrame) {
     if (i % 3 === 0) continue;
     const isDrum = i % 3 === 1;
     const role = isDrum ? 'drums' : 'other';
-    const level = isDrum ? hit : music.levels.other;
+    const level = isDrum ? hit : tileLight(music.levels.other);
     if (level < 0.001) continue;
     const a = seed(i + 771) * Math.PI * 2 + rotation * 0.75;
     const x = cx + Math.sin(a) * w * (0.2 + seed(i + 13) * 0.35),
       y = h * (0.13 + seed(i + 45) * 0.62);
     const gap = Math.hypot(x - cx, y - cy) - radius;
     if (gap < radius * 0.1) continue;
-    const r = isDrum ? 1 + hit * 4 : 1 + music.texture[i % 3] * 5;
+    const r = isDrum ? 1 + hit * 4 : 1 + music.texture[Math.floor(i / 3) % music.texture.length] * 5;
     c.fillStyle = color(role, level * 0.7);
     c.beginPath();
     c.arc(x, y, r, 0, Math.PI * 2);

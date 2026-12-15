@@ -4,7 +4,7 @@ import { drawAquarium } from './aquarium';
 import { drawRockShow } from './rockShow';
 import { drawDiscoBall } from './discoBall';
 import { beginVisualizer } from './canvas';
-import type { StemVoice } from './stemScene';
+import { lampResponse, type StemVoice } from './stemScene';
 import { createArtState, updateArtState, type ArtState } from './artSceneState';
 import { drawLoom } from './signalLoom';
 import { drawInk } from './inkTank';
@@ -15,18 +15,21 @@ import { drawGlass } from './glassworks';
 
 export type ArtScene = 'hippie-mirage' | 'signal-loom' | 'ink-tank' | 'resonance-plate' | 'glassworks' | 'beach' | 'aquarium' | 'scuba' | 'rock-show' | 'disco-ball';
 const states = new WeakMap<HTMLCanvasElement, { mode: ArtScene; state: ArtState }>();
-// A gentle rise and lingering release keep the artwork stable between hits.
-// Rates are per second, before the plate's mix-aware brightness curve.
-const plateResponse = { attack: 24, release: 3 };
+// The plate's energy weighting already exaggerates dips within a mix.
+const plateResponse = { attack: 24, release: 3, gapRelease: 8.5 };
 export function resetArtScene(canvas: HTMLCanvasElement) { states.delete(canvas); }
 export function drawArtScene(mode: ArtScene, canvas: HTMLCanvasElement, voices: StemVoice[], time: number, playing: boolean, artwork?: PlateArtwork) {
   const surface = beginVisualizer(canvas); if (!surface) return;
   let entry = states.get(canvas);
   if (!entry || entry.mode !== mode) { entry = { mode, state: createArtState() }; states.set(canvas, entry); }
   const { state } = entry;
-  updateArtState(state, voices, time, playing, mode === 'resonance-plate' ? plateResponse : undefined);
+  const response = mode === 'resonance-plate' ? plateResponse : mode === 'glassworks' ? lampResponse : undefined;
+  updateArtState(state, voices, time, playing, response);
   const underwater = mode === 'aquarium' || mode === 'scuba';
-  if (underwater || mode === 'hippie-mirage' || mode === 'rock-show' || mode === 'disco-ball' || mode === 'ink-tank') updateMusicalMotion(state.music, voices, time, playing);
+  const lamps = mode === 'rock-show' || mode === 'disco-ball';
+  if (lamps || underwater || mode === 'hippie-mirage' || mode === 'ink-tank') {
+    updateMusicalMotion(state.music, voices, time, playing, lamps ? lampResponse : undefined);
+  }
   const { context: c, width: w, height: h } = surface;
   try {
     c.fillStyle = surface.background; c.fillRect(0, 0, w, h);
