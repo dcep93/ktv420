@@ -17,6 +17,8 @@ function readPreferences(storage: StorageAccess, key: string): Preferences {
     const value = JSON.parse(text);
     if (!value || value.version !== 1 || typeof value.expanded !== 'boolean' ||
       (value.mixer !== null && !supportedMixer(value.mixer))) return defaults();
+    // Retired scenes remain available for recorded replays only.
+    if (value.mixer?.visualizer === 'hippie-mirage') value.mixer.visualizer = 'stem-garden';
     return {version:1,mixer:value.mixer,expanded:value.expanded};
   } catch { return defaults(); }
 }

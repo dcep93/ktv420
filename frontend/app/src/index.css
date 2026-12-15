@@ -1026,12 +1026,11 @@
 .player-visualizer-group + .player-visualizer-group { margin-top: 1rem; }
 .player-visualizer-group h3 { margin: 0 0 .5rem; color: var(--ww-text-muted); font-size: .8rem; font-weight: 600; }
 .player-visualizer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: .6rem; }
-/* Keep Signal in complete rows and the 17 scenes in groups of six on desktop. */
 @container (min-width: 58rem) {
   .player-visualizer-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 @container (min-width: 81rem) {
-  .player-visualizer-group[aria-label="Signal"] .player-visualizer-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .player-visualizer-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 .combined-visualizer canvas { display: block; width: 100%; height: clamp(210px, 30vh / var(--mixer-scale, 1), 360px); }
 .player-track-row__name:disabled { opacity: 1; cursor: default; }
@@ -1127,7 +1126,6 @@
 .sample-stem-orbit,.sample-disco-ball{background:radial-gradient(circle at 46% 47%,#fff,#e17839 19%,#4a2a67 29%,#131131 58%)}
 .sample-disco-ball{filter:hue-rotate(212deg)}
 .sample-ink-tank{background:radial-gradient(ellipse at 27% 72%,#ff8391,transparent 62%),radial-gradient(at 78% 30%,#08caaa,#39245c)}
-.sample-hippie-mirage{background:radial-gradient(circle,#ffca54 0 29%,transparent 32%),repeating-conic-gradient(#fb587d 0 10deg,#512568 12deg 21deg,#28cfbf 23deg 30deg)}
 .sample-stem-garden{background:repeating-conic-gradient(from 20deg at 50% 85%,#164f49 0 8deg,#78afa6 10deg 14deg,#ef7997 17deg 22deg)}
 .sample-rock-show,.sample-glassworks{background:repeating-conic-gradient(from 25deg at 50% 95%,#331748 0 10deg,#fcb57a 15deg 22deg,#c448aa 24deg 30deg)}
 .sample-glassworks{filter:hue-rotate(57deg)}

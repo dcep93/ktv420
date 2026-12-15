@@ -24,10 +24,10 @@ test('analysis buffers reuse storage per analyser and sample window', () => {
   assert.equal(frequencyBin(1000,48000,2048),43);
   assert.equal(frequencyBin(50000,44100,2048),1023);
 });
-test('the picker groups all 41 visuals into Signal and Scenes', () => {
-  assert.deepEqual(visualizerGroups.map(group => [group.label, group.options.length]), [['Signal', 24], ['Scenes', 17]]);
+test('the picker groups all 40 visuals into Signal and Scenes', () => {
+  assert.deepEqual(visualizerGroups.map(group => [group.label, group.options.length]), [['Signal', 24], ['Scenes', 16]]);
   assert.equal(visualizerOptions[0].value, 'time-ribbon');
-  assert.equal(visualizerOptions.length,41);
+  assert.equal(visualizerOptions.length,40);
   assert.equal(new Set(visualizerOptions.map(v=>v.value)).size,visualizerOptions.length);
 });
 
@@ -45,7 +45,6 @@ test('related visualizers stay adjacent in the picker and arrow order', () => {
     ['cascade-horizon', 'solstice-waves'],
     ['luminous-orbit', 'prism-bloom', 'ember-mandala', 'prismatic-turbine'],
     ['beach', 'aquarium', 'scuba'],
-    ['stem-garden', 'hippie-mirage'],
     ['rock-show', 'disco-ball'],
   ] as const) {
     const index = names.indexOf(group[0]);

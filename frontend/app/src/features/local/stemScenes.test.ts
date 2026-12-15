@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createStemSceneState, stemRoles, updateStemScene, type StemVoice } from '../stems/player/visuals/stemScene';
 import { drawStemScene, type NewStemScene } from '../stems/player/visuals/stemScenes';
 import { combinedVisualizers, isCombinedVisualizer } from '../stems/player/visuals/combinedVisualizers';
-import { visualizerOptions } from '../stems/player/visualizerOptions';
+import { supportsVisualizer, visualizerOptions } from '../stems/player/visualizerOptions';
 import { validSnapshot } from './recording';
 
 function voice(name: string, amplitude = .2): StemVoice {
@@ -86,7 +86,8 @@ for (const mode of modes) test(`${mode} stays bounded, supports every solo and c
 test('active combined scenes are selectable and retired scenes remain valid in recorded snapshots', () => {
   for (const [value, scene] of Object.entries(combinedVisualizers)) {
     const option = visualizerOptions.find(option => option.value === value);
-    if(value==='signal-loom')assert.equal(option,undefined);
+    assert.ok(supportsVisualizer(value));
+    if (value === 'signal-loom' || value === 'hippie-mirage') assert.equal(option, undefined);
     else{assert.ok(option); assert.equal(option.label, scene.label); assert.ok(isCombinedVisualizer(option.value));}
     assert.ok(validSnapshot({ visualizer: value, tempo: 1, pitch: 0, spotlight: null,
       stems: [{ name: 'vocals.mp3', input: false, volume: 1, mute: false, deafen: false, effect: 'wah', value: 0 }] }));
@@ -193,8 +194,7 @@ test('art histories are bounded, stop when paused and reset on seek; mute remove
   assert.deepEqual(state, fresh);
 });
 
-test('Delay Pedal is retired from picker but old replay IDs work; Hollow Echoes stays', async () => {
-  const { supportsVisualizer } = await import('../stems/player/visualizerOptions');
+test('Delay Pedal is retired from picker but old replay IDs work; Hollow Echoes stays', () => {
   assert.equal(visualizerOptions.some(v => v.value === 'delay-pedal'), false);
   assert.ok(visualizerOptions.some(v => v.value === 'hollow-echoes'));
   assert.ok(supportsVisualizer('delay-pedal')); assert.equal(supportsVisualizer('unknown'), false);

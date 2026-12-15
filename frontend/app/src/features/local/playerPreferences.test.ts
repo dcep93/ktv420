@@ -16,6 +16,11 @@ test('all mixer and expanded preferences restore synchronously without an initia
   const restored=f.create();assert.deepEqual(restored.current,{version:1,mixer,expanded:true});
   restored.flush();assert.equal(f.writes(),1);assert.equal(f.timers.size,0);
 });
+test('a retired Hippie Mirage preference opens Stem Garden with the same mix', () => {
+  const saved = {version:1, mixer:{...mixer, visualizer:'hippie-mirage'}, expanded:true};
+  const restored = fixture(JSON.stringify(saved)).create().current;
+  assert.deepEqual(restored, {...saved, mixer:{...mixer, visualizer:'stem-garden'}});
+});
 test('rapid changes update memory immediately but persist only the newest snapshot',()=>{
   const f=fixture(),store=f.create();
   for(let i=0;i<20;i++)store.setMixer({...mixer,pitch:i%10});
