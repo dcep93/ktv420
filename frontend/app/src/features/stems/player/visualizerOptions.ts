@@ -9,7 +9,7 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
     { value: "pitch-ribbon", label: "Pitch Ribbon", hint: "Clear notes and volume" },
     { value: "waveform-waterline", label: "Waveform Waterline", hint: "Oscilloscope" },
     { value: "nebula-trails", label: "Nebula Trails", hint: "Glowing waveform" },
-    { value: "stereo-bloom", label: "Stereo Bloom", hint: "Left / right image" },
+    { value: "stereo-bloom", label: "Stereo Butterfly", hint: "Left / right image" },
     { value: "ripple-weave", label: "Ripple Weave", hint: "Braided Ribbons" },
     { value: "opal-current", label: "Opal Current", hint: "Opalescent Waves" },
 
