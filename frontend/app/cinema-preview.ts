@@ -15,7 +15,51 @@ const voices = ['drums', 'vocals', 'bass', 'other'].map((name, i) => ({
     getFloatTimeDomainData: (data: Float32Array) => data.fill(0.08 * (1 + Math.sin(performance.now() * 0.012 + i))),
   } as unknown as AnalyserNode,
 }));
+// Read the rendered WebGL scene, including its real stem envelopes. Use the
+// same canvas in both layouts and hold scene time fixed across comparisons.
+function checkNightCity() {
+  const view = document.createElement('canvas');
+  const ctx = view.getContext('2d', { willReadFrequently: true })!;
+  view.height = 346;
+  const draw = (drums: number, vocals: number) => {
+    const stems = [drums, vocals].map((value, i) => ({
+      ...voices[i],
+      analyser: { fftSize: 2048, getFloatTimeDomainData: (a: Float32Array) => a.fill(value) } as unknown as AnalyserNode,
+    }));
+    drawCinema('night-city', view, [], 1.9, true);
+    drawCinema('night-city', view, stems, 1.96, true);
+    drawCinema('night-city', view, stems, 2, true);
+  };
+  const red = (x: number, y: number, w: number, h: number) => {
+    const pixels = ctx.getImageData(x, y, w, h).data;
+    let sum = 0;
+    for (let i = 0; i < pixels.length; i += 4) sum += pixels[i];
+    return sum / (w * h);
+  };
+  for (const width of [616, 1884]) {
+    view.width = width;
+    draw(0, 0);
+    const moon = ctx.getImageData(Math.round(width * .164) - 14, 42, 28, 28).data;
+    const xs = new Set<number>(), ys = new Set<number>();
+    for (let i = 0; i < 28 * 28; i++) if (moon[i * 4] > 200) {
+      xs.add(i % 28); ys.add(Math.floor(i / 28));
+    }
+    if (xs.size < 17 || Math.abs(xs.size - ys.size) > 1) throw Error('Night City moon distorted');
+    const crown = () => red(width / 2 - 16, 106, 10, 30);
+    const river = () => red(0, 235, width, 50);
+    const dark = crown(), still = river();
+    draw(0, .13);
+    if (dark > 45 || crown() < dark + 65) throw Error('Chrysler vocal lighting lost contrast');
+    draw(.13, 0);
+    if (crown() > dark + 2 || river() < still + 7) throw Error('Night City drum reflections missing or spilling into the crown');
+  }
+  return 'Night City resize and lighting passed | ';
+}
 resizeVisualizer(canvas);
+if (drawCinema('night-city', canvas, [], 0, false)) {
+  try { output.textContent = checkNightCity(); }
+  catch (error) { output.textContent = String(error); throw error; }
+}
 const next = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
 for (const type of ['beach', 'aquarium','scuba', 'highway', 'gta-6', 'gta-party', 'stem-weather', 'night-city', 'kaleidoscope'] as const) {
   const start = await next();

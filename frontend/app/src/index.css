@@ -1053,7 +1053,8 @@
 .demo-page .player-record-button, .demo-page .player-song-heading > div, .demo-page .player-transport-button:has(.player-transport-icon--previous), .demo-page .player-transport-button:has(.player-transport-icon--next){display:none}
 .combined-visualizer{position:relative;isolation:isolate}
 .scene-world{position:absolute;inset:0;z-index:-1;pointer-events:none}
-.combined-visualizer .scene-sky {width:100%;height:100%;display:block}
+/* Keep the previous GPU frame proportional until the resized frame arrives. */
+.combined-visualizer .scene-sky {width:100%;height:100%;display:block;object-fit:cover}
 .iframe-overlay-header {grid-template-rows:auto auto; gap:5px; padding:10px 14px 12px}
 .iframe-status-slot:empty {display:none}
 .iframe-actions-shell {width:min(960px,100%)}

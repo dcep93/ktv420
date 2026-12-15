@@ -8,8 +8,17 @@ float panes(vec2 p, float seed, float density){
  float glass=(1.-smoothstep(.26,.45,edge.x))*(1.-smoothstep(.16,.36,edge.y));
  return glass*step(density,light)*(.58+.42*hash(vec2(room.y,seed)));
 }
-vec3 tower(vec3 city,vec2 p,float cx,float halfWidth,float height,int kind){
+vec3 tower(vec3 city,vec2 p,float cx,float halfWidth,float height,int kind,bool waterfront){
  float u=(p.x-cx)/halfWidth, a=abs(u), v=p.y/height;
+ // Keep the steel silhouette in the dark. Light the air around each
+ // crown on syllables, even when the spire itself is only a pixel wide.
+ // Preserve contrast at the loud end of sustained vocals.
+ float voice=vocalLight*(.46+.54*sq(vocalLight));
+ if(waterfront && kind<=3 && a<3.5 && v>.38 && v<1.45){
+  vec3 tint=kind==3?vec3(.32,.65,1.):kind==2?vec3(1.,.57,.68):vec3(1.,.45,.24);
+  float mist=exp(-sq(u*.68)-sq((v-.78)*5.5));
+  city+=tint*voice*(.21*mist+.36*exp(-sq(u*1.7)-sq((v-.91)*10.)));
+ }
  if(a>1.2 || v<0. || v>1.03)return city;
  float roof=1.;
  vec3 trim=vec3(0.);
@@ -28,6 +37,10 @@ vec3 tower(vec3 city,vec2 p,float cx,float halfWidth,float height,int kind){
   float teeth=abs(fract(u*4.)-.5);
   trim=vec3(1.,.896,.68)*smoothstep(.61,.69,v)*(.31+.86*step(teeth,fract(arcs)*.51));
   if(v>.886)trim=vec3(.95,.87,.68);
+  if(waterfront){
+   trim*=mix(vec3(1.,.46,.72),vec3(1.,.96,.91),voice);
+   trim*=.48+.75*smoothstep(.1,.76,voice+.17*cos(arcs*PI));
+  }
  }else if(kind==3){
   // One Vanderbilt has asymmetric glass steps and a needle.
   roof=abs(u-.34)<.052?1.:.865+.06*u-.22*step(.54,a)-.11*step(.81,a);
@@ -47,11 +60,16 @@ vec3 tower(vec3 city,vec2 p,float cx,float halfWidth,float height,int kind){
  }
  if(a>1. || v>roof)return city;
  float pane=panes(vec2((u+1.)*columns*.5,v*floors),float(kind)*31.,kind==4?.67:.42);
- // Every view of Midtown shares the same lit rooms, crowns and reflections.
  vec3 facade=face*(.75+.25*step(-.61,u));
+ if(waterfront){
+  // The Chrysler crown is lit separately from the office floors below it.
+  if(kind==2)pane*=1.-smoothstep(.59,.65,v);
+  float flood=1.32*voice;
+  return facade+trim*flood+windows*pane*(.075+1.36*voice);
+ }
  return facade+trim*(.18+1.15*vocalLight)+windows*pane*(.16+1.13*vocalLight);
 }
-vec3 midtownView(vec2 p,vec3 sky){
+vec3 midtownView(vec2 p,vec3 sky,bool waterfront){
  float y=p.y;
  vec3 city=sky;
  // Continuous lower blocks, with no bright sky visible between foundations.
@@ -69,19 +87,24 @@ vec3 midtownView(vec2 p,vec3 sky){
    float lit=panes(vec2(u*(6.+floor(seed*9.)),y*(154.+54.*seed)),id*8.+j,.41+.12*seed);
    vec3 tint=mix(vec3(.5,.76,1.),vec3(.99,.68,.36),hash(vec2(id,9.*j)));
    float light=.15+.17*seed+vocalLight*(.94+.54*seed);
+   if(waterfront){
+    // Different banks of windows break through at different vocal levels.
+    float rooms=smoothstep(.18*seed,.87+.22*seed,vocalLight);
+    light=.13+.15*seed+rooms*(.88+.52*seed);
+   }
    block+=tint*lit*light;
    block+=vec3(.36,.41,.69)*O*exp(-340.*abs(roof-y))*(.32+.53*seed);
    city=mix(city,block,.68+.155*j);
   }
   if(i==0){
-   city=tower(city,p,-.39,.043,.46,1);
-   city=tower(city,p,-.032,.033,.414,2);
-   city=tower(city,p,.060,.047,.552,3);
-   city=tower(city,p,.517,.018,.445,6);
+   city=tower(city,p,-.39,.043,.46,1,waterfront);
+   city=tower(city,p,-.032,.033,.414,2,waterfront);
+   city=tower(city,p,.060,.047,.552,3,waterfront);
+   city=tower(city,p,.517,.018,.445,6,waterfront);
   }
   if(i==1){
-   city=tower(city,p,.31,.048,.444,5);
-   city=tower(city,p,-.181,.073,.309,4);
+   city=tower(city,p,.31,.048,.444,5,waterfront);
+   city=tower(city,p,-.181,.073,.309,4,waterfront);
   }
  }
  // Shoreline of the FDR Drive, piers and the low UN Assembly building.
@@ -89,7 +112,7 @@ vec3 midtownView(vec2 p,vec3 sky){
  if(p.x>-.175 && p.x<.017 && y<hall)city=vec3(.26,.25,.26)+vec3(.31,.25,.18)*(.23+1.2*vocalLight)*step(.63,fract(p.x*206.));
  float deck=y-.023-.003*sin(p.x*6.);
  if(deck<.003)city*=.44;
- city+=vec3(.99,.68,.39)*exp(-abs(deck-.006)*367.)*(.19+pow(.5+.5*cos(p.x*234.),6.)*(.73+D));
+ city+=vec3(.99,.68,.39)*exp(-abs(deck-.006)*367.)*(.19+pow(.5+.5*cos(p.x*234.),6.)*(.73+(waterfront?0.:D)));
  city+=vec3(.96,.54,.3)*exp(-abs(deck)*680.)*pow(.5+.5*sin(p.x*81.+t*1.7),8.);
  return city;
 }

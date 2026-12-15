@@ -61,6 +61,25 @@ vec3 scene(vec2 p){
 export const harbor =
   midtown +
   `
+// Lamps on the distant piers and their broken reflections share a fixed
+// horizontal position. The drum transient lights them without moving the view.
+vec3 pierLights(float x,float water,float ripple){
+ float pier=floor(x*8.);
+ float seed=hash(vec2(pier,38.));
+ float dx=fract(x*8.)-(.28+.44*seed);
+ vec3 amber=mix(vec3(1.,.34,.14),vec3(1.,.79,.38),seed);
+ float beat=kick*(.55+.45*kick);
+ if(water<=0.){
+  float dy=water+.019+.009*seed;
+  float pool=exp(-sq(dx*3.6)-sq(dy*56.));
+  float lamp=exp(-sq((abs(dx)-.055)*37.)-sq(dy*310.));
+  return amber*beat*(.57*pool+2.7*lamp);
+ }
+ float width=.09+water*.39;
+ float reflection=exp(-sq(dx/width)-water*7.);
+ float glints=pow(sat(.44+ripple*1.55),3.);
+ return amber*beat*reflection*(.24+glints*2.6);
+}
 vec3 scene(vec2 p){
  float water=.333-p.y;
  float y=abs(water);
@@ -85,12 +104,13 @@ vec3 scene(vec2 p){
  float scale=clamp(.94/aspect,1.,2.1);
  // Let the distant banks recede beyond the familiar central view.
  float haze=smoothstep(.75,2.55,abs(x))*(.22+.18*noise(vec2(x*3.,2.)));
- col=mix(midtownView(sky*scale,col),col,haze);
+ col=mix(midtownView(sky*scale,col,true),col,haze);
  col+=vec3(.086,.072,.137)*exp(-6.*abs(y-.16));
  if(water>0.){
   col=mix(vec3(.013,.031,.096),col,(.68+.2*ripple)*exp(-water*2.));
   col+=col*B*(1.23+ripple)*smoothstep(.0,.09,water);
   col+=vec3(.09,.55,.87)*B*pow(.5+ripple,5.);
  }
+ if(kick>0. && water>-.10)col+=pierLights(x*scale,water*scale,ripple);
  return col;
 }`;

@@ -121,7 +121,7 @@ vec3 scene(vec2 p){
    cityPoint.x+=ripple*(.024+.31*cityPoint.y);
    cityPoint.y*=1.27+ripple*.61;
   }
-  sky=midtownView(cityPoint,sky);
+  sky=midtownView(cityPoint,sky,false);
   if(y<0.)sky=mix(vec3(.006,.013,.046),sky,.49*exp(y*8.));
  }
  vec3 col=sky;
