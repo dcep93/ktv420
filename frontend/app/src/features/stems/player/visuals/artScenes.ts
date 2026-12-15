@@ -35,9 +35,7 @@ export function drawArtScene(mode: ArtScene, canvas: HTMLCanvasElement, voices: 
     else if (mode === 'ink-tank') drawInk(frame);
     else if (mode === 'resonance-plate') drawPlate(frame, artwork);
     else if (mode === 'beach') drawBeach(frame);
-    else if (underwater) {
-      if (state.enabled.some(Boolean)) drawAquarium(frame, mode === 'scuba');
-    }
+    else if (underwater) drawAquarium(frame, mode === 'scuba');
     else if (mode === 'rock-show') drawRockShow(frame);
     else if (mode === 'disco-ball') drawDiscoBall(frame);
     else if (mode === 'hippie-mirage') drawMirage(frame);

@@ -161,7 +161,8 @@ for (const mode of artModes) test(`${mode} is bounded at full height, supports s
     s.reset(); drawArtScene(mode, s.canvas, voices, 2, true);
     const silentMarks = s.read().marks;
     // Scenes with a persistent backdrop still draw it in silence.
-    if (mode === 'rock-show' || mode === 'disco-ball' || mode === 'hippie-mirage') assert.ok(silentMarks > 1);
+    if (mode === 'aquarium' || mode === 'scuba') assert.ok(silentMarks > 100);
+    else if (mode === 'rock-show' || mode === 'disco-ball' || mode === 'hippie-mirage') assert.ok(silentMarks > 1);
     else assert.equal(silentMarks, 1);
     for (const [index, v] of voices.entries()) {
       v.audible = true; s.reset(); drawArtScene(mode, s.canvas, voices, 2.1 + index / 60, true);
@@ -236,53 +237,58 @@ test('underwater scenes keep balanced, finite geometry on long swims and seeks',
   }
 });
 
-test('underwater lighting catches attacks before the swimmers follow, then clears on mute', async () => {
-  const { swimStroke, waterLight } = await import('../stems/player/visuals/cinema/ocean');
+test('underwater lighting catches attacks and clears on mute', async () => {
+  const { waterLight } = await import('../stems/player/visuals/cinema/ocean');
   const { createMusicalMotion, updateMusicalMotion } = await import('../stems/player/visuals/musicalMotion');
   for (const fps of [30, 60, 120]) {
     const m = createMusicalMotion();
     const voices = ['drums', 'bass', 'other'].map(role => voice(role));
     updateMusicalMotion(m, [], 0, true);
     updateMusicalMotion(m, voices, 1 / fps, true);
-    assert.equal(swimStroke(m, 'bass', 0), 0);
-    assert.equal(swimStroke(m, 'drums', 0), 0);
     updateMusicalMotion(m, voices, 2 / fps, true);
     const attack = waterLight(m);
     assert.ok(attack.bass > .4 && attack.other > .3);
-    for (let i = 3; i <= 1 + fps / 10; i++) updateMusicalMotion(m, voices, i / fps, true);
-    const stroke = swimStroke(m, 'bass', 0);
-    assert.ok(stroke > .5 && stroke < .8);
-    assert.equal(swimStroke(m, 'bass', .12), 0, 'the back of the school waits its turn');
-    assert.ok(swimStroke(m, 'drums', 0) > .9);
     updateMusicalMotion(m, voices, m.time, false);
-    assert.equal(swimStroke(m, 'bass', 0), stroke);
+    assert.deepEqual(waterLight(m), attack);
     updateMusicalMotion(m, [], m.time, false);
-    assert.equal(swimStroke(m, 'bass', 0), 0);
-    assert.equal(swimStroke(m, 'drums', 0), 0);
     assert.deepEqual(waterLight(m), { drums: 0, bass: 0, vocals: 0, other: 0 });
   }
 });
 
-test('overlapping underwater strokes stay bounded and relax between phrases', async () => {
-  const { swimStroke } = await import('../stems/player/visuals/cinema/ocean');
-  const { createMusicalMotion } = await import('../stems/player/visuals/musicalMotion');
-  for (const role of ['drums', 'bass'] as const) {
-    const m = createMusicalMotion();
-    const hits = m.gestures[role];
-    hits.count = 2;
-    hits.times.set([0, role === 'bass' ? .25 : .1]);
-    hits.strengths.fill(.95);
-    let previous = 0, peak = 0;
-    for (let i = 0; i <= 120; i++) {
-      m.time = i / 120;
-      const current = swimStroke(m, role, .1);
-      assert.ok(current >= 0 && current <= 1);
-      assert.ok(Math.abs(current - previous) < .15);
-      peak = Math.max(peak, current);
-      previous = current;
+test('each underwater light changes the paint without moving a swimmer or fin', async () => {
+  const { swimmers } = await import('../stems/player/visuals/cinema/ocean');
+  const dark = { bass: 0, voice: 0, beat: 0, glint: 0 };
+  function render(t: number, scuba: boolean, lights: typeof dark) {
+    const geometry: unknown[][] = [], colors: unknown[] = [];
+    const ctx = surface(960, 540).canvas.getContext('2d')!;
+    const c = new Proxy(ctx, {
+      get(target, key) {
+        if (key === 'createLinearGradient' || key === 'createRadialGradient') {
+          return () => ({ addColorStop(_at: number, color: string) { colors.push(color); } });
+        }
+        return (...args: unknown[]) => {
+          if (['translate', 'rotate', 'scale', 'moveTo', 'lineTo', 'arc', 'ellipse',
+            'quadraticCurveTo', 'bezierCurveTo'].includes(String(key))) geometry.push([key, ...args]);
+          Reflect.get(target, key)(...args);
+        };
+      },
+      set(_target, key, value) {
+        if (key === 'globalAlpha' || ((key === 'fillStyle' || key === 'strokeStyle') && typeof value === 'string')) colors.push(value);
+        return true;
+      },
+    });
+    swimmers(c, 960, 540, t, scuba, lights);
+    return { geometry, colors };
+  }
+  for (const scuba of [false, true]) {
+    const still = render(17, scuba, dark);
+    assert.ok(still.geometry.length > 100);
+    assert.notDeepEqual(render(17.1, scuba, dark).geometry, still.geometry);
+    for (const role of Object.keys(dark)) {
+      const lit = render(17, scuba, { ...dark, [role]: 1 });
+      assert.deepEqual(lit.geometry, still.geometry, role);
+      assert.notDeepEqual(lit.colors, still.colors, role);
     }
-    assert.ok(peak > .95);
-    assert.equal(previous, 0);
   }
 });
 

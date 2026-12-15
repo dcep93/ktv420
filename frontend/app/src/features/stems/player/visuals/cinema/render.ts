@@ -137,8 +137,7 @@ export function drawCinema(type: Cinema, canvas: HTMLCanvasElement, voices: Stem
   const underwater = type === 'aquarium' || type === 'scuba';
   const ease = (a: number, b: number, rate: number) =>
     !b || dt < 0 || dt > 0.5 ? b : a + (b - a) * (1 - Math.exp(-rate * dt));
-  // Underwater lights follow the existing audio envelopes. The swimmers
-  // ease into their own strokes from note times, independently of light.
+  // Underwater lights use their own envelopes. The fish swim on scene time.
   if (!underwater) {
     for (const role of musicalRoles) {
       const rate = responseRates[type] ?? (role === 'bass' ? 8 : 17);
