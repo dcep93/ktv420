@@ -10,9 +10,10 @@ import { drawLoom } from './signalLoom';
 import { drawInk } from './inkTank';
 import type { PlateArtwork } from './plateArtwork';
 import { drawPlate } from './resonancePlate';
+import { drawMirage } from './hippieMirage';
 import { drawGlass } from './glassworks';
 
-export type ArtScene = 'signal-loom' | 'ink-tank' | 'resonance-plate' | 'glassworks' | 'beach' | 'aquarium' | 'scuba' | 'rock-show' | 'disco-ball';
+export type ArtScene = 'hippie-mirage' | 'signal-loom' | 'ink-tank' | 'resonance-plate' | 'glassworks' | 'beach' | 'aquarium' | 'scuba' | 'rock-show' | 'disco-ball';
 const states = new WeakMap<HTMLCanvasElement, { mode: ArtScene; state: ArtState }>();
 // A gentle rise and lingering release keep the artwork stable between hits.
 // Rates are per second, before the plate's mix-aware brightness curve.
@@ -25,7 +26,7 @@ export function drawArtScene(mode: ArtScene, canvas: HTMLCanvasElement, voices: 
   const { state } = entry;
   updateArtState(state, voices, time, playing, mode === 'resonance-plate' ? plateResponse : undefined);
   const underwater = mode === 'aquarium' || mode === 'scuba';
-  if (underwater || mode === 'rock-show' || mode === 'disco-ball' || mode === 'ink-tank') updateMusicalMotion(state.music, voices, time, playing);
+  if (underwater || mode === 'hippie-mirage' || mode === 'rock-show' || mode === 'disco-ball' || mode === 'ink-tank') updateMusicalMotion(state.music, voices, time, playing);
   const { context: c, width: w, height: h } = surface;
   try {
     c.fillStyle = surface.background; c.fillRect(0, 0, w, h);
@@ -39,6 +40,7 @@ export function drawArtScene(mode: ArtScene, canvas: HTMLCanvasElement, voices: 
     }
     else if (mode === 'rock-show') drawRockShow(frame);
     else if (mode === 'disco-ball') drawDiscoBall(frame);
+    else if (mode === 'hippie-mirage') drawMirage(frame);
     else drawGlass(frame);
   } finally { c.restore(); }
 }

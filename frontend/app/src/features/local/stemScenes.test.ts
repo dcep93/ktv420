@@ -148,7 +148,7 @@ test('Highway palette evolves continuously across minute boundaries and wraparou
   assert.ok(Number.isFinite(highwayHue(NaN)));
 });
 
-const artModes = ['signal-loom', 'ink-tank', 'resonance-plate', 'glassworks', 'beach', 'aquarium', 'scuba', 'rock-show', 'disco-ball'] as const;
+const artModes = ['signal-loom', 'ink-tank', 'resonance-plate', 'glassworks', 'beach', 'aquarium', 'scuba', 'rock-show', 'disco-ball', 'hippie-mirage'] as const;
 for (const mode of artModes) test(`${mode} is bounded at full height, supports solos and clears every muted layer`, async () => {
   const { drawArtScene, resetArtScene } = await import('../stems/player/visuals/artScenes');
   for (const [width, height] of [[360, 210], [1600, 360], [2400, 1200]]) {
@@ -160,8 +160,8 @@ for (const mode of artModes) test(`${mode} is bounded at full height, supports s
     voices.forEach(v => { v.audible = false; });
     s.reset(); drawArtScene(mode, s.canvas, voices, 2, true);
     const silentMarks = s.read().marks;
-    // The theatre and mirror ball stay on screen when the lights go out.
-    if (mode === 'rock-show' || mode === 'disco-ball') assert.ok(silentMarks > 1);
+    // Scenes with a persistent backdrop still draw it in silence.
+    if (mode === 'rock-show' || mode === 'disco-ball' || mode === 'hippie-mirage') assert.ok(silentMarks > 1);
     else assert.equal(silentMarks, 1);
     for (const [index, v] of voices.entries()) {
       v.audible = true; s.reset(); drawArtScene(mode, s.canvas, voices, 2.1 + index / 60, true);

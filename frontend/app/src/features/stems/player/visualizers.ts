@@ -610,48 +610,6 @@ function drawLegacyVisualizer({
     }
 
     context.restore();
-  } else if (visualizerType === "hippie-mirage") {
-    const bufferLength = analyser.frequencyBinCount;
-    const dataArray = analysisBytes(analyser, bufferLength);
-    const waveformArray = analysisBytes(analyser, analyser.fftSize);
-    analyser.getByteFrequencyData(dataArray);
-    analyser.getByteTimeDomainData(waveformArray);
-
-    const radius=Math.min(width,height)*.48;
-    context.save();
-    context.translate(width/2,height/2);
-    context.fillStyle="#120e27";
-    context.fillRect(-width/2,-height/2,width,height);
-    context.lineCap="round";
-    for(let ring=0;ring<2;ring++){
-      for(let arm=0;arm<9;arm++){
-        const direction=ring ? -1 : 1;
-        const magnitude=dataArray[Math.floor(bufferLength*(.003+.43*(arm/9)**2))]/255;
-        const hue=(currentTime*14+arm*40+ring*95)%360;
-        const angle=arm*Math.PI*2/9+direction*currentTime*.28;
-        context.beginPath();
-        for(let j=0;j<=110;j++){
-          const u=j/110;
-          const sample=waveformArray[Math.floor(u*(waveformArray.length-1))]/128-1;
-          const a=angle+direction*(u*4.7+.26*Math.sin(7*u-currentTime)+.21*magnitude);
-          const reach=radius*(.035+u*.93)*(ring?.64:1);
-          const curl=6.3*u*u*u;
-          const x=reach*Math.cos(a)+u*radius*.115*Math.cos(a+curl);
-          const y=reach*Math.sin(a)+u*radius*.115*Math.sin(a+curl)+sample*radius*.029;
-          context.lineTo(x,y);
-        }
-        context.lineWidth=radius*.105;
-        context.strokeStyle=`hsla(${hue},86%,59%,${.045+.08*magnitude})`;
-        context.stroke();
-        context.lineWidth=Math.max(2,radius*.036);
-        context.strokeStyle="#1b102c";
-        context.stroke();
-        context.lineWidth=Math.max(1,radius*(.009+.012*magnitude));
-        context.strokeStyle=`hsl(${hue},91%,${59+magnitude*21}%)`;
-        context.stroke();
-      }
-    }
-    context.restore();
   } else if (visualizerType === "hollow-echoes") {
     const bufferLength = analyser.frequencyBinCount;
     const dataArray = analysisBytes(analyser, bufferLength);

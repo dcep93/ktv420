@@ -8,6 +8,7 @@ import { drawBeach } from '../stems/player/visuals/beach';
 import { drawAquarium } from '../stems/player/visuals/aquarium';
 import { drawRockShow } from '../stems/player/visuals/rockShow';
 import { drawDiscoBall } from '../stems/player/visuals/discoBall';
+import { drawMirage } from '../stems/player/visuals/hippieMirage';
 import { drawInk } from '../stems/player/visuals/inkTank';
 
 test('tank motion covers both walls and reflects continuously without wrapping', () => {
@@ -33,7 +34,7 @@ test('mirror tiles project onto a sphere with a lit upper-left and shaded lower-
 });
 
 test('live scenes freeze exactly at a paused transport time and remain finite after a long seek', () => {
-  for (const draw of [drawInk, drawBeach, drawAquarium, drawRockShow, drawDiscoBall]) {
+  for (const draw of [drawInk, drawBeach, drawAquarium, drawRockShow, drawDiscoBall, drawMirage]) {
     const state = createArtState(); Object.keys(state.audio.levels).forEach(role => { state.audio.levels[role as keyof typeof state.audio.levels] = .6; });
     Object.assign(state.music.levels, { drums: .6, bass: .6, vocals: .6, other: .6 });
     state.music.gestures.vocals.history.fill(.6);

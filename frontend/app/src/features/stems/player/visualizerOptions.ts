@@ -29,6 +29,7 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
     { value: "stem-weather", label: "Stem Weather", hint: "Rolling thunderclouds" },
     { value: "night-city", label: "Night City", hint: "Harbor lights" },
     { value: "stem-garden", label: "Stem Garden", hint: "The mix grows a garden" },
+    { value: "hippie-mirage", label: "Hippie Mirage", hint: "Singing sun and dancing mushrooms" },
     { value: "stem-orbit", label: "Orbit", hint: "The mix becomes a solar system" },
     { value: "aquarium", label: "Aquarium", hint: "A living underwater mix" },
     { value: "scuba", label: "Scuba", hint: "Aruba reef" },
@@ -41,7 +42,6 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
   ] },
   { label: "Patterns", options: [
     { value: "contour-drift", label: "Contour Drift", hint: "Living topographic contours" },
-    { value: "hippie-mirage", label: "Hippie Mirage", hint: "Tie-Dye Bloom" },
     { value: "ember-mandala", label: "Ember Mandala", hint: "Radiant Petals" },
     { value: "prism-bloom", label: "Prism Bloom", hint: "Radiant Arcs" },
     { value: "prismatic-turbine", label: "Prismatic Turbine", hint: "Whirling Shards" },
