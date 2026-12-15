@@ -35,7 +35,7 @@ export function drawStemWeather(canvas: HTMLCanvasElement, voices: WeatherVoice[
     ctx.fillStyle = background; ctx.fillRect(0, 0, w, h);
     if (!state.vocals && !state.original) state.sunlight = 0;
     else if (playing) state.sunlight = vocalLight(state.sunlight, levels.vocals + levels.original * .5, dt);
-    glow(ctx, w * .5 + h * .23 * Math.sin(time * .012), h * .69, h * .24, '#ff9758', state.sunlight * .8);
+    glow(ctx, w * .5 + h * .23 * Math.sin(time * .012), h * .69, h * .24, '#ff9758', state.sunlight * .32);
     // Other instruments make broad translucent layers, rather than another waveform.
     if (state.other > .001) for (let layer = 0; layer < 4; layer++) {
       const gradient = ctx.createLinearGradient(0, h * .1, 0, h * .85);
@@ -82,7 +82,7 @@ export function drawStemWeather(canvas: HTMLCanvasElement, voices: WeatherVoice[
         const y = h * .48 + Math.sin(x / w * 5 + time * .35) * h * .045 * state.vocals + Math.tanh(sample * 2) * h * .18;
         if (!x) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = `rgba(255,123,195,${Math.min(.95, state.vocals * 1.5)})`; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = `rgba(255,123,195,${state.vocals * .55})`; ctx.lineWidth = 2; ctx.stroke();
       ctx.globalAlpha = .15; ctx.lineWidth = 7; ctx.stroke();
     }
   } finally { ctx.restore(); }
