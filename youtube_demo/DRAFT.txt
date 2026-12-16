@@ -1,6 +1,6 @@
-FULL VIDEO DRAFT — 2026-12-10
+FULL VIDEO DRAFT — 2026-12-15
 
-Current render: renders/full-draft/ktv420-draft-v10.mp4
+Current render: renders/full-draft/ktv420.mp4
 Thumbnail: renders/full-draft/thumbnail.png
 Edit settings: draft-edit.json
 Demo text and timing: captions.json (seconds relative to demo start)
@@ -17,7 +17,7 @@ Design / edit decisions
 - Warning: supplied Chapter 1 wording, sentences on separate lines,
   12 seconds, 0.8-second fade-in.
 - Gameplay: source 0:40–1:13.5, the accepted 33.5-second cut.
-- Reflection: two 13.2-second slides (60% of revision 2). Driving and Carly Rae paragraphs appear
+- Reflection: two 13.2-second slides. Driving and Carly Rae paragraphs appear
   together. Image fades in from 6.6–7.6 seconds (starts halfway through the slide). The entire first slide fades
   out over its last 0.8 seconds before the app-comparison slide appears.
   The app-comparison slide also fades out over its final 0.8 seconds.
@@ -29,8 +29,8 @@ Design / edit decisions
   outer margins). Ring empties clockwise, resets per slide, and follows
   slide fades. It appears on warning/reflection/demo text only: no clock
   during gameplay or on the thumbnail.
-- New 7:28 PM desktop recording: 5:10.777, extended only to the next
-  30fps frame (5:10.8). Local source: media/demo-2026-12-10-1928.mov.
+- The December 15 desktop recording runs 5:11.113 and fills 5:11.133
+  at 30 fps. The source is media/demo-2026-12-15-1935.mov.
 - Demo recording receives a constant gain reduction if needed to leave
   encoding headroom, preserving relative effect levels and dynamics.
 - Final 0.8 seconds fade picture/audio to black/silence.
@@ -44,7 +44,7 @@ Timeline (full video)
 0:58.7   App comparison and feedback invitation
 1:11.9   Pink Comic Sans thumbnail/title
 1:16.4   Demo starts
-6:27.2   End
+6:27.53  End
 
 Current demo caption start times
 0:00 Available / I'll start this track off now (19.6 seconds)
@@ -55,33 +55,12 @@ Current demo caption start times
 2:23.28 Underwater / hosting friends (84 seconds)
 3:47.28 Windows Media Player / Sphere / feedback (through recording end)
 
-The first two durations are 70% of revision 6. The third-feature slide now
-immediately follows the song-reveal slide. Existing footage is retained;
-the last caption holds through its end. Sub-frame timing is quantized by the
-30fps video output (22.68 seconds is approximately 22.7 seconds on screen).
-The new desktop recording is applied. Caption wording and change times
-are retained; only the final caption extends to the new recording end.
-Use CAPTION_DRAFT.txt to review the prose; captions.json controls the render.
+The closing caption runs through the end of the recording. Slide changes
+are rounded to video frames at 30 fps. See CAPTION_DRAFT.txt for the text.
 
-Validation plan
-- Verify opening/exit music offset against both channels, and check drift.
-- Reject overflowing text and invalid caption intervals before encoding.
-- Inspect warning, Wrapped card, thumbnail, demo composition and ending.
-- Probe final duration/streams; decode the entire deliverable for errors.
-- Check decoded output audio peak and timing boundaries.
-
-Source files are in ignored media/, including a local copy of the desktop
-recording and attached Wrapped image. Generated files remain in ignored
-renders/. Re-rendering overwrites the configured output_name, so preserve a versioned copy before
-making a new edit. The earlier edit.json/full_intro.py workflow is retained
-for historical intro-only renders; draft-edit.json is authoritative for this
-full video. Permissions remain as previously discussed; this is a local draft.
-
-Revision 10 applies only the three approved wording substitutions:
-- The first feature is applying effects to each stem independently.
-- hear a bass line more clearly
-- responds to each audio stem
-All timings, slide order, the new recording, and audio are retained.
-
-Revision 10 checks passed: exact approved substitutions, unchanged timing
-and audio, text layout review, and full video decode. Duration: 387.2 seconds.
+Local files
+The render command uses draft-edit.json and captions.json. Source recordings,
+gameplay, music and the Wrapped image live in media/. Keep the current video
+and thumbnail in renders/full-draft/. Reuse the same output name for new edits.
+The other files created in renders/ are temporary and can be regenerated.
+Both media/ and renders/ are excluded from Git.

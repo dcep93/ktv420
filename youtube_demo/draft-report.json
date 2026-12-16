@@ -1,8 +1,8 @@
 {
-  "output": "renders/full-draft/ktv420-draft-v10.mp4",
-  "duration": 387.20000000000005,
-  "demo_source_duration": 310.776667,
-  "demo_rendered_duration": 310.8,
+  "output": "renders/full-draft/ktv420.mp4",
+  "duration": 387.5333333333333,
+  "demo_source_duration": 311.113333,
+  "demo_rendered_duration": 311.1333333333333,
   "timeline": {
     "warning": 0,
     "gameplay": 12,
@@ -15,9 +15,9 @@
     "left": 768,
     "right": 1152
   },
-  "pcm_peak": 0.8500000238418579,
-  "demo_source_peak": 1.1931653022766113,
-  "demo_gain_db": -2.9456337940485575,
+  "pcm_peak": 0.8499999642372131,
+  "demo_source_peak": 1.0913769006729126,
+  "demo_gain_db": -2.1711166370819557,
   "offset_samples": 5314001,
   "exit_offset_samples": 5314001,
   "drift_samples": 0,
@@ -257,18 +257,18 @@
     },
     {
       "start": 303.68,
-      "end": 387.20000000000005,
+      "end": 387.5333333333333,
       "fade_out": 0.8
     }
   ],
   "caption_timestamps": "Relative to demo start; initial editorial estimates.",
   "validation": {
-    "duration": 387.2,
-    "encoded_audio_identical_to_v9": true,
-    "only_three_approved_phrase_changes": true,
-    "all_caption_timing_unchanged": true,
-    "readable_caption_copy_matches": true,
+    "source": "media/demo-2026-12-15-1935.mov",
     "full_decode": "passed",
-    "wording_visual_review": "passed"
+    "video_frames": 11626,
+    "audio_channels": 2,
+    "source_audio_max_error_after_gain_before_fade": 0,
+    "caption_text_and_start_times_unchanged": true,
+    "demo_frame_reviewed_at_seconds": 98
   }
 }
