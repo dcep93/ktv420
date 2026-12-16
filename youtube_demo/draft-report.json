@@ -269,6 +269,15 @@
     "audio_channels": 2,
     "source_audio_max_error_after_gain_before_fade": 0,
     "caption_text_and_start_times_unchanged": true,
-    "demo_frame_reviewed_at_seconds": 98
+    "audio_stream_identical_to_previous_cut": true,
+    "gradient_pages_checked": 9,
+    "demo_frames_reviewed_at_seconds": [
+      95.9,
+      96.1,
+      97.4,
+      107.4,
+      303.8,
+      383
+    ]
   }
 }

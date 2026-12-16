@@ -1,4 +1,4 @@
-FULL VIDEO DRAFT — 2026-12-15
+FULL VIDEO DRAFT — 2026-12-16
 
 Current render: renders/full-draft/ktv420.mp4
 Thumbnail: renders/full-draft/thumbnail.png
@@ -8,8 +8,12 @@ Render command, from the repo root:
   youtube_demo/.venv/bin/python youtube_demo/assemble_draft.py
 
 Design / edit decisions
-- 1920x1080, 30 fps, black background and white text.
+- 1920x1080, 30 fps, white text on a black base.
 - Identical 768px left / 1152px right columns in reflection and demo.
+- Each new reflection or demo page fills the left column with a pink-to-violet
+  gradient. It dims over 1.15 seconds, then recedes toward the bottom-left
+  clock as time runs out. Adjust caption_gradient in draft-edit.json to
+  change the colors, pulse duration or resting intensity.
 - Full demo frame fitted into the right column; no cropping or text overlay.
 - Original wording retained with the specifically requested effects phrase
   and moved introductory sentence. See CAPTION_DRAFT.txt for readable copy.

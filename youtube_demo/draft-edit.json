@@ -39,6 +39,13 @@
   "wrapped_source": "media/wrapped-2026.jpg",
   "demo_end_fade": 0.8,
   "thumbnail_fade_out": 0.8,
+  "caption_gradient": {
+    "pulse_seconds": 1.15,
+    "resting_intensity": 0.51,
+    "pink": "#93235f",
+    "violet": "#502586",
+    "indigo": "#222963"
+  },
   "clock": {
     "size": 72,
     "radius": 25,

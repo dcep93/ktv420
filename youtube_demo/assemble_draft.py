@@ -5,7 +5,7 @@ import math
 import subprocess
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageOps
 from scipy.io import wavfile
 import render
 from full_intro import smooth, music_gain
@@ -121,26 +121,69 @@ def clock_frame(c, remaining, opacity=1):
     return im.resize((size,size),Image.Resampling.LANCZOS)
 
 
+def slide_frames(slides, fps, total):
+    """Use the same frame boundaries for the clock and the color reset."""
+    for frame in range(round(total*fps)):
+        t=frame/fps
+        slide=next((s for s in slides if s['start']<=t<s['end']),None)
+        if slide is None:
+            yield None, 0, 0, 0
+            continue
+        elapsed=t-slide['start']
+        span=slide['end']-slide['start']
+        remaining=max(0,1-elapsed/max(1/fps,span-1/fps))
+        opacity=1
+        if slide.get('fade_in',0):
+            opacity=min(opacity,elapsed/slide['fade_in'])
+        if slide.get('fade_out',0):
+            opacity=min(opacity,(slide['end']-t)/slide['fade_out'])
+        yield slide, elapsed, remaining, opacity
+
+
+def gradient_track(c, slides, total):
+    """Make a soft pool of color that recedes toward the clock as time runs out."""
+    style=c['caption_gradient']
+    fps=c['fps']
+    # Only the smooth background is scaled. Text and clock stay at full resolution.
+    width,height=128,180
+    y,x=np.mgrid[0:1:complex(height),0:1:complex(width)].astype('float32')
+    pink,violet,indigo=[np.array(ImageColor.getrgb(style[k]),dtype='float32')
+                        for k in ('pink','violet','indigo')]
+    hue=smooth(.78*y+.42*x)[...,None]
+    field=pink*(1-hue)+violet*hue
+    cool=smooth(.85*x+.6*y-.35)[...,None]
+    field=field*(1-cool)+indigo*cool
+    field*=(1-smooth((x-.74)/.26))[...,None]
+    # A feathered edge moves down the panel. At the last frame it clears the screen.
+    depth=y+.045*(.5-x)
+    blank=bytes(width*height*3)
+    args=['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24',
+          '-s',f'{width}x{height}','-r',str(fps),'-i','pipe:0','-an',
+          '-c:v','ffv1','-pix_fmt','bgr0',str(OUT/'gradient.mkv')]
+    with subprocess.Popen(args,stdin=subprocess.PIPE) as process:
+        for slide,elapsed,remaining,opacity in slide_frames(slides,fps,total):
+            if slide is None or slide['start']==0:
+                process.stdin.write(blank)
+                continue
+            pulse=1-smooth(elapsed/style['pulse_seconds'])
+            intensity=style['resting_intensity']+(1-style['resting_intensity'])*pulse
+            level=smooth((depth+1.26*remaining-.99)/.26)
+            pixels=field*(level*intensity*opacity)[...,None]
+            process.stdin.write(np.rint(pixels).astype('uint8').tobytes())
+    if process.returncode:
+        raise RuntimeError('Caption gradient encoding failed')
+
+
 def countdown_track(c, slides, total):
-    """Small opaque clock layer, only over reserved black slide margins."""
+    """Small clock layer over the slide margins."""
     fps,size=c['fps'],c['clock']['size']
     args=['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24',
           '-s',f'{size}x{size}','-r',str(fps),'-i','pipe:0','-an',
           *encoding(c),str(OUT/'countdowns.mp4')]
     p=subprocess.Popen(args,stdin=subprocess.PIPE)
     try:
-        for frame in range(round(total*fps)):
-            t=frame/fps
-            slide=next((s for s in slides if s['start']<=t<s['end']),None)
+        for slide,_,remaining,opacity in slide_frames(slides,fps,total):
             if slide:
-                elapsed=t-slide['start']
-                span=slide['end']-slide['start']
-                remaining=max(0,1-elapsed/max(1/fps,span-1/fps))
-                opacity=1
-                if slide.get('fade_in',0):
-                    opacity=min(opacity,elapsed/slide['fade_in'])
-                if slide.get('fade_out',0):
-                    opacity=min(opacity,(slide['end']-t)/slide['fade_out'])
                 im=clock_frame(c,remaining,opacity)
             else:
                 im=Image.new('RGB',(size,size),'black')
@@ -267,13 +310,21 @@ def main():
     (OUT/'sequence.ffconcat').write_text('ffconcat version 1.0\n'+''.join(f"file '{s}.mp4'\n" for s in segments))
     print('Adding countdown clocks and assembling the final video.',flush=True)
     countdown_track(c,slides,total)
+    gradient_track(c,slides,total)
     clock=c['clock']
     x=clock['left_margin']
     y=h-clock['bottom_margin']-clock['size']
-    graph=(f"[0:v][2:v]overlay=x='{x}':y={y}:"
-           f"enable='lt(t,{warn})+gte(t,{gameplay_end})*lt(t,{thumbnail_start})+gte(t,{demo_start})':shortest=1[v]")
+    pages=f'gte(t,{gameplay_end})*lt(t,{thumbnail_start})+gte(t,{demo_start})'
+    # Screen blend leaves white lettering bright and avoids a black box under the clock.
+    # Keep absolute timestamps across concat boundaries, rounding MKV milliseconds to frames.
+    graph=(f"[0:v][2:v]overlay=x={x}:y={y}:enable='lt(t,{warn})+{pages}':shortest=1,split[base][copy];"
+           f"[copy]crop={left}:{h}:0:0,format=gbrp[ink];"
+           f"[3:v]settb=1/{fps},scale={left}:{h}:flags=bilinear,format=gbrp[wash];"
+           f"[ink][wash]blend=all_mode=screen,format=yuv420p[panel];"
+           f"[base][panel]overlay=0:0:enable='{pages}'[v]")
     render.ff(['-f','concat','-safe','1','-i',OUT/'sequence.ffconcat','-i',OUT/'soundtrack.wav',
-       '-i',OUT/'countdowns.mp4','-filter_complex_threads','2','-filter_complex',graph,
+       '-i',OUT/'countdowns.mp4','-i',OUT/'gradient.mkv',
+       '-filter_complex_threads','2','-filter_complex',graph,
        '-map','[v]','-map','1:a:0','-c:a','aac','-b:a','320k',
        '-t',str(total),*encoding(c),OUT/c['output_name']])
     report={'output':str((OUT/c['output_name']).relative_to(ROOT)),'duration':total,
