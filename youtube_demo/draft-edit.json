@@ -27,7 +27,7 @@
     },
     {
       "duration": 13.2,
-      "text": "I had a similar idea for immersive audio visualization - GTA's high production value goes a long way, but my app is more accessible, extensible, and customizable.\n\nHopefully you find this as interesting as I have, please send me your feedback!",
+      "text": "I had a similar idea for immersive audio visualization. GTA obviously has the production budget, but what if you could do this with any song you wanted?\n\nHopefully you find this as interesting as I have, please send me your feedback!",
       "image": false,
       "fade_out": 0.8
     }

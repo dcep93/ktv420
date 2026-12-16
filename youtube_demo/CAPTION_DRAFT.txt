@@ -22,7 +22,9 @@ Time Ribbon is default, and Super Time Ribbon (seen previously) adds some pizzaz
 DEMO 4 (page 7 / 10) | 1:21.28–1:59.28
 Hopefully you were able to guess the song, it's 'Higher' by Creed, just in time to showcase some more fun visualizers.
 
-I created this Highway scene long before playing GTA 6. I also had chat implement a more thematic scene. There's a bit more flavor in GTA 6 Zoom, it's worth trying out too.
+I created this Highway scene long before playing GTA 6. Watch the sun light up with the vocals, the edges of the road glow with the bass, and the streetlights flash with the drums.
+
+I also had chat implement a more thematic scene. There's a bit more flavor in GTA 6 Zoom, it's worth trying out too.
 
 DEMO 5 (page 8 / 10) | 1:59.28–2:23.28
 I'm still iterating on the UX, but the third feature (not explicitly showcased) extracts audio mp3 from Spotify, then splits the track in to 4 stems (bass, drums, other, vocals).
@@ -38,4 +40,6 @@ DEMO 7 (page 10 / 10) | 3:47.28–5:11.13
 A lot of this was initially inspired by the visualizations from Windows Media Player, and also visits to the Sphere in Las Vegas.
 
 There's a ton of room for creativity and customization, I really hope you find this useful and share ideas and feedback!
+
+ktv420.web.app
 
