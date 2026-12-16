@@ -10,13 +10,12 @@ Render command, from the repo root:
 Design / edit decisions
 - 1920x1080, 30 fps, white text on a black base.
 - Identical 768px left / 1152px right columns in reflection and demo.
-- Each new reflection or demo page fills the left column with a pink-to-violet
-  gradient. It dims over 1.15 seconds, then recedes toward the bottom-left
-  clock as time runs out. Adjust caption_gradient in draft-edit.json to
-  change the colors, pulse duration or resting intensity.
+- A pink-to-violet glow at the left margin marks each new reflection or
+  demo page. It fades fully to black within 1.6 seconds. Adjust the colors
+  and pulse_seconds under caption_gradient in draft-edit.json.
 - Full demo frame fitted into the right column; no cropping or text overlay.
-- Original wording retained with the specifically requested effects phrase
-  and moved introductory sentence. See CAPTION_DRAFT.txt for readable copy.
+- See CAPTION_DRAFT.txt for the demo copy. The optional bold field in
+  captions.json selects a phrase to render in Arial Bold on that page.
 - 32px text with 1.25 line spacing; clock has a reserved bottom margin.
 - Warning: supplied Chapter 1 wording, sentences on separate lines,
   12 seconds, 0.8-second fade-in.
@@ -31,8 +30,9 @@ Design / edit decisions
   fading out over the last 0.8 seconds. Exported PNG stays unfaded.
 - Minimal gray countdown ring and center diamond at bottom-left (24px
   outer margins). Ring empties clockwise, resets per slide, and follows
-  slide fades. It appears on warning/reflection/demo text only: no clock
-  during gameplay or on the thumbnail.
+  slide fades. The counter beside it numbers the warning (1 / 10), the two
+  reflections (2–3) and the demo captions (4–10). Gameplay and the title
+  have no clock or page number.
 - The December 15 desktop recording runs 5:11.113 and fills 5:11.133
   at 30 fps. The source is media/demo-2026-12-15-1935.mov.
 - Demo recording receives a constant gain reduction if needed to leave

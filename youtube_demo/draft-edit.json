@@ -19,7 +19,7 @@
   "reflection": [
     {
       "duration": 13.2,
-      "text": "This driving sequence with lights flashing to the beat is the best mission of the game.\n\nIt was especially satisfying to be surprised with Carly Rae, since I've been a huge fan for a long time!",
+      "text": "This driving sequence with lights flashing to the beat is the best mission of the game.\n\nIt was especially satisfying to be surprised with Carly Rae on the soundtrack, since I've been a huge fan for a long time!",
       "image": true,
       "image_fade_start": 6.6,
       "image_fade_duration": 1,
@@ -27,7 +27,7 @@
     },
     {
       "duration": 13.2,
-      "text": "I had a similar idea for immersive audio visualization many months ago - GTA's high production value goes a long way, but my app is more accessible, extensible, and customizable.\n\nHopefully you find this as interesting as I have, please send me your feedback!",
+      "text": "I had a similar idea for immersive audio visualization - GTA's high production value goes a long way, but my app is more accessible, extensible, and customizable.\n\nHopefully you find this as interesting as I have, please send me your feedback!",
       "image": false,
       "fade_out": 0.8
     }
@@ -40,8 +40,7 @@
   "demo_end_fade": 0.8,
   "thumbnail_fade_out": 0.8,
   "caption_gradient": {
-    "pulse_seconds": 1.15,
-    "resting_intensity": 0.51,
+    "pulse_seconds": 1.6,
     "pink": "#93235f",
     "violet": "#502586",
     "indigo": "#222963"

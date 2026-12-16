@@ -2,39 +2,39 @@ KTV420 CAPTIONS
 
 Times are relative to the start of the December 15 demo recording.
 
-SLIDE 1 | 0:00.00–0:19.60
-Available at ktv420.web.app, my app extracts audio stems and allows isolated transformations as well as combination for visual effects.
+DEMO 1 (page 4 / 10) | 0:00.00–0:19.60
+Available at ktv420.web.app, my app extracts audio stems and allows isolated audio transformations as well as visual effects.
 
 I'll start this track off now with just the bass and drums, try to guess the song before I add the other stems back in for the chorus, which is coming in about a minute.
 
-SLIDE 2 | 0:19.60–0:42.28
+DEMO 2 (page 5 / 10) | 0:19.60–0:42.28
 ktv420 offers 3 main features. The first feature is applying effects to each stem independently. I'll showcase it a bit after the chorus comes in, but already we can hear the track with bass and drums isolated and the other stems simply muted.
 
-As a musician this is especially helpful to hear a bass line more clearly, or to make a higher quality karaoke track, or to isolate a vocal stem to appreciate nuance from the singer.
+As a musician, this is especially helpful to hear a bass line more clearly, or to make a higher quality karaoke track, or to isolate a vocal stem to appreciate nuance from the singer.
 
-I have several audio effects implemented already - some are fun, some are garbage, but the point is that new ones can be created and applied according to whatever a developer can imagine!
+I have several audio effects implemented already - some are fun, some are garbage, but the point is that new ones can be created and applied according to whatever you can imagine!
 
-SLIDE 3 | 0:42.28–1:21.28
-The second feature allows the user to select a visualization that responds to each audio stem. Similar to the audio manipulation, new visualizations can be created simply, just according to your imagination!
+DEMO 3 (page 6 / 10) | 0:42.28–1:21.28
+The second feature allows the user to select a visualization that responds to each audio stem. Similar to the audio manipulation, new visualizations can be created simply.
 
-Time Ribbon is default, and Super Time Ribbon adds some pizzazz.
+Time Ribbon is default, and Super Time Ribbon (seen previously) adds some pizzazz. Spectrum Safari is another signal favorite, but there are more immersive scenes too.
 
-SLIDE 4 | 1:21.28–1:59.28
+DEMO 4 (page 7 / 10) | 1:21.28–1:59.28
 Hopefully you were able to guess the song, it's 'Higher' by Creed, just in time to showcase some more fun visualizers.
 
-I created this Highway scene long before playing GTA 6. I also had chat implement a more thematic scene. There's a bit more flavor in GTA 6 Party, it's worth trying out too.
+I created this Highway scene long before playing GTA 6. I also had chat implement a more thematic scene. There's a bit more flavor in GTA 6 Zoom, it's worth trying out too.
 
-SLIDE 5 | 1:59.28–2:23.28
-I'm still iterating on the UX, but the third feature is to extract audio mp3 from Spotify, then split the track in to 4 stems (bass, drums, other, vocals).
+DEMO 5 (page 8 / 10) | 1:59.28–2:23.28
+I'm still iterating on the UX, but the third feature (not explicitly showcased) extracts audio mp3 from Spotify, then splits the track in to 4 stems (bass, drums, other, vocals).
 
 Legality is certainly questionable here, but I'm just using this for personal use and to share with friends.
 
-SLIDE 6 | 2:23.28–3:47.28
-I think my favorite use case for this app is to have it on a playlist in the background while hosting friends and having the vocals set to 'Underwater'.
+DEMO 6 (page 9 / 10) | 2:23.28–3:47.28
+I think my favorite use case for this app is to have it on a playlist in the background while hosting friends and having the vocals set to 'Underwater'. I'll demo a few other audio effects now too.
 
-It makes the music less distracting when playing board games or something, but also allows fun tip-of-the-tongue song recognition and leaves room for us to take the lead on vocals without clashing with the singer on the track.
+It makes the music less distracting when playing board games or something, but also allows fun tip-of-the-tongue song recognition and leaves room for us to take the lead on karaoke vocals without clashing with the singer on the track.
 
-SLIDE 7 | 3:47.28–5:11.13
+DEMO 7 (page 10 / 10) | 3:47.28–5:11.13
 A lot of this was initially inspired by the visualizations from Windows Media Player, and also visits to the Sphere in Las Vegas.
 
 There's a ton of room for creativity and customization, I really hope you find this useful and share feedback!

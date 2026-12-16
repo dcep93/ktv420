@@ -2,32 +2,33 @@
   {
     "start": 0,
     "end": 19.6,
-    "text": "Available at ktv420.web.app, my app extracts audio stems and allows isolated transformations as well as combination for visual effects.\n\nI'll start this track off now with just the bass and drums, try to guess the song before I add the other stems back in for the chorus, which is coming in about a minute."
+    "text": "Available at ktv420.web.app, my app extracts audio stems and allows isolated audio transformations as well as visual effects.\n\nI'll start this track off now with just the bass and drums, try to guess the song before I add the other stems back in for the chorus, which is coming in about a minute.",
+    "bold": "try to guess the song before I add the other stems back in for the chorus"
   },
   {
     "start": 19.6,
     "end": 42.28,
-    "text": "ktv420 offers 3 main features. The first feature is applying effects to each stem independently. I'll showcase it a bit after the chorus comes in, but already we can hear the track with bass and drums isolated and the other stems simply muted.\n\nAs a musician this is especially helpful to hear a bass line more clearly, or to make a higher quality karaoke track, or to isolate a vocal stem to appreciate nuance from the singer.\n\nI have several audio effects implemented already - some are fun, some are garbage, but the point is that new ones can be created and applied according to whatever a developer can imagine!"
+    "text": "ktv420 offers 3 main features. The first feature is applying effects to each stem independently. I'll showcase it a bit after the chorus comes in, but already we can hear the track with bass and drums isolated and the other stems simply muted.\n\nAs a musician, this is especially helpful to hear a bass line more clearly, or to make a higher quality karaoke track, or to isolate a vocal stem to appreciate nuance from the singer.\n\nI have several audio effects implemented already - some are fun, some are garbage, but the point is that new ones can be created and applied according to whatever you can imagine!"
   },
   {
     "start": 42.28,
     "end": 81.28,
-    "text": "The second feature allows the user to select a visualization that responds to each audio stem. Similar to the audio manipulation, new visualizations can be created simply, just according to your imagination!\n\nTime Ribbon is default, and Super Time Ribbon adds some pizzazz."
+    "text": "The second feature allows the user to select a visualization that responds to each audio stem. Similar to the audio manipulation, new visualizations can be created simply.\n\nTime Ribbon is default, and Super Time Ribbon (seen previously) adds some pizzazz. Spectrum Safari is another signal favorite, but there are more immersive scenes too."
   },
   {
     "start": 81.28,
     "end": 119.28,
-    "text": "Hopefully you were able to guess the song, it's 'Higher' by Creed, just in time to showcase some more fun visualizers.\n\nI created this Highway scene long before playing GTA 6. I also had chat implement a more thematic scene. There's a bit more flavor in GTA 6 Party, it's worth trying out too."
+    "text": "Hopefully you were able to guess the song, it's 'Higher' by Creed, just in time to showcase some more fun visualizers.\n\nI created this Highway scene long before playing GTA 6. I also had chat implement a more thematic scene. There's a bit more flavor in GTA 6 Zoom, it's worth trying out too."
   },
   {
     "start": 119.28,
     "end": 143.28,
-    "text": "I'm still iterating on the UX, but the third feature is to extract audio mp3 from Spotify, then split the track in to 4 stems (bass, drums, other, vocals).\n\nLegality is certainly questionable here, but I'm just using this for personal use and to share with friends."
+    "text": "I'm still iterating on the UX, but the third feature (not explicitly showcased) extracts audio mp3 from Spotify, then splits the track in to 4 stems (bass, drums, other, vocals).\n\nLegality is certainly questionable here, but I'm just using this for personal use and to share with friends."
   },
   {
     "start": 143.28,
     "end": 227.28,
-    "text": "I think my favorite use case for this app is to have it on a playlist in the background while hosting friends and having the vocals set to 'Underwater'.\n\nIt makes the music less distracting when playing board games or something, but also allows fun tip-of-the-tongue song recognition and leaves room for us to take the lead on vocals without clashing with the singer on the track."
+    "text": "I think my favorite use case for this app is to have it on a playlist in the background while hosting friends and having the vocals set to 'Underwater'. I'll demo a few other audio effects now too.\n\nIt makes the music less distracting when playing board games or something, but also allows fun tip-of-the-tongue song recognition and leaves room for us to take the lead on karaoke vocals without clashing with the singer on the track."
   },
   {
     "start": 227.28,

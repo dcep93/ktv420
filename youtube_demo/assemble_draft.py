@@ -2,6 +2,7 @@
 """Render the editable full demo locally. Media and renders stay git-ignored."""
 import json
 import math
+import re
 import subprocess
 from pathlib import Path
 import numpy as np
@@ -21,42 +22,61 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2) + '\n')
 
 
-def wrapped_lines(text, font, width):
-    d = ImageDraw.Draw(Image.new('RGB', (1, 1)))
+def wrapped_lines(text, font, width, bold=''):
+    """Wrap by measured font runs, including punctuation beside bold phrases."""
+    if bold and text.count(bold) != 1:
+        raise ValueError(f'Expected one occurrence of bold phrase: {bold}')
+    start = text.find(bold)
+    end = start + len(bold)
+    heavy = ImageFont.truetype(BOLD, font.size) if bold else font
+
+    def runs(a, b):
+        cuts = [a] + [i for i in (start, end) if a < i < b] + [b]
+        return [(text[l:r], heavy if start <= l < end else font)
+                for l, r in zip(cuts, cuts[1:])]
+
     lines = []
+    offset = 0
     for paragraph in text.split('\n'):
-        line = ''
-        for word in paragraph.split():
-            candidate = (line + ' ' + word).strip()
-            if d.textlength(candidate, font=font) > width and line:
+        line = []
+        left = offset
+        for word in re.finditer(r'\S+', paragraph):
+            right = offset + word.end()
+            candidate = runs(left, right)
+            if line and sum(f.getlength(s) for s,f in candidate) > width:
                 lines.append(line)
-                line = word
+                left = offset + word.start()
+                line = runs(left, right)
             else:
                 line = candidate
         lines.append(line)
+        offset += len(paragraph) + 1
     return lines
 
 
-def text_box(im, text, box, size, color='#f6f4ff', font_path=FONT, centered=False, spacing=1.3):
+def text_box(im, text, box, size, color='#f6f4ff', font_path=FONT, centered=False, spacing=1.3, bold=''):
     x, y, right, bottom = box
     font = ImageFont.truetype(font_path, size)
-    lines = wrapped_lines(text, font, right-x)
+    lines = wrapped_lines(text, font, right-x, bold)
     line_h = math.ceil(size * spacing)
     if len(lines)*line_h > bottom-y:
         raise ValueError(f'Text overflows at {size}px: {text}')
     d = ImageDraw.Draw(im)
     top = y + ((bottom-y)-len(lines)*line_h)/2
     for line in lines:
-        px = (x+right-d.textlength(line,font=font))/2 if centered else x
-        d.text((px, top), line, fill=color, font=font, anchor='lt')
+        px = (x+right-sum(f.getlength(s) for s,f in line))/2 if centered else x
+        baseline = top - min((f.getbbox(s, anchor='ls')[1] for s,f in line), default=0)
+        for s,f in line:
+            d.text((px, baseline), s, fill=color, font=f, anchor='ls')
+            px += f.getlength(s)
         top += line_h
 
 
-def canvas(c, text='', image=False, left_only=False):
+def canvas(c, text='', image=False, left_only=False, bold=''):
     w, h, left, margin = c['width'], c['height'], c['left_column_width'], c['text_margin']
     im = Image.new('RGB', (left if left_only else w, h), 'black')
     text_box(im, text, (margin, 64, left-margin, h-132), c['text_font_size'],
-             spacing=c['text_line_spacing'])
+             spacing=c['text_line_spacing'], bold=bold)
     if image:
         picture = ImageOps.exif_transpose(Image.open(ROOT/c['wrapped_source'])).convert('RGB')
         picture.thumbnail((w-left-96, h-112), Image.Resampling.LANCZOS)
@@ -141,7 +161,7 @@ def slide_frames(slides, fps, total):
 
 
 def gradient_track(c, slides, total):
-    """Make a soft pool of color that recedes toward the clock as time runs out."""
+    """Briefly light the left margin, with a broad falloff into black."""
     style=c['caption_gradient']
     fps=c['fps']
     # Only the smooth background is scaled. Text and clock stay at full resolution.
@@ -153,40 +173,49 @@ def gradient_track(c, slides, total):
     field=pink*(1-hue)+violet*hue
     cool=smooth(.85*x+.6*y-.35)[...,None]
     field=field*(1-cool)+indigo*cool
-    field*=(1-smooth((x-.74)/.26))[...,None]
-    # A feathered edge moves down the panel. At the last frame it clears the screen.
-    depth=y+.045*(.5-x)
+    distance=np.hypot(x, .7*(y-.45))
+    field*=(1-smooth(distance**1.35))[...,None]
     blank=bytes(width*height*3)
     args=['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24',
           '-s',f'{width}x{height}','-r',str(fps),'-i','pipe:0','-an',
           '-c:v','ffv1','-pix_fmt','bgr0',str(OUT/'gradient.mkv')]
     with subprocess.Popen(args,stdin=subprocess.PIPE) as process:
-        for slide,elapsed,remaining,opacity in slide_frames(slides,fps,total):
-            if slide is None or slide['start']==0:
+        for slide,elapsed,_,opacity in slide_frames(slides,fps,total):
+            if slide is None or slide['start']==0 or elapsed>=style['pulse_seconds']:
                 process.stdin.write(blank)
                 continue
             pulse=1-smooth(elapsed/style['pulse_seconds'])
-            intensity=style['resting_intensity']+(1-style['resting_intensity'])*pulse
-            level=smooth((depth+1.26*remaining-.99)/.26)
-            pixels=field*(level*intensity*opacity)[...,None]
+            pixels=field*(pulse*opacity)
             process.stdin.write(np.rint(pixels).astype('uint8').tobytes())
     if process.returncode:
         raise RuntimeError('Caption gradient encoding failed')
 
 
 def countdown_track(c, slides, total):
-    """Small clock layer over the slide margins."""
+    """Pair the clock with the current page number on every timed text slide."""
     fps,size=c['fps'],c['clock']['size']
+    font=ImageFont.truetype(FONT,28)
+    labels={}
+    width=size+math.ceil(font.getlength(f'{len(slides)} / {len(slides)}'))+16
+    width+=width%2
+    for i,slide in enumerate(slides,1):
+        label=Image.new('RGB',(width,size),'black')
+        ImageDraw.Draw(label).text((size+5,size/2),f'{i} / {len(slides)}',
+                                   font=font,anchor='lm',fill='#bcbcbc')
+        labels[slide['start']]=label
+    blank=Image.new('RGB',(width,size),'black')
     args=['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24',
-          '-s',f'{size}x{size}','-r',str(fps),'-i','pipe:0','-an',
+          '-s',f'{width}x{size}','-r',str(fps),'-i','pipe:0','-an',
           *encoding(c),str(OUT/'countdowns.mp4')]
     p=subprocess.Popen(args,stdin=subprocess.PIPE)
     try:
         for slide,_,remaining,opacity in slide_frames(slides,fps,total):
             if slide:
-                im=clock_frame(c,remaining,opacity)
+                label=labels[slide['start']]
+                im=label.copy() if opacity==1 else Image.blend(blank,label,opacity)
+                im.paste(clock_frame(c,remaining,opacity))
             else:
-                im=Image.new('RGB',(size,size),'black')
+                im=blank
             p.stdin.write(im.tobytes())
     finally:
         p.stdin.close()
@@ -237,8 +266,9 @@ def main():
     d.text((w/2,h/2),'ktv420',font=f,fill=c['pink'],anchor='mm')
     thumbnail.save(OUT/'thumbnail.png')
     listing=['ffconcat version 1.0']
+    bold={row['text']:row['bold'] for row in captions if row.get('bold')}
     for i,(length,text) in enumerate(intervals):
-        canvas(c,text,left_only=True).save(OUT/f'caption-{i}.png')
+        canvas(c,text,left_only=True,bold=bold.get(text,'')).save(OUT/f'caption-{i}.png')
         listing += [f"file 'caption-{i}.png'",f'duration {length:.9f}']
     listing += [f"file 'caption-{len(intervals)-1}.png'"]
     (OUT/'captions.ffconcat').write_text('\n'.join(listing)+'\n')

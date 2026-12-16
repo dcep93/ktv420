@@ -268,16 +268,15 @@
     "video_frames": 11626,
     "audio_channels": 2,
     "source_audio_max_error_after_gain_before_fade": 0,
-    "caption_text_and_start_times_unchanged": true,
     "audio_stream_identical_to_previous_cut": true,
     "gradient_pages_checked": 9,
     "demo_frames_reviewed_at_seconds": [
-      95.9,
-      96.1,
-      97.4,
-      107.4,
-      303.8,
-      383
-    ]
+      76.5,
+      77.2,
+      78.5
+    ],
+    "caption_start_times_unchanged": true,
+    "caption_bold_phrase_verified": true,
+    "page_numbers_checked": 10
   }
 }
