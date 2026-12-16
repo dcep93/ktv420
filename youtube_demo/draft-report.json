@@ -273,10 +273,18 @@
     "demo_frames_reviewed_at_seconds": [
       76.5,
       77.2,
-      78.5
+      78.5,
+      315,
+      386
     ],
     "caption_start_times_unchanged": true,
     "caption_bold_phrase_verified": true,
-    "page_numbers_checked": 10
+    "page_numbers_checked": 10,
+    "wrapped_fade_reviewed_at_seconds": [
+      50,
+      50.6,
+      51.2,
+      54
+    ]
   }
 }

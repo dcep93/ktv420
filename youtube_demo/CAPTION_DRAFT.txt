@@ -37,5 +37,5 @@ It makes the music less distracting when playing board games or something, but a
 DEMO 7 (page 10 / 10) | 3:47.28–5:11.13
 A lot of this was initially inspired by the visualizations from Windows Media Player, and also visits to the Sphere in Las Vegas.
 
-There's a ton of room for creativity and customization, I really hope you find this useful and share feedback!
+There's a ton of room for creativity and customization, I really hope you find this useful and share ideas and feedback!
 
