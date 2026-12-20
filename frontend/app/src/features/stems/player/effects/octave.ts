@@ -6,14 +6,14 @@ const major=[0,2,4,5,7,9,11], minor=[0,2,3,5,7,8,10];
 
 // A passing note can be outside the scale. Check where the added voice
 // actually lands, keeping the current third if both choices fit.
-function third(note:number,scale:number[],direction:number,previous:number) {
+function upperThird(note:number,scale:number[],previous:number) {
   const degree=scale.indexOf(note);
   if(degree<0){
-    const first=previous||3*direction;
-    return scale.includes((note+first+12)%12)?first:7*direction-first;
+    const first=previous||3;
+    return scale.includes((note+first)%12)?first:7-first;
   }
-  const next=degree+2*direction;
-  return scale[(next+7)%7]+12*Math.floor(next/7)-note;
+  const next=degree+2;
+  return scale[next%7]+(next>=7?12:0)-note;
 }
 
 /** Phase-vocoder layer. All buffers/twiddles are prepared off the sample loop. */
@@ -60,7 +60,7 @@ class OctaveChannel {
     fft(this.real,this.imag,this.frame,n);
   }
   power(k:number) { return this.real[k]**2+this.imag[k]**2; }
-  synthesize(ratio:number) {
+  synthesize(ratio:number,envelope?:Float64Array) {
     const n=this.size,half=n/2;
     this.magnitudes.fill(0);this.frequencies.fill(0);this.largest.fill(0);
     for(let k=0;k<=half;k++) {
@@ -70,8 +70,11 @@ class OctaveChannel {
       this.previous[k]=phase;
       const target=Math.round(k*ratio);
       if(target>half || omega*ratio>=Math.PI || omega<0)continue;
-      this.magnitudes[target]+=magnitude;
-      this.frequencies[target]+=magnitude*omega*ratio;
+      // Shift harmonics but keep the vocal resonances at their original frequencies.
+      const gain=envelope?Math.max(1/3,Math.min(3,envelope[target]/envelope[k])):1;
+      const level=magnitude*gain;
+      this.magnitudes[target]+=level;
+      this.frequencies[target]+=level*omega*ratio;
       if(magnitude>this.largest[target]){this.largest[target]=magnitude;this.initialPhase[target]=phase;}
     }
     this.real.fill(0);this.imag.fill(0);
@@ -127,7 +130,8 @@ export class OctaveLayer {
       this.countdown=l.hop;
       l.analyze();r.analyze();
       const ratio=harmony?this.harmonyRatio(harmony,tonic,minor):this.ratio;
-      l.synthesize(ratio);r.synthesize(ratio);
+      const envelope=harmony && this.targetConfidence>0?this.peaks:undefined;
+      l.synthesize(ratio,envelope);r.synthesize(ratio,envelope);
     }
     if(harmony)this.confidence+=(this.targetConfidence-this.confidence)*this.voiceSmoothing;
   }
@@ -169,7 +173,7 @@ export class OctaveLayer {
       const clarity=Math.min(1,Math.max(0,(voiced/total-.28)/.5));
       const pitch=69+12*Math.log2(center*width/440);
       const midi=Math.round(pitch),note=(midi-tonic+120)%12,scale=isMinor?minor:major;
-      const interval=third(note,scale,direction,this.interval);
+      const interval=upperThird(note,scale,this.interval);
       // A single frame between notes mustn't flip a sustained third.
       if(clarity>.2){
         if(!this.interval || this.pending===interval)this.interval=interval;
@@ -180,8 +184,26 @@ export class OctaveLayer {
       const tuning=1-Math.max(0,Math.abs(pitch-midi)-.28)*2.5;
       const inKey=scale.includes(note);
       this.targetConfidence=clarity*tuning*(inKey ? 1 : .52)*(this.interval===interval ? 1 : .5);
+      if(this.targetConfidence>0)this.smoothEnvelope(center,peak);
     }
-    return 2**((this.interval||4*direction)/12);
+    // Both directions use the same scale note, one octave apart.
+    const upper=2**((this.interval||4)/12);
+    return direction<0?upper/2:upper;
+  }
+  private smoothEnvelope(fundamentalBins:number,peak:number) {
+    // Smooth across frequency, never across time. Reuse the linked spectrum
+    // after pitch detection and bridge the gaps between vocal harmonics.
+    const bins=this.peaks,alpha=1-Math.exp(-1/Math.max(90/this.width,fundamentalBins*.55));
+    bins[0]=0;
+    for(let k=1;k<bins.length;k++)bins[k]=bins[k-1]+alpha*(bins[k]-bins[k-1]);
+    let level=bins[bins.length-1];
+    for(let k=bins.length-1;k>=0;k--){
+      level+=alpha*(bins[k]-level);
+      bins[k]=level+peak*.002;
+    }
+    // Keep the fundamental at unity gain in both directions. A lone sine
+    // has no vowel envelope and should retain its level when shifted.
+    bins.fill(bins[Math.round(fundamentalBins)],0,Math.ceil(1.5*fundamentalBins));
   }
   /** Compare the wet layer against the same source window, one transform
    * behind the live input. Linked gain preserves the stereo image through rests. */

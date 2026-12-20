@@ -24,7 +24,7 @@ export const audioEffectOptions: AudioEffectOption[] = [
   {group:'Color',value:'tape',label:'Tape',description:'Soften the highs and add pitch drift and flutter.'},
   {group:'Color',value:'bitcrusher',label:'Bitcrusher',description:'Reduce resolution and sample rate for a crunchy digital texture.'},
   {group:'Pitch',value:'octave',label:'Octave',description:'Blend an octave below on the left or above on the right.'},
-  {group:'Pitch',value:'harmonizer',label:'Harmonizer',description:'Add a third below or above in the song’s key. Works best with a single melody.'},
+  {group:'Pitch',value:'harmonizer',label:'Harmonizer',description:'Add a sixth below or a third above in the song’s key. Works best with a single melody.'},
   {group:'Pitch',value:'ring-mod',label:'Ring Mod',description:'Add metallic sidebands tuned to the song’s root note.'},
   {group:'Motion',value:'chorus',label:'Chorus',description:'Layer two drifting stereo doubles.'},
   {group:'Motion',value:'flange',label:'Flanger',description:'Sweep from a short metallic comb into a roaring jet.'},

@@ -97,14 +97,20 @@ test('recorded song analysis is optional and bounded', () => {
     assert.equal(validSnapshot({ ...mix, music }), false);
 });
 
-test('harmonizer follows major and minor scale thirds, including the lower voice', () => {
+test('harmonizer places the same scale note a third above or a sixth below', () => {
   const rate = 48000;
   for (const [source, tonic, minor, amount, note] of [
     [60, 0, 0, 1, 64],
     [60, 0, 1, 1, 63],
     [62, 0, 0, 1, 65],
     [62, 2, 0, 1, 66],
-    [60, 0, 0, 0, 57],
+    [60, 0, 0, 0, 52], // C4 → E3
+    [60, 0, 1, 0, 51], // C4 → E♭3
+    [62, 0, 0, 0, 53],
+    [64, 0, 0, 0, 55],
+    [65, 0, 0, 0, 57],
+    [67, 0, 0, 0, 59],
+    [71, 0, 0, 0, 62], // B4 → D4 across the scale boundary
   ]) {
     const c = { ...control('harmonizer', amount), tonic, minor },
       dsp = new StereoEffects(rate);
