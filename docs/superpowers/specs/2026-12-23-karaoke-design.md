@@ -1,0 +1,7 @@
+# Karaoke
+
+Replace Ink Tank in Scenes with Karaoke. Keep Scuba, the 24/16 picker split and Ink Tank replay support. Karaoke shows nearby time-synced lyrics, the vocal pitch contour and the vocal amplitude timeline together in the mixer and Watch. Emphasize the current line with large high-contrast type, keep upcoming lines readable and let the singer seek using a line or either ribbon. Both charts use the existing visualizer dispatcher with vocal source analysis, even when the vocal track is muted. All three views follow audible song time through rate changes, pauses, seeks and track changes.
+
+Save bounded timed LRC and source information on the library track alongside metadata and stems. Carry it through playlist export and import. Look up missing data during capture preparation and catalog intake using LRCLIB with title, artist and duration. Preserve live and acoustic version qualifiers. No lookup in the playback path. Offer a catalog pass for existing songs and retry, plus local LRC import and timing correction. Missing matches and network errors leave the audio usable. Do not change the packaged extension. A first visit to the website itself still needs connectivity.
+
+Check selection and timestamp parsing, storage and transfer, layout at multiple sizes, paused and playing seeks, muted vocals, picker order, preference migration and replay compatibility. Verify tests, lint and production build.
