@@ -177,14 +177,11 @@ export class StereoEffects {
       if(direction!==this.octaveDirection){layer.reset();this.octaveDirection=direction;}
       const harmony=kind==='harmonizer';
       layer.tick(l,r,harmony?direction:0,control.tonic,!!control.minor);
-      // Keep the original fader law for saved performances. Compensate the
-      // phase vocoder's measured loss separately from the equal-power blend.
-      const blend=1-strength*(harmony?.35:.85);
-      const makeup=harmony?(direction>0?1.25:1.05):(direction>0?1.55:1);
-      // Hand power back to the lead when there is no clear harmony note.
-      const voice=Math.sqrt(1-blend*blend)*(harmony?layer.confidence:1);
-      const dry=harmony?Math.sqrt(1-voice*voice):blend;
-      const wet=voice*layer.compensate(makeup);
+      // Equal power at ±50%. Pitch detection can change the interval, never
+      // the mix. Keep the separate Octave effect's original fader law.
+      const dry=harmony?Math.sin((1-strength)*Math.PI/2):1-strength*.85;
+      const makeup=harmony?1:(direction>0?1.55:1);
+      const wet=Math.sqrt(1-dry*dry)*layer.compensate(makeup);
       outL=l*dry+layer.left*wet;outR=r*dry+layer.right*wet;
     }else if(kind==='freeze'){
       this.freeze.tick(this.delay,l,r,v,target>0&&!control.paused&&!control.bypass,control.sourceGain??1);

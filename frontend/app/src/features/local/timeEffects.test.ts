@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ReverseGrains, SampleDelay } from '../stems/player/effects/timeEffects';
 import { StereoEffects, type EffectControl } from '../stems/player/effects/dsp';
-import { effectIds, getDefaultEffectValue, type AudioEffectType } from '../stems/player/effects/catalog';
+import { effectIds, getDefaultEffectValue, normalizedAmount, type AudioEffectType } from '../stems/player/effects/catalog';
 import { validSnapshot } from './recording';
 const control = (effect:AudioEffectType, amount:number):EffectControl => ({effect:effectIds.indexOf(effect),amount,bypass:0,bpm:120,beats:.5,tempo:1});
 function amplitude(samples:Float32Array,frequency:number,rate:number,start=rate) {
@@ -167,7 +167,11 @@ test('Harmonizer links the interval across a stereo melody without leaking chann
   }
   assert.ok(amplitude(left, 311.13, rate, rate / 2) < .001);
   layer.reset();
-  assert.equal(layer.confidence, 0);
+  for (let i = 0; i < 4096; i++) {
+    layer.tick(0, 0, 1);
+    assert.equal(layer.left, 0);
+    assert.equal(layer.right, 0);
+  }
 });
 
 test('Harmonizer prefers the same in-key pitch class for passing tones in either direction', () => {
@@ -186,7 +190,7 @@ test('Harmonizer prefers the same in-key pitch class for passing tones in either
     const harmony = amplitude(audio, hz(expected), rate, Math.floor(rate / 2));
     assert.ok(harmony > .01, 'the harmony should remain audible');
     assert.ok(amplitude(audio, hz(clash), rate, Math.floor(rate / 2)) < harmony * .1);
-    assert.ok(amplitude(audio, hz(note), rate, Math.floor(rate / 2)) > .08, 'favor the original pitch');
+    assert.ok(amplitude(audio, hz(note), rate, Math.floor(rate / 2)) < .001, 'no original pitch on passing tones at full mix');
   }
 });
 
@@ -210,26 +214,74 @@ test('Harmonizer keeps a vowel resonance near its source frequency in both regis
   }
 });
 
-test('Harmonizer yields to competing pitches and hiss, then returns on a clear melody', () => {
-  const rate = 48000, c = control('harmonizer', 1), dsp = new StereoEffects(rate);
-  let random = 123;
-  const residual = [];
-  for (const sound of ['chord', 'hiss', 'melody']) {
-    let energy = 0, delta = 0, output = 0;
-    for (let i = 0; i < rate / 2; i++) {
-      random = (Math.imul(1664525, random) + 1013904223) >>> 0;
-      const phase = 2 * Math.PI * i / rate;
-      const x = sound === 'hiss' ? .1 * (random / 2 ** 31 - 1) :
-        .08 * Math.sin(440 * phase) + (sound === 'chord' ? .08 * Math.sin(349.23 * phase) : 0);
-      dsp.tick(x, x, c, i / rate);
-      if (i < rate / 4) continue;
-      energy += x * x;
-      delta += (dsp.left - x) ** 2;
-      output += dsp.left ** 2;
+test('Harmonizer gives the slider full control of the mix in either direction', () => {
+  const rate = 48000;
+  for (const percent of [-100, -50, 0, 50, 100]) {
+    const dsp = new StereoEffects(rate), audio = new Float32Array(rate * 2);
+    const c = control('harmonizer', normalizedAmount('harmonizer', percent));
+    for (let i = 0; i < audio.length; i++) {
+      const x = .1 * Math.cos(2 * Math.PI * 440 * i / rate);
+      dsp.tick(x, 0, c, i / rate);
+      audio[i] = dsp.left;
+      if (percent === 0) assert.equal(dsp.left, x);
+      if (Math.abs(percent) === 100 && i === 0) assert.equal(dsp.left, 0, 'no dry attack');
+      assert.equal(dsp.right, 0);
     }
-    assert.ok(Math.abs(10 * Math.log10(output / energy)) < 1.3, sound);
-    residual.push(delta / energy);
+    const dry = amplitude(audio, 440, rate);
+    const wet = amplitude(audio, 440 * 2 ** ((percent < 0 ? -9 : 3) / 12), rate);
+    const expected = Math.abs(percent) === 50 ? .1 * Math.SQRT1_2 : .1;
+    assert.ok(Math.abs(dry - (Math.abs(percent) === 100 ? 0 : expected)) < .001, `${percent}% dry: ${dry}`);
+    assert.ok(Math.abs(wet - (percent === 0 ? 0 : expected)) < .002, `${percent}% wet: ${wet}`);
   }
-  const [chord, hiss, melody] = residual;
-  assert.ok(melody > .25 && chord < melody * .4 && hiss < .001, JSON.stringify(residual));
+});
+
+test('Harmonizer does not fade the original back in on chords or hiss', () => {
+  const rate = 48000;
+  for (const amount of [0, 1]) {
+    const c = control('harmonizer', amount), dsp = new StereoEffects(rate);
+    let random = 123;
+    for (const sound of ['chord', 'hiss', 'melody']) {
+      let energy = 0, correlation = 0, output = 0;
+      for (let i = 0; i < rate; i++) {
+        random = (Math.imul(1664525, random) + 1013904223) >>> 0;
+        const phase = 2 * Math.PI * i / rate;
+        const x = sound === 'hiss' ? .1 * (random / 2 ** 31 - 1) :
+          .08 * Math.sin(440 * phase) + (sound === 'chord' ? .08 * Math.sin(329.63 * phase) : 0);
+        dsp.tick(x, x, c, i / rate);
+        if (i < rate / 2) continue;
+        energy += x * x;
+        correlation += dsp.left * x;
+        output += dsp.left ** 2;
+      }
+      assert.ok(Math.abs(10 * Math.log10(output / energy)) < 1.3, `${amount} ${sound}: ${output / energy}`);
+      assert.ok(Math.abs(correlation / energy) < .03, `${amount} ${sound}: ${correlation / energy}`);
+    }
+  }
+});
+
+test('Harmonizer follows vibrato coherently across a vowel’s harmonics', () => {
+  const rate = 48000, delay = 2048;
+  // Compare each shifted partial to the continuous vibrato trajectory,
+  // allowing an arbitrary constant phase and a different formant gain.
+  const phaseAt = (i: number) => 2 * Math.PI * 220 * i / rate + 1.1 * Math.sin(2 * Math.PI * 5 * i / rate);
+  for (const direction of [-1, 1] as const) {
+    const layer = new OctaveLayer(rate, direction);
+    const ratio = 2 ** ((direction > 0 ? 3 : -9) / 12);
+    const partials = [1, 2, 3, 4].map(h => ({ h, re: 0, im: 0 }));
+    let energy = 0;
+    for (let i = 0; i < 2 * rate; i++) {
+      const phase = phaseAt(i);
+      const x = .1 * Math.sin(phase) + .06 * Math.sin(2 * phase) + .05 * Math.sin(3 * phase) + .04 * Math.sin(4 * phase);
+      layer.tick(x, 0, direction);
+      if (i < rate) continue;
+      energy += layer.left ** 2;
+      for (const p of partials) {
+        const target = phaseAt(i - delay) * ratio * p.h;
+        p.re += layer.left * Math.cos(target);
+        p.im += layer.left * Math.sin(target);
+      }
+    }
+    const coherent = 2 * partials.reduce((sum, p) => sum + p.re ** 2 + p.im ** 2, 0) / (rate * energy);
+    assert.ok(coherent > .95, `${direction}: ${coherent}`);
+  }
 });
