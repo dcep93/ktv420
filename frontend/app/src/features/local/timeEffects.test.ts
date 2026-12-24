@@ -170,11 +170,11 @@ test('Harmonizer links the interval across a stereo melody without leaking chann
   assert.equal(layer.confidence, 0);
 });
 
-test('Harmonizer prefers an in-key third for passing tones in either direction', () => {
+test('Harmonizer prefers the same in-key pitch class for passing tones in either direction', () => {
   const rate = 44100;
   for (const [note, amount, expected, clash] of [
     [63, 1, 67, 66], // E flat up to G, avoid F sharp in C major.
-    [61, 0, 57, 58], // C sharp down to A, avoid B flat.
+    [63, 0, 55, 54], // E flat down to G, avoid F sharp in C major.
   ]) {
     const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
     const dsp = new StereoEffects(rate), c = control('harmonizer', amount), audio = new Float32Array(rate);
@@ -187,6 +187,26 @@ test('Harmonizer prefers an in-key third for passing tones in either direction',
     assert.ok(harmony > .01, 'the harmony should remain audible');
     assert.ok(amplitude(audio, hz(clash), rate, Math.floor(rate / 2)) < harmony * .1);
     assert.ok(amplitude(audio, hz(note), rate, Math.floor(rate / 2)) > .08, 'favor the original pitch');
+  }
+});
+
+test('Harmonizer keeps a vowel resonance near its source frequency in both registers', () => {
+  const rate = 48000, source = new Float32Array(rate);
+  // A3 with a broad resonance at its seventh harmonic (1540 Hz).
+  for (let h = 1; h <= 16; h++) {
+    const level = h === 1 ? 1 : .12 + .66 * Math.exp(-.5 * ((h - 7) / 1.25) ** 2);
+    for (let i = 0; i < rate; i++) source[i] += .06 * level * Math.sin(2 * Math.PI * 220 * h * i / rate);
+  }
+  for (const direction of [-1, 1] as const) {
+    const layer = new OctaveLayer(rate, direction), wet = new Float32Array(rate);
+    const fundamental = 220 * 2 ** ((direction > 0 ? 3 : -9) / 12);
+    for (let i = 0; i < rate; i++) {
+      layer.tick(source[i], 0, direction, 0, false);
+      wet[i] = layer.left;
+    }
+    const resonance = amplitude(wet, Math.round(1540 / fundamental) * fundamental, rate, rate / 2);
+    const shifted = amplitude(wet, 7 * fundamental, rate, rate / 2);
+    assert.ok(resonance > .01 && resonance > 1.1 * shifted, `${direction}: ${resonance} vs ${shifted}`);
   }
 });
 
