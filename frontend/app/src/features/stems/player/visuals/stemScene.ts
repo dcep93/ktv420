@@ -36,7 +36,7 @@ export function createStemSceneState() {
 }
 export type StemSceneState = ReturnType<typeof createStemSceneState>;
 
-// Fixed scaling preserves fader changes. No per-frame buffers or extra audio nodes.
+// Fixed scaling preserves source dynamics. No per-frame buffers or extra audio nodes.
 export function updateStemScene(state: StemSceneState, voices: readonly StemVoice[], time: number, playing: boolean, response?: StemResponse) {
   const reset = state.lastTime < 0 || time < state.lastTime || time - state.lastTime > .5;
   const dt = reset ? 0 : Math.max(0, Math.min(.1, time - state.lastTime));
@@ -72,6 +72,6 @@ export function updateStemScene(state: StemSceneState, voices: readonly StemVoic
 
 export const sceneColors = { drums: '255,193,112', bass: '120,227,234', vocals: '255,143,194', other: '185,154,255', original: '226,190,141' };
 // A gentle opacity curve keeps quiet detail readable on the dark canvas while
-// preserving zero for silence and visibly following the fader.
+// preserving zero for silence.
 export const color = (role: StemRole, alpha: number) => `rgba(${sceneColors[role]},${Math.pow(Math.max(0, Math.min(1, alpha)), .65)})`;
 export const seed = (index: number) => { const value = Math.sin(index * 127.1 + 91.7) * 43758.5453; return value - Math.floor(value); };

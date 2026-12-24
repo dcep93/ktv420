@@ -73,7 +73,7 @@ export function drawPlate({ c, w, h, state }: ArtFrame, artwork?: PlateArtwork) 
     const level = Math.max(0, Math.min(1, state.audio.levels[stemRoles[role]]));
     if (!indices.length || level <= 0) continue;
     // Dominant stems get a visibility lift, capped by their absolute level.
-    // Smoothed energy shares exclude Original and preserve fader changes.
+    // Only the four separated sources contribute to the energy shares.
     const share = level * level / totalEnergy;
     const opacity = level ** 3 + share * (level - level ** 3);
     if (tiles) {

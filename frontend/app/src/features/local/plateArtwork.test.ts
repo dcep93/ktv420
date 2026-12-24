@@ -129,7 +129,7 @@ test('muted pixels disappear without changing or reallocating neighboring colors
   assert.deepEqual(await renderGrain(2, [0,0,.5,0]), [[255,143,194,.5]]);
 });
 
-test('quiet Other gains visibility with its mix share but stays limited by absolute volume', async () => {
+test('quiet Other gains visibility with its energy share but stays limited by source level', async () => {
   const opacity = async (levels: number[]) => (await renderGrain(3, levels))[0][3];
   const crowded = await opacity([.1, .1, .1, .1]);
   const dominant = await opacity([.02, .02, .02, .1]);
@@ -137,8 +137,8 @@ test('quiet Other gains visibility with its mix share but stays limited by absol
   assert.ok(crowded > .02 && crowded < .03);
   assert.ok(dominant > crowded && dominant < alone);
   assert.ok(Math.abs(alone - .1) < 1e-12, 'a quiet solo must not become fully opaque');
-  assert.ok(await opacity([0, 0, 0, .05]) < alone, 'lower fader levels must still dim a solo');
-  assert.ok(await opacity([.05, .05, .05, .05]) < crowded, 'turning the whole mix down must dim it');
+  assert.ok(await opacity([0, 0, 0, .05]) < alone, 'a quieter source must still dim a solo');
+  assert.ok(await opacity([.05, .05, .05, .05]) < crowded, 'a quiet passage must dim the whole plate');
 });
 
 test('balanced image pixels stay within their own cells at full brightness', async () => {

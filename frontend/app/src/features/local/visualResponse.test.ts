@@ -7,7 +7,7 @@ import { inkPosition } from '../stems/player/visuals/inkTank';
 import { supportsVisualizer, visualizerOptions } from '../stems/player/visualizerOptions';
 import { createMusicalMotion, updateMusicalMotion } from '../stems/player/visuals/musicalMotion';
 
-test('visual calibration ignores rests and rare peaks while retaining the fader range', () => {
+test('visual calibration ignores rests and rare peaks while retaining source dynamics', () => {
   const a = {} as AnalyserNode;
   assert.equal(calibrateVisuals(a, []), 1);
   assert.equal(calibrateVisuals(a, Array(90).fill(0.003)), 3.5);
@@ -89,7 +89,7 @@ test('Kaleidoscope uses one shared lens', () => {
   assert.ok(isCombinedVisualizer('kaleidoscope'));
 });
 
-test('stereo bass survives mono cancellation, tracks the fader and clears on mute', () => {
+test('stereo bass survives mono cancellation, tracks source energy and clears on mute', () => {
   const analyser = {
     fftSize: 128,
     getFloatTimeDomainData: (out: Float32Array) => out.fill(0),

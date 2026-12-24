@@ -51,7 +51,7 @@ function spectrumBand(data: Uint8Array, analyser: AnalyserNode, low: number, hig
 }
 function addWave(target: Float32Array, samples: Float32Array, sampleRate: number) {
   // Trigger on a rising crossing, then retain a fixed 12ms window. This makes
-  // waveform shape stable without normalizing away the user's fader position.
+  // waveform shape stable while retaining source dynamics.
   const span = Math.max(1, Math.min(samples.length / 2, sampleRate * .012));
   let start = 0;
   for (let i = 1; i < samples.length - span; i++) {

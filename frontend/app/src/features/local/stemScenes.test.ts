@@ -14,7 +14,7 @@ function voice(name: string, amplitude = .2): StemVoice {
   } as unknown as AnalyserNode };
 }
 
-test('combined scenes use each audible stem independently and preserve fader level', () => {
+test('combined scenes use each audible stem independently and preserve source level', () => {
   for (const role of stemRoles) {
     const state = createStemSceneState();
     updateStemScene(state, [voice(role)], 1, true);
@@ -22,7 +22,7 @@ test('combined scenes use each audible stem independently and preserve fader lev
     for (const other of stemRoles.filter(r => r !== role)) assert.equal(state.levels[other], 0);
     const quiet = createStemSceneState();
     updateStemScene(quiet, [voice(role, .1)], 1, true);
-    assert.ok(Math.abs(quiet.levels[role] * 2 - state.levels[role]) < 1e-6, 'faders must not be normalized away');
+    assert.ok(Math.abs(quiet.levels[role] * 2 - state.levels[role]) < 1e-6, 'a quieter source should dim its layer');
   }
 });
 

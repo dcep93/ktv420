@@ -1,5 +1,7 @@
 // Dev-only exercise of production worklets and replay render; no audible output/storage.
 import { applyAudioEffect, syncAudioEffects, createEffectNodes, prepareAudioEffects, disposeAudioEffects, type AudioEffectType } from './src/features/stems/player/audioEffects';
+import { createVisualBranch } from './src/features/stems/player/visuals/analysis';
+import { connectStemEffects } from './src/features/stems/player/stemGraph';
 import { renderSection } from './src/features/local/export/render';
 import { compileExport } from './src/features/local/export/timeline';
 import { encodeFloat32Wav } from './src/features/local/audio/wav';
@@ -24,6 +26,34 @@ async function render(effect:AudioEffectType,amount:number,count=1,seconds=3,bas
   const start=performance.now(),audio=await context.startRendering(),ms=performance.now()-start;
   nodes.forEach(disposeAudioEffects);
   return {audio,ms,fraction:ms/1000/seconds};
+}
+async function checkVisualSource() {
+  // Capture the speaker feed on the left and the visual feed on the right.
+  const context = new OfflineAudioContext(2, rate * 3, rate);
+  await prepareAudioEffects(context);
+  const fader = context.createGain(), effects = createEffectNodes(context);
+  const visuals = createVisualBranch(fader, .006);
+  const merger = context.createChannelMerger(2);
+  connectStemEffects(fader, effects, merger);
+  visuals.analyser.connect(merger, 0, 1);
+  merger.connect(context.destination);
+  const tone = context.createOscillator(), level = context.createGain();
+  level.gain.value = .1;
+  tone.connect(level).connect(visuals.input);
+  applyAudioEffect({ context, nodes: effects, effect: 'harmonizer', value: 1 });
+  fader.gain.setValueAtTime(0, 1);
+  fader.gain.setValueAtTime(2, 2);
+  tone.start();
+  const audio = await context.startRendering();
+  visuals.dispose();
+  disposeAudioEffects(effects);
+  return [1, 0, 2].every((gain, i) => {
+    const segment = (channel: number) => audio.getChannelData(channel).subarray(i * rate, (i + 1) * rate);
+    const visual = segment(1), audible = segment(0);
+    return Math.abs(amplitude(visual, 440, rate / 2) - .1) < .001 &&
+      Math.abs(amplitude(audible, 440 * 2 ** .25, rate / 2) - .1 * gain) < .002 &&
+      amplitude(audible, 440, rate / 2) < .002;
+  });
 }
 async function checkModulation() {
   const context = new OfflineAudioContext(2, rate * 6, rate);
@@ -54,6 +84,7 @@ document.querySelector('#run')!.addEventListener('click',async()=>{
   const show=(value:unknown)=>result.textContent=JSON.stringify(value,null,2);
   const assert=(value:boolean,label:string)=>{if(!value)throw Error(label);checks.push(label);show({running:true,checks,benchmarks});};
   try{
+    assert(await checkVisualSource(), 'Visuals retain source pitch and level through harmony, zero volume and boost');
     assert(await checkModulation(), 'Harmonizer follows source keys across tempo, pitch shift and backward seek');
     for(const [amount,ratio] of [[0,.5],[1,2]]){
       const {audio}=await render('octave',amount);

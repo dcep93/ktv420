@@ -21,7 +21,7 @@ export function drawStemWeather(canvas: HTMLCanvasElement, voices: WeatherVoice[
     for (const voice of voices) {
       if (!voice.audible) continue;
       const role = weatherRole(voice.name, voice.input), samples = waveform(voice.analyser);
-      // Fixed scale follows the mixer level instead of normalizing away fader changes.
+      // Use a fixed scale for the calibrated source signal.
       levels[role] = Math.min(1, visualRms(voice.analyser, samples) * 3.5);
       if (role === 'vocals') vocalWave = samples;
     }

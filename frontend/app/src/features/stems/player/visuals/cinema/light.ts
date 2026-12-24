@@ -1,5 +1,5 @@
 // Normalised viewport coordinates. Positive y points toward the sky.
-// The four values are post-fader drums, bass, vocals and other, in that order.
+// The four values are pre-fader drums, bass, vocals and other, in that order.
 export const light = `#version 300 es
 precision highp float;
 uniform vec2 res;

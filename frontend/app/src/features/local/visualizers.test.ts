@@ -56,7 +56,7 @@ test('related visualizers stay adjacent in the picker and arrow order', () => {
   }
 });
 
-test('Laser Ladders clears even lingering low bins immediately at zero gain', () => {
+test('Laser Ladders clears even lingering low bins immediately on mute', () => {
   const fills: number[][] = [];
   const context = {
     save() {}, restore() {}, setTransform() {}, clearRect() {},
@@ -68,12 +68,12 @@ test('Laser Ladders clears even lingering low bins immediately at zero gain', ()
     frequencyBinCount: 1024,
     getByteFrequencyData(data: Uint8Array) { data[0] = 255; data[150] = 128; },
   } as unknown as AnalyserNode;
-  for (const effectiveVolume of [1, 0, 0, .5]) {
+  for (const muted of [false, true, true, false]) {
     fills.length = 0;
-    drawVisualizer({ analyser, canvas, visualizerType: 'laser-ladders', effectiveVolume,
+    drawVisualizer({ analyser, canvas, visualizerType: 'laser-ladders', muted,
       currentTime: 1, duration: 10, sampleRate: 48000, isPlaying: true });
     assert.deepEqual(fills[0], [0, 0, 640, 100]);
-    if (effectiveVolume === 0) assert.equal(fills.length, 1);
+    if (muted) assert.equal(fills.length, 1);
     else assert.ok(fills.slice(1).some(([x]) => x === 0));
   }
 });

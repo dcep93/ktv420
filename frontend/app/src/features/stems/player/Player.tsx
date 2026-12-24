@@ -1,5 +1,5 @@
 import { stemRole } from './visuals/stemScene';
-import { calibrateVisuals, stereoEnvelopeAt } from './visuals/analysis';
+import { calibrateVisuals, createVisualBranch, stereoEnvelopeAt } from './visuals/analysis';
 import { capturedMusic, fallbackMusic, type SongMusic } from './effects/music';
 import { minModulationDuration } from './effects/songAnalysis';
 import { musicForBuffers } from './effects/musicClient';
@@ -170,11 +170,6 @@ export default function Player({
     useState(false);
   const [spotlightState, setSpotlightState] =
     useState<SpotlightState | null>((initialSettings?.spotlight as SpotlightState) ?? null);
-  const isAnyTrackDeafened = useMemo(
-    () => Object.values(trackDeafenStates).some(Boolean),
-    [trackDeafenStates]
-  );
-
   const volumesRef = useRef<Record<string, number>>({});
   const trackMuteStatesRef = useRef<Record<string, boolean>>({});
   const trackDeafenStatesRef = useRef<Record<string, boolean>>({});
@@ -189,15 +184,14 @@ export default function Player({
   const buffersRef = useRef<Record<string, AudioBuffer>>({});
   const gainNodesRef = useRef<Record<string, GainNode>>({});
   const effectNodesRef = useRef<Record<string, EffectNodes>>({});
-  const analyserNodesRef = useRef<Record<string, AnalyserNode>>({});
-  const analysisBranchesRef = useRef<Record<string, { delay: DelayNode; sink: GainNode }>>({});
+  const analysisBranchesRef = useRef<Record<string, ReturnType<typeof createVisualBranch>>>({});
   const vocalPitch = useRef<HTMLCanvasElement>(null);
   const vocalTime = useRef<HTMLCanvasElement>(null);
   const combinedCanvas = useRef<HTMLCanvasElement | null>(null);
   const combinedNeedsResize = useRef(true);
   const visualRevision = useRef(0);
   useEffect(preloadSceneImages, []);
-  useEffect(() => { visualRevision.current++; }, [volumes, trackMuteStates, trackDeafenStates, effectValues, effectTypes, effectSettings]);
+  useEffect(() => { visualRevision.current++; }, [trackMuteStates, trackDeafenStates]);
   const canvasRefs = useRef<Record<string, HTMLCanvasElement | null>>({});
   const visualCanvases = useCallback(() =>
     [...Object.values(canvasRefs.current), combinedCanvas.current, vocalPitch.current, vocalTime.current]
@@ -371,67 +365,6 @@ export default function Player({
     return () => window.cancelAnimationFrame(animationFrame);
   }, [spotlightModeKey]);
 
-  const getEffectiveVolumeFromRefs = useCallback(
-    (trackId: string, baseVolume?: number) => {
-      const track = trackLookup[trackId];
-      const volume = baseVolume ?? volumesRef.current[trackId] ?? 1;
-      const volumeGain = getLogarithmicVolumeGain(volume);
-
-      if (!track) {
-        return volumeGain;
-      }
-
-      const isTrackMuted = trackMuteStatesRef.current[trackId];
-      const isTrackDeafened = trackDeafenStatesRef.current[trackId];
-      const isAnyDeafened = Object.values(trackDeafenStatesRef.current).some(
-        Boolean
-      );
-
-      if (isTrackMuted) {
-        return 0;
-      }
-
-      if (isAnyDeafened && !isTrackDeafened) {
-        return 0;
-      }
-
-      return volumeGain;
-    },
-    [trackLookup]
-  );
-
-  const getEffectiveVolume = useCallback(
-    (trackId: string, baseVolume?: number) => {
-      const track = trackLookup[trackId];
-      const volume = baseVolume ?? volumes[trackId] ?? 1;
-      const volumeGain = getLogarithmicVolumeGain(volume);
-
-      if (!track) {
-        return volumeGain;
-      }
-
-      const isTrackMuted = trackMuteStates[trackId];
-      const isTrackDeafened = trackDeafenStates[trackId];
-
-      if (isTrackMuted) {
-        return 0;
-      }
-
-      if (isAnyTrackDeafened && !isTrackDeafened) {
-        return 0;
-      }
-
-      return volumeGain;
-    },
-    [
-      isAnyTrackDeafened,
-      trackDeafenStates,
-      trackLookup,
-      trackMuteStates,
-      volumes,
-    ]
-  );
-
   const ensureAudioContext = useCallback(() => {
     if (!audioCtxRef.current) {
       audioCtxRef.current = new AudioContext();
@@ -452,22 +385,16 @@ export default function Player({
     if(context)Object.values(effectNodesRef.current).forEach(nodes=>syncAudioEffects(nodes,position,0,context.currentTime));
   }, []);
 
-  const applyEffectiveVolume = useCallback(
-    (trackId: string, baseVolume?: number) => {
-      const context = audioCtxRef.current ?? ensureAudioContext();
-      const gainNode = gainNodesRef.current[trackId];
+  const applyStemLevels = useCallback((trackId: string, initial = false) => {
+    const fader = gainNodesRef.current[trackId], visuals = analysisBranchesRef.current[trackId];
+    if (!fader || !visuals) return;
 
-      if (!context || !gainNode) {
-        return;
-      }
-
-      const targetVolume = getEffectiveVolume(trackId, baseVolume);
-      const now = context.currentTime;
-
-      setStemGain(gainNode, effectNodesRef.current[trackId], targetVolume, now);
-    },
-    [ensureAudioContext, getEffectiveVolume]
-  );
+    const solo = trackDeafenStatesRef.current;
+    const enabled = !trackMuteStatesRef.current[trackId] && (solo[trackId] || !Object.values(solo).some(Boolean));
+    visuals.enabled = enabled;
+    const gain = enabled ? getLogarithmicVolumeGain(volumesRef.current[trackId] ?? 1) : 0;
+    setStemGain(fader, effectNodesRef.current[trackId], gain, fader.context.currentTime, initial);
+  }, []);
 
   const applyEffectValue = useCallback(
     (trackId: string, value?: number, effectOverride?: AudioEffectType) => {
@@ -509,10 +436,9 @@ export default function Player({
   const disposeStemNodes = useCallback(() => {
     Object.values(gainNodesRef.current).forEach(node => node.disconnect());
     Object.values(effectNodesRef.current).forEach(disposeAudioEffects);
-    Object.values(analyserNodesRef.current).forEach(node => node.disconnect());
-    Object.values(analysisBranchesRef.current).forEach(({ delay, sink }) => { delay.disconnect(); sink.disconnect(); });
+    Object.values(analysisBranchesRef.current).forEach(branch => branch.dispose());
     gainNodesRef.current = {}; effectNodesRef.current = {};
-    analyserNodesRef.current = {}; analysisBranchesRef.current = {};
+    analysisBranchesRef.current = {};
   }, []);
 
   const createRecordingEvent = useCallback(
@@ -714,15 +640,9 @@ export default function Player({
       }
     });
 
-    Object.entries(analyserNodesRef.current).forEach(([id, analyser]) => {
+    Object.entries(analysisBranchesRef.current).forEach(([id, branch]) => {
       if (!activeIds.has(id)) {
-        analyser.disconnect();
-        delete analyserNodesRef.current[id];
-      }
-    });
-    Object.entries(analysisBranchesRef.current).forEach(([id, { delay, sink }]) => {
-      if (!activeIds.has(id)) {
-        delay.disconnect(); sink.disconnect();
+        branch.dispose();
         delete analysisBranchesRef.current[id];
       }
     });
@@ -757,26 +677,13 @@ export default function Player({
         const gain = context.createGain();
         const effectNodes = createEffectNodes(context);
         effectNodes.node.onprocessorerror = () => playbackErrorRef.current?.('Audio effects stopped. Reload the player to retry.');
-        const analyser = context.createAnalyser();
-
-        analyser.fftSize = 2048;
-
+        const visuals = createVisualBranch(gain, masterAudio.current!.latencySeconds);
         connectStemEffects(gain, effectNodes, masterAudio.current!.input);
-        const delay = context.createDelay(.1), sink = context.createGain();
-        delay.delayTime.value = masterAudio.current!.latencySeconds;
-        sink.gain.value = 0;
-        // Visuals follow faders and mute, independently of audio effect settings.
-        gain.connect(delay); delay.connect(analyser);
-        analyser.connect(sink); sink.connect(context.destination);
 
         gainNodesRef.current[track.id] = gain;
         effectNodesRef.current[track.id] = effectNodes;
-        analyserNodesRef.current[track.id] = analyser;
-        analysisBranchesRef.current[track.id] = { delay, sink };
-        setStemGain(gain, effectNodes,
-          getEffectiveVolumeFromRefs(track.id, volumesRef.current[track.id]),
-          context.currentTime, true
-        );
+        analysisBranchesRef.current[track.id] = visuals;
+        applyStemLevels(track.id, true);
         const startingEffect =
           effectTypesRef.current[track.id] ?? ("wah" as AudioEffectType);
         const startingValue =
@@ -808,7 +715,7 @@ export default function Player({
           return Number.isFinite(maxDuration) ? maxDuration : 0;
         });
 
-        calibrateVisuals(analyser, envelope);
+        calibrateVisuals(visuals.analyser, envelope);
         const peak = envelope.reduce((max, value) => Math.max(max, value), 0);
         setAmplitudeMaximums((previous) => ({
           ...previous,
@@ -837,7 +744,7 @@ export default function Player({
       await Promise.all(tracks.map(analyzeTrack));
       if (isCancelled || !tracks.length || tracks.some(track => !buffersRef.current[track.id])) return;
       try {
-        const next = await TempoEngine.create(context, tracks.map(t => buffersRef.current[t.id]), tracks.map(t => gainNodesRef.current[t.id]), message => {
+        const next = await TempoEngine.create(context, tracks.map(t => buffersRef.current[t.id]), tracks.map(t => analysisBranchesRef.current[t.id].input), message => {
           setTransportError(message); setIsPlaying(false); playbackErrorRef.current?.(message);
         }, () => playbackEnded.current(), masterAudio.current!.latencySeconds, yieldToPlayer);
         if (isCancelled) { next.dispose(); return; }
@@ -868,7 +775,7 @@ export default function Player({
   }, [
     applyEffectValue,
     ensureAudioContext,
-    getEffectiveVolumeFromRefs,
+    applyStemLevels,
     record.md5,
     record.playbackGain,
     sceneTravel,
@@ -878,9 +785,9 @@ export default function Player({
 
   useEffect(() => {
     tracks.forEach((track) => {
-      applyEffectiveVolume(track.id);
+      applyStemLevels(track.id);
     });
-  }, [applyEffectiveVolume, getEffectiveVolume, tracks]);
+  }, [applyStemLevels, tracks, volumes, trackMuteStates, trackDeafenStates]);
 
   useEffect(() => {
     const canvases = visualCanvases();
@@ -965,9 +872,9 @@ export default function Player({
         drawVisualizer({ analyser, canvas, visualizerType: type, amplitudeEnvelope: amplitudeEnvelopes[track.id],
           amplitudeMaximum: amplitudeMaximums[track.id], pitchTimeline: pitchTimelines.current?.get(track.id),
           pitchSemitones: pitchRef.current, sampleRate: audioCtxRef.current?.sampleRate ?? 44100,
-          currentTime: playbackTime, duration: duration || 0, isPlaying, effectiveVolume: getEffectiveVolumeFromRefs(track.id) });
+          currentTime: playbackTime, duration: duration || 0, isPlaying, muted: !analysisBranchesRef.current[track.id].enabled });
       if (visualizerType === 'karaoke') {
-        const analyser = vocal && analyserNodesRef.current[vocal.id];
+        const analyser = vocal && analysisBranchesRef.current[vocal.id]?.analyser;
         if (vocal && analyser) {
           const pitch = vocalPitch.current, time = vocalTime.current;
           if (pitch && canDraw(pitch)) drawTrack(vocal, pitch, analyser, 'pitch-ribbon');
@@ -988,17 +895,17 @@ export default function Player({
           combinedNeedsResize.current = false;
         }
         drawCombinedVisualizer(visualizerType, canvas, tracks.flatMap(track => {
-          const analyser = analyserNodesRef.current[track.id];
-          const gain = getEffectiveVolumeFromRefs(track.id);
+          const branch = analysisBranchesRef.current[track.id];
+          if (!branch) return [];
           const recoverBass = (visualizerType === 'ink-tank' || visualizerType === 'stem-orbit') &&
             stemRole(track.name, track.isInput) === 'bass';
-          const stereoRms = recoverBass ? gain * stereoEnvelopeAt(amplitudeEnvelopes[track.id], playbackTime) : 0;
-          return analyser ? [{name: track.name, input: track.isInput, analyser, audible: gain > 0, stereoRms}] : [];
+          const stereoRms = recoverBass ? stereoEnvelopeAt(amplitudeEnvelopes[track.id], playbackTime) : 0;
+          return [{name: track.name, input: track.isInput, analyser: branch.analyser, audible: branch.enabled, stereoRms}];
         }), sceneTime, isPlaying, plateArtwork.current);
         return;
       }
       for (const track of tracks) {
-        const analyser = analyserNodesRef.current[track.id], canvas = canvasRefs.current[track.id];
+        const analyser = analysisBranchesRef.current[track.id]?.analyser, canvas = canvasRefs.current[track.id];
         if (!analyser || !canvas || !canDraw(canvas)) {
           taps.get(track.id)?.dispose(); taps.delete(track.id); continue;
         }
@@ -1015,7 +922,7 @@ export default function Player({
       if (drawAnimationFrameRef.current !== null) cancelAnimationFrame(drawAnimationFrameRef.current);
       observer.disconnect(); document.removeEventListener("visibilitychange", visibilityChanged); taps.forEach(tap => tap.dispose());
     };
-  }, [amplitudeEnvelopes, amplitudeMaximums, currentPresentationTime, duration, getEffectiveVolumeFromRefs, isPlaying, tracks, visualizerType,sceneTravel, visualCanvases]);
+  }, [amplitudeEnvelopes, amplitudeMaximums, currentPresentationTime, duration, isPlaying, tracks, visualizerType,sceneTravel, visualCanvases]);
 
   useLayoutEffect(() => {
     playbackEnded.current = () => {
@@ -1329,7 +1236,7 @@ export default function Player({
     // Advance the source of truth before the next input event or recording snapshot.
     volumesRef.current = next;
     setVolumes(next);
-    for (const track of changed) applyEffectiveVolume(track.id, next[track.id]);
+    for (const track of changed) applyStemLevels(track.id);
     emitRecordingEvent('mixer_snapshot', {snapshot:snapshot()});
   };
 
@@ -1480,14 +1387,13 @@ export default function Player({
         setVolumes(v);setTrackMuteStates(m);setTrackDeafenStates(d);setEffectTypes(e);setEffectValues(x);
         setVisualizerType(value.visualizer as VisualizerType);setSpotlightState(value.spotlight as SpotlightState | null);
         for (const track of tracks) {
-          const gain = gainNodesRef.current[track.id], ctx = audioCtxRef.current;
-          if (gain && ctx) setStemGain(gain,effectNodesRef.current[track.id],getEffectiveVolumeFromRefs(track.id),ctx.currentTime);
+          applyStemLevels(track.id);
           applyEffectValue(track.id,x[track.id],e[track.id]);
         }
       },
     };
     onControls?.(controller);
-  }, [onControls,sceneTravel,visualCanvases,handlePlayPause,applyTempoPitch,record.md5,areTracksReady,currentPlaybackTime,snapshot,stopAllSources,schedulePlayback,pausePlayback,isPlaying,duration,tracks,applyEffectValue,getEffectiveVolumeFromRefs]);
+  }, [onControls,sceneTravel,visualCanvases,handlePlayPause,applyTempoPitch,record.md5,areTracksReady,currentPlaybackTime,snapshot,stopAllSources,schedulePlayback,pausePlayback,isPlaying,duration,tracks,applyEffectValue,applyStemLevels]);
 
   const recordingButtonDisabled = isRecording
     ? !onStopRecording

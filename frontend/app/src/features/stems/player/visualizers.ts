@@ -34,7 +34,7 @@ export type VisualizerInputs = {
   pitchTimeline?: PitchTimeline;
   pitchSemitones?: number;
   amplitudeMaximum?: number;
-  effectiveVolume?: number;
+  muted?: boolean;
   sampleRate: number;
 };
 
@@ -43,7 +43,7 @@ function drawLegacyVisualizer({
   canvas,
   currentTime,
   visualizerType,
-  effectiveVolume,
+  muted,
   isPlaying,
   sampleRate,
 }: VisualizerInputs) {
@@ -65,7 +65,7 @@ function drawLegacyVisualizer({
     const dataArray = analysisBytes(analyser, bufferLength);
     // Keep the smoothed spectrum current, but never paint its decay through a mute.
     analyser.getByteFrequencyData(dataArray);
-    if (effectiveVolume === 0) return;
+    if (muted) return;
     const bars = Math.max(8, Math.min(64, Math.floor(width / 10)));
     const barWidth = width / bars;
     const gradient = context.createLinearGradient(0, height, 0, 0);

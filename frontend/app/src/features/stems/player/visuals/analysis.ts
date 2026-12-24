@@ -1,4 +1,27 @@
 import { AMPLITUDE_WINDOW_SECONDS } from '../types';
+// Both native and time-stretched playback feed this input. Only the audible
+// path runs through the volume fader and effects. Keep the visual path in
+// time with the master output and let explicit mute/solo hide individual stems.
+export function createVisualBranch(fader: GainNode, latencySeconds: number) {
+  const context = fader.context;
+  const input = context.createGain(), gate = context.createGain();
+  const delay = context.createDelay(.1), analyser = context.createAnalyser();
+  const sink = context.createGain();
+  analyser.fftSize = 2048;
+  delay.delayTime.value = latencySeconds;
+  sink.gain.value = 0;
+  input.connect(fader);
+  input.connect(delay).connect(gate).connect(analyser).connect(sink).connect(context.destination);
+  return {
+    input, analyser,
+    get enabled() { return gate.gain.value > 0; },
+    set enabled(value: boolean) { gate.gain.value = value ? 1 : 0; },
+    dispose() {
+      input.disconnect(); delay.disconnect(); gate.disconnect(); analyser.disconnect(); sink.disconnect();
+    },
+  };
+}
+
 // Arrays belong to their analyser, so switching views does not allocate each frame.
 const byteBuffers = new WeakMap<AnalyserNode, Map<number, Uint8Array<ArrayBuffer>>>();
 const floatBuffers = new WeakMap<AnalyserNode, Float32Array<ArrayBuffer>>();
@@ -47,8 +70,8 @@ export function createStereoTap(source: AudioNode): StereoTap {
   return { left, right, dispose() { source.disconnect(splitter); splitter.disconnect(); left.disconnect(); right.disconnect(); sink.disconnect(); } };
 }
 
-// A fixed reference per decoded stem preserves the mix, including fades and
-// solos. Reuse the ribbon's 50 ms RMS windows. Ignore gaps and isolated peaks.
+// A fixed reference per decoded stem preserves source dynamics.
+// Reuse the ribbon's 50 ms RMS windows. Ignore gaps and isolated peaks.
 const visualGains = new WeakMap<AnalyserNode, number>();
 export function calibrateVisuals(analyser: AnalyserNode, envelope: readonly number[]) {
   const bins = new Uint32Array(512);
