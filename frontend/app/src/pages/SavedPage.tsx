@@ -1,3 +1,4 @@
+import { CatalogLyrics } from './CatalogLyrics';
 import { listTracks, transaction } from '../features/local/library';
 import { summarizeCollections } from '../features/local/savedCollections';
 import { localPlaylistLink } from '../features/local/playlistPage';
@@ -80,6 +81,7 @@ export default function SavedPage() {
   const matches=needle ? songs.filter(t=>(t.title+' '+t.artist).toLowerCase().includes(needle)) : [];
   return <main className="iframe-page saved-page"><section className="saved-content">
     <header><a className="app-title" href="/">ktv420</a><h1>Catalog</h1><a className="transfer-import" href={transferLink()}>Import playlist</a></header>
+    {!!collections?.length && <CatalogLyrics />}
     {!!collections?.length&&<input className="catalog-search" type="search" aria-label="Search catalog" placeholder="Playlist, song or artist" value={query} onChange={e=>setQuery(e.target.value)}/>}
     {needle && !matches.length && !collections?.some(c=>c.title.toLowerCase().includes(needle)) && <p role="status">No matches</p>}
     {!!matches.length&&<ul className="catalog-hits" aria-label="Matching tracks">{matches.map(track=>

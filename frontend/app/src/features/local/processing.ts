@@ -1,3 +1,4 @@
+import { captureLyrics } from './lyricStorage';
 import { analyzeInWorker } from '../stems/player/effects/musicClient';
 import { sampleMusic } from '../stems/player/effects/songAnalysis';
 import { encodeMp3InWorker } from './audio/mp3Client';
@@ -7,11 +8,17 @@ import type { StereoAudio } from './audio/types';
 import type { ProgressCallback, SeparationResult } from './inference/types';
 
 type Separator = { separateStereo(audio: StereoAudio, progress?: ProgressCallback): Promise<SeparationResult> };
-const defaultStorage = { getInput, saveMp3, setTrackStatus };
+type ProcessingStorage = {
+  getInput: typeof getInput;
+  saveMp3: typeof saveMp3;
+  setTrackStatus: typeof setTrackStatus;
+  captureLyrics?: typeof captureLyrics;
+};
+const defaultStorage = { getInput, saveMp3, setTrackStatus, captureLyrics };
 /** A commit is the point of no return: cancellation must never downgrade completed stems. */
 export async function processLocalTrack(id: string, separator: Separator,
   cancelled: () => boolean, onProgress: ProgressCallback,
-  storage = defaultStorage, encode = encodeMp3InWorker): Promise<void> {
+  storage: ProcessingStorage = defaultStorage, encode = encodeMp3InWorker): Promise<void> {
   let committed = false;
   try {
     await storage.setTrackStatus(id, 'processing');
@@ -19,6 +26,7 @@ export async function processLocalTrack(id: string, separator: Separator,
     const input = await storage.getInput(id);
     if (cancelled()) return;
     onProgress({ phase: 'loading', fraction: 0, message: 'Reading recording into memory…' });
+    const lyrics = storage.captureLyrics?.(id).catch(() => undefined);
     const bytes = await input.arrayBuffer();
     if (cancelled()) return;
     onProgress({ phase: 'loading', fraction: 0, message: 'Decoding recorded audio…' });
@@ -31,9 +39,9 @@ export async function processLocalTrack(id: string, separator: Separator,
     const scan = analyzeInWorker(sampleMusic(drums.sampleRate, [drums.left, drums.right],
       [other.left, other.right, bass.left, bass.right])).catch(() => undefined);
     const encoded = await encode(original, result, cancelled, onProgress);
-    const music = await scan;
+    const [music, timed] = await Promise.all([scan, lyrics]);
     if (cancelled()) return;
-    await storage.saveMp3(id, encoded.files, { ...result.metadata, music }, encoded.encoding);
+    await storage.saveMp3(id, encoded.files, { ...result.metadata, music }, encoded.encoding, timed);
     committed = true;
   } catch (error) {
     if (!cancelled()) {

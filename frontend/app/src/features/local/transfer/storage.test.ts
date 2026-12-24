@@ -50,6 +50,7 @@ async function fixture() {
       };
     tracks.push({
       id,
+      ...(id === 'one' ? { lyrics: { source: 'local' as const, offsetMs: 125, lrc: '[00:00.01]One\n[00:00.10]Two' } } : {}),
       title: `Song ${id}`,
       artist: 'Artist',
       sampleRate: 44100,
@@ -117,6 +118,8 @@ test('website-only multi-track ZIP/folder round trip preserves order, duplicates
   );
   const zip = await openZip(new Blob(chunks), signal());
   assert.equal(zip.bundle.version, 2);
+  assert.deepEqual(zip.bundle.tracks[1].lyrics, bundle.tracks[1].lyrics);
+  assert.equal(zip.bundle.tracks[0].lyrics, undefined);
   assert.equal(zip.bundle.tracks[0].metadata?.custom, 'preserve');
   const files: File[] = [];
   for (const asset of bundleAssets(zip.bundle)) {
@@ -137,6 +140,7 @@ test('website-only multi-track ZIP/folder round trip preserves order, duplicates
   const folder = await openFolder(files, signal());
   await importPlaylist(client, folder, signal(), () => {});
   await folder.close();
+  assert.deepEqual((await exportTrack('one')).track.lyrics, bundle.tracks[1].lyrics);
   for (const id of ids) {
     const record = await getPlaybackRecord(`spotify-${id}`);
     for (const name of MP3_NAMES)

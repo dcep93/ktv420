@@ -1,7 +1,9 @@
+import { fetchLyrics } from '../lyrics';
 import { beginImport, exportCollection, exportTrack, importTrack } from './storage';
 /** Direct website storage calls: no extension, frames or serialized audio copies. */
 export function connectTransfer() {
   return {
+    prepareLyrics: fetchLyrics,
     connected: Promise.resolve(),
     dispose() {},
     async request<T>(method: string, args: unknown[] = []): Promise<T> {

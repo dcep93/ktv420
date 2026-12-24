@@ -41,7 +41,7 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
     { value: "beach", label: "Beach", hint: "Sunlit surf and a changing sky" },
     { value: "aquarium", label: "Aquarium", hint: "A living underwater mix" },
     { value: "scuba", label: "Scuba", hint: "Aruba reef" },
-    { value: "ink-tank", label: "Ink Tank", hint: "Bouncing squares & corner hits" },
+    { value: "karaoke", label: "Karaoke", hint: "Synced lyrics with vocal pitch and dynamics" },
     { value: "stem-garden", label: "Stem Garden", hint: "The mix grows a garden" },
     { value: "rock-show", label: "Rock Show", hint: "Sweeping concert lights" },
     { value: "disco-ball", label: "Disco Ball", hint: "Turning mirrors and scattered light" },
@@ -56,5 +56,5 @@ export const visualizerOptions = visualizerGroups.flatMap(group => group.options
 
 // Retired picker entries still render faithfully in saved replays.
 export function supportsVisualizer(value: string): value is VisualizerType {
-  return value === "moire-silk" || value === "ectoplasm" || value === "delay-pedal" || value === "signal-loom" || value === "hippie-mirage" || visualizerOptions.some(option => option.value === value);
+  return value === "ink-tank" || value === "moire-silk" || value === "ectoplasm" || value === "delay-pedal" || value === "signal-loom" || value === "hippie-mirage" || visualizerOptions.some(option => option.value === value);
 }

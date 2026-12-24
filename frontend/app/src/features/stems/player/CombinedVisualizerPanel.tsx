@@ -5,6 +5,7 @@ import { combinedVisualizers, type CombinedVisualizerType } from './visuals/comb
 export function CombinedVisualizerPanel({
   type,
   canvasRef,
+  children,
   expanded,
   onExpandedChange,
   ready,
@@ -13,6 +14,7 @@ export function CombinedVisualizerPanel({
   cycle,
 }: {
   type: CombinedVisualizerType;
+  children?: React.ReactNode;
   canvasRef: RefObject<HTMLCanvasElement | null>;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
@@ -23,6 +25,7 @@ export function CombinedVisualizerPanel({
 }) {
   const scene = combinedVisualizers[type];
   const [hidden, setHidden] = useState(false);
+  const panel = useRef<HTMLElement>(null);
   const timer = useRef<number>(0);
   const show = () => {
     clearTimeout(timer.current);
@@ -31,7 +34,7 @@ export function CombinedVisualizerPanel({
   };
   useEffect(() => {
     if (!expanded) return;
-    canvasRef.current?.focus({ preventScroll: true });
+    panel.current?.querySelector('canvas')?.focus({ preventScroll: true });
     const start = window.setTimeout(show, 0);
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !e.defaultPrevented) {
@@ -45,17 +48,18 @@ export function CombinedVisualizerPanel({
       clearTimeout(start);
       clearTimeout(timer.current);
     };
-  }, [expanded, onExpandedChange, canvasRef]);
+  }, [expanded, onExpandedChange, type]);
   const toggle = () => onExpandedChange(!expanded);
   return (
-    <section
+    <section ref={panel}
       onPointerMove={expanded ? show : undefined}
       className={
-        'combined-visualizer' +
+        'combined-visualizer' + (type === 'karaoke' ? ' karaoke-panel' : '') +
         (expanded ? ' combined-visualizer--expanded' : '') +
         (hidden && playing ? ' is-idle' : '')
       }
     >
+      {children ?? <>
       {/* Keep the previous GPU background behind the canvas until the next scene paints. */}
       <div className="scene-world" aria-hidden="true" />
       <canvas
@@ -73,6 +77,7 @@ export function CombinedVisualizerPanel({
           }
         }}
       />
+      </>}
       {expanded && (
         <div className="watch-controls" onFocus={show}>
           <button onClick={() => cycle(-1)} aria-label="Previous scene">

@@ -41,6 +41,14 @@ Each effect has a single percentage slider. Zero bypasses the effect. Double-cli
 
 Choose a scene and click **Watch** for a full window. The arrows change scenes, Space toggles playback and Escape returns to the mixer. Beach, Aquarium, Highway, GTA 6, GTA 6 Zoom, Night City and Stem Weather use WebGL2 where available, with Canvas fallback. For a local timing and context-recovery check, open `/cinema-preview.html` on the Vite development server.
 
+## Karaoke
+
+Open **Catalog** once and leave it open while it prepares lyrics for existing songs. You can pause and resume, or use **Retry missing** after a failed lookup. New Spotify captures look up lyrics during separation. Playlist import uses included lyrics first. When lyrics are missing, preparation sends the title, artist and duration to [LRCLIB](https://lrclib.net/docs). Audio stays on your computer. A failed lookup leaves the song playable.
+
+Choose **Scenes → Karaoke** in the mixer, then **Watch** for the full window. The current line is pink. A countdown previews entrances before the first line and after timed breaks. The vocal Pitch Ribbon and Time Ribbon share a playhead and show 15 seconds ahead, even with vocals muted. Click a line or either ribbon to seek. Use **−** or **+** for 0.1-second timing corrections and click the offset to reset. Use **Add LRC** or **Replace LRC** for a local timestamped file, especially for alternate live performances.
+
+Lyrics and timing adjustments are saved with each track and included in version-2 playlist exports. Older packages still work. Playback reads saved lyrics locally, with no lyrics service request. Loading the website itself still needs a connection. Ink Tank remains available in historical replays.
+
 ## Development
 
 Node 22+ and desktop Chrome 121+ (current Chrome recommended):
@@ -62,7 +70,7 @@ This stages `dist/extension-candidate`, `dist/ktv420-extension.zip` and `site/pl
 - `/standalone-preview.html`: real browser ZIP/folder import/export and synthetic player fixtures, without an extension.
 - `/benchmark.html`: explicit WebGPU/WASM model verification with cold and warm timings.
 - `/capture-precision-preview.html`: real audio block/boundary checks with synthetic signals; it does not impersonate Spotify.
-- `/ribbon-seek-preview.html`: silent real-player checks for all three ribbon timelines and the top seek slider with controlled redraws. Run checks verifies repeated ribbon clicks against the visible frame, plus slider release/cancel, lost capture, element/window focus loss, duplicate completion, unrelated pointers, keyboard-style input and track boundaries while paused and playing. Pointer lifecycle checks use synthetic events; the dev-only `window.sliderProbe` exposes the real transport and recorded seeks for native browser drag checks.
+- `/ribbon-seek-preview.html`: silent real-player checks for all three ribbon timelines, muted Karaoke guides, lyric seeks and the top seek slider with controlled redraws. Run checks verifies repeated ribbon clicks against the visible frame, plus slider release/cancel, lost capture, element/window focus loss, duplicate completion, unrelated pointers, keyboard-style input and track boundaries while paused and playing. Pointer lifecycle checks use synthetic events; the dev-only `window.sliderProbe` exposes the real transport and recorded seeks for native browser drag checks.
 - Existing effect/visualizer preview pages exercise the unchanged mixer.
 
 See [architecture](docs/architecture.md) for databases, protocol and failure handling. Browser verification and outstanding hardware checks are recorded in [verification notes](docs/standalone-library-verification.md). Historical measurements under `docs/` describe their original revisions, not a new performance guarantee.

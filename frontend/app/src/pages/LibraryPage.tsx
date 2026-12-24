@@ -1,3 +1,4 @@
+import { saveLyrics } from '../features/local/lyricStorage';
 import { SceneTravel } from '../features/stems/player/visuals/sceneTravel';
 import { PlaylistTools } from './PlaylistTools';
 import { matchesStatus } from '../features/local/playlistFilter';
@@ -571,6 +572,10 @@ export default function LibraryPage() {
       <div className={replay.active ? "replay-mixer" : undefined} inert={!!spotify.replay || mp3Export.busy}><Player sceneTravel={spotify.replay?undefined:sceneTravel} keyboardPlayback={false} key={`${record.md5}/${selectedRowIndex}/${spotify.replay ? 'replay' : 'manual'}`} record={record} title={activeTrack.title} replaying={replay.active || mp3Export.busy} onControls={onControls}
         combinedVisualizerExpanded={combinedVisualizerExpanded} onCombinedVisualizerExpandedChange={setCombinedVisualizerExpanded}
         initialSettings={spotify.replay ? undefined : mixerSettings.current} onSettingsChange={spotify.replay ? undefined : rememberMixerSettings}
+        lyrics={activeTrack.lyrics} onSaveLyrics={async lyrics => {
+          if (!await saveLyrics(activeTrack, lyrics)) throw Error('The recording changed. Reopen the track to edit lyrics.');
+          await refresh();
+        }}
         masterVolume={capture.active ? 0 : masterVolume}
         tempoSupported
         onPlaybackError={onPlaybackError}

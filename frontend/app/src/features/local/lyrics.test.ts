@@ -10,6 +10,7 @@ test('LRC offsets apply globally, repeated stamps sort, and empty cues clear the
   assert.deepEqual(parseLrc('[offset:-150]\n[0:00:10] OK\n[0:61] invalid'), [{ time: 0.25, text: 'OK' }]);
   assert.deepEqual([0, 1, 4.24, 4.25, 5, 65, 2].map(t => activeLine(lines, t)), [-1, 0, 0, 1, 2, 3, 0]);
   assert.equal(activeLine([], 0), -1);
+  assert.equal(activeLine(parseLrc('[00:15.90]Enter'), (15.9 + .3) - .3), 0);
 });
 
 const lrc = '[00:01.20] test';
@@ -63,7 +64,7 @@ test('search preserves the live date and venue even when the query broadens', as
   assert.equal((await fetchLyrics({ ...track, title, artist }))?.id, 42);
   assert.equal(calls[1].pathname, '/api/search');
   assert.match(calls[1].searchParams.get('track_name')!, /barton hall/);
-  assert.equal(calls[2].searchParams.get('q'), 'grateful dead brown eyed women');
+  assert.equal(calls[2].searchParams.get('q'), 'brown eyed women grateful dead');
 });
 
 test('remaster and multiple artist fallback prefers full credits then closest duration', async t => {
@@ -80,7 +81,7 @@ test('rejects the wrong recording, unsynced text, instrumental results and misma
   service(t, Response.json({ ...result, duration: 182.1 }), Response.json([
     ...['Acoustic', 'Remix', 'Live'].map(version => ({ ...result, trackName: 'Test Song - ' + version })),
     { ...result, artistName: 'Other' }, { ...result, syncedLyrics: 'plain' }, { ...result, instrumental: true },
-  ]));
+  ]), Response.json([]));
   assert.equal(await fetchLyrics(track), null);
 });
 
@@ -93,4 +94,9 @@ test('transient failures reject and Retry-After prevents the next job contacting
   assert.equal(calls.length, 2);
   now += 75000;
   assert.equal((await fetchLyrics(track))?.id, result.id);
+});
+
+test('keyword fallback accepts an optional leading article in the band name', async t => {
+  service(t, missing(), Response.json([]), Response.json([{...result, artistName: 'The Test Band'}]));
+  assert.equal((await fetchLyrics({...track, artist:'Test Band'}))?.id, 42);
 });

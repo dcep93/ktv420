@@ -1,3 +1,4 @@
+import { validLyrics, type Lyrics } from '../lyrics';
 import { MP3_NAMES, mp3Layout, type Mp3Encoding } from '../audio/mp3Types';
 import { parseCollection, type Collection } from '../savedCollections';
 export const MANIFEST = 'ktv420.json';
@@ -5,6 +6,7 @@ export const MAX_AUDIO = 256 * 1024 ** 2, MAX_ART = 2 * 1024 ** 2, MAX_MANIFEST 
 export const MAX_TOTAL = 64 * 1024 ** 3, MAX_ENTRIES = 60001;
 export type Asset = { path: string; bytes: number; sha256: string };
 export type BundleTrack = {
+  lyrics?: Lyrics | null;
   id: string; title: string; artist: string; sampleRate: number; frames: number;
   encoding: Mp3Encoding; crop: string; artworkUrl: string;
   files: Record<typeof MP3_NAMES[number], Asset>; artwork?: Asset; metadata?: Record<string, unknown>;
@@ -35,8 +37,10 @@ export function parseBundle(value: unknown): Bundle {
     if (v.encoding.sampleRate !== layout.sampleRate || v.encoding.frames !== layout.frames || typeof v.encoding.gain !== 'number' || !Number.isFinite(v.encoding.gain) || v.encoding.gain <= 0 || v.encoding.gain > 1 || !string(v.crop, 40) || !/^\d+(?:\.\d+)?-0$/.test(v.crop) || Number(v.crop.split('-')[0]) > 2) throw new Error('Invalid audio timing or gain.');
     if (Object.keys(v.files).length !== 5) throw new Error('Original and all four stems are required.');
     if (v.metadata !== undefined && (!object(v.metadata) || JSON.stringify(v.metadata).length > 65536)) throw new Error('Invalid song metadata.');
+    if (v.lyrics != null && !validLyrics(v.lyrics)) throw new Error('Invalid timed lyrics.');
     const files = Object.fromEntries(MP3_NAMES.map(name => [name,asset((v.files as Record<string, unknown>)[name],`tracks/${id}/${name}.mp3`,MAX_AUDIO)])) as BundleTrack['files'];
     return {id,title:v.title,artist:v.artist,sampleRate:Number(v.sampleRate),frames:Number(v.frames),encoding:{...layout,gain:v.encoding.gain},crop:v.crop,artworkUrl:artworkUrl(v.artworkUrl),files,
+      ...(v.lyrics !== undefined ? {lyrics:v.lyrics} : {}),
       ...(v.metadata ? {metadata: v.metadata as Record<string,unknown>} : {}),
       ...(v.artwork ? {artwork:asset(v.artwork,`tracks/${id}/artwork`,MAX_ART)} : {})};
   });

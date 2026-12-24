@@ -21,6 +21,10 @@ test('a retired Hippie Mirage preference opens Stem Garden with the same mix', (
   const restored = fixture(JSON.stringify(saved)).create().current;
   assert.deepEqual(restored, {...saved, mixer:{...mixer, visualizer:'stem-garden'}});
 });
+test('retired Ink Tank preferences open Karaoke with the same mix', () => {
+  const saved = {version:1, mixer:{...mixer, visualizer:'ink-tank'}, expanded:true};
+  assert.deepEqual(fixture(JSON.stringify(saved)).create().current, {...saved, mixer:{...mixer, visualizer:'karaoke'}});
+});
 test('rapid changes update memory immediately but persist only the newest snapshot',()=>{
   const f=fixture(),store=f.create();
   for(let i=0;i<20;i++)store.setMixer({...mixer,pitch:i%10});

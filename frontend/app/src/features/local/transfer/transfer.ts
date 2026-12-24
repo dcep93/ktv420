@@ -5,7 +5,9 @@ import type { Collection } from '../savedCollections';
 import { captureStartSeconds } from '../captureAlignment';
 import { archiveWriter, type PackageSource } from './archive';
 import { MANIFEST, MAX_ART, MAX_AUDIO, MAX_MANIFEST, artworkUrl, digest, parseBundle, raster, type Asset, type Bundle, type BundleTrack } from './manifest';
-export type TransferClient = {request:<T>(method:string,args?:unknown[])=>Promise<T>};
+export type TransferClient = {
+  prepareLyrics?: typeof import('../lyrics').fetchLyrics;
+  request:<T>(method:string,args?:unknown[])=>Promise<T>};
 export type Progress = {song:number;songs:number;bytes:number;total:number;label:string};
 export type Report = (value:Progress)=>void;
 async function fetchArtwork(url:string,signal:AbortSignal):Promise<Blob|undefined> {
@@ -37,7 +39,7 @@ export async function exportPlaylist(client:TransferClient,path:string,output:Wr
     const url=artworkUrl(track.metadata?.trackArtworkSrc) || artworkUrl(collection.artwork);
     const cover=record.artwork || await fetchArtwork(url,signal);
     if(url && !cover)missingArtwork++;
-    tracks.push({id,...(track.metadata ? {metadata:track.metadata} : {}),title:track.title,artist:track.artist,sampleRate:track.sampleRate,frames:track.frames,encoding:{...mp3Layout(track.sampleRate,track.frames),gain:record.playbackGain ?? 1},crop:`${captureStartSeconds(track.metadata)}-0`,artworkUrl:url,files,
+    tracks.push({id,...(track.lyrics ? {lyrics:track.lyrics} : {}),...(track.metadata ? {metadata:track.metadata} : {}),title:track.title,artist:track.artist,sampleRate:track.sampleRate,frames:track.frames,encoding:{...mp3Layout(track.sampleRate,track.frames),gain:record.playbackGain ?? 1},crop:`${captureStartSeconds(track.metadata)}-0`,artworkUrl:url,files,
       ...(cover ? {artwork:await asset(`tracks/${id}/artwork`,await raster(cover),index+1,`${track.title} · artwork`)} : {})});
   }
   const bundle:Bundle=parseBundle({format:'ktv420-playlist',version:2,collection,tracks});
@@ -57,11 +59,14 @@ export async function importPlaylist(client:TransferClient,source:PackageSource,
     signal.throwIfAborted();const size=Object.values(track.files).reduce((n,a)=>n+a.bytes,0)+(track.artwork?.bytes||0);
     if(existing.has(track.id)){bytes+=size;skipped++;report({song:index+1,songs:bundle.tracks.length,bytes,total,label:`Already ready · ${track.title}`});continue;}
     const files={} as Mp3Files;
+    const lookup = !track.lyrics && client.prepareLyrics && track.frames >= track.sampleRate
+      ? client.prepareLyrics(track,signal).catch(() => undefined) : undefined;
     const read=async(asset:Asset)=>{const blob=await source.read(asset,signal,done=>report({song:index+1,songs:bundle.tracks.length,bytes:bytes+done,total,label:`Reading ${track.title}`}));bytes+=asset.bytes;return blob;};
     for(const name of MP3_NAMES)files[name]=await read(track.files[name]);
     const artwork=track.artwork?await read(track.artwork):null;
+    const lyrics = await lookup;
     signal.throwIfAborted();report({song:index+1,songs:bundle.tracks.length,bytes,total,label:`Verifying and saving ${track.title}`});
-    const result=await client.request<'saved'|'skipped'>('importTrack',[{track,collection:bundle.collection},files,artwork]);
+    const result=await client.request<'saved'|'skipped'>('importTrack',[{track: lyrics !== undefined ? {...track, lyrics} : track,collection:bundle.collection},files,artwork]);
     if(result==='saved')saved++;else skipped++;
     signal.throwIfAborted();
   }

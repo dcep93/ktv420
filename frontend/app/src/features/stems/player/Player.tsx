@@ -5,6 +5,8 @@ import { minModulationDuration } from './effects/songAnalysis';
 import { musicForBuffers } from './effects/musicClient';
 import { useSpacePlayback } from '../../local/useSpacePlayback';
 import { loadPlateArtwork, type PlateArtwork } from './visuals/plateArtwork';
+import { Karaoke } from './Karaoke';
+import { captureStartSeconds } from '../../local/captureAlignment';
 import { CombinedVisualizerPanel } from './CombinedVisualizerPanel';
 import { settingsForTracks } from './mixerSettings';
 import { changeStemVolume, toggleStemFlag } from './stemVolumeControl';
@@ -85,7 +87,7 @@ export default function Player({
   combinedVisualizerExpanded, onCombinedVisualizerExpandedChange,
   masterVolume = 1, tempoSupported = true, onPlaybackError,
   title,
-  trackMetadata,
+  trackMetadata, lyrics, onSaveLyrics,
   unavailableMessage,
   hasPreviousTrack = false,
   hasNextTrack = false,
@@ -189,12 +191,17 @@ export default function Player({
   const effectNodesRef = useRef<Record<string, EffectNodes>>({});
   const analyserNodesRef = useRef<Record<string, AnalyserNode>>({});
   const analysisBranchesRef = useRef<Record<string, { delay: DelayNode; sink: GainNode }>>({});
+  const vocalPitch = useRef<HTMLCanvasElement>(null);
+  const vocalTime = useRef<HTMLCanvasElement>(null);
   const combinedCanvas = useRef<HTMLCanvasElement | null>(null);
   const combinedNeedsResize = useRef(true);
   const visualRevision = useRef(0);
   useEffect(preloadSceneImages, []);
   useEffect(() => { visualRevision.current++; }, [volumes, trackMuteStates, trackDeafenStates, effectValues, effectTypes, effectSettings]);
   const canvasRefs = useRef<Record<string, HTMLCanvasElement | null>>({});
+  const visualCanvases = useCallback(() =>
+    [...Object.values(canvasRefs.current), combinedCanvas.current, vocalPitch.current, vocalTime.current]
+      .filter((c): c is HTMLCanvasElement => !!c), []);
   const drawAnimationFrameRef = useRef<number | null>(null);
   const timeAnimationFrameRef = useRef<number | null>(null);
   const seekPointerIdRef = useRef<number | null>(null);
@@ -876,7 +883,7 @@ export default function Player({
   }, [applyEffectiveVolume, getEffectiveVolume, tracks]);
 
   useEffect(() => {
-    const canvases = [...Object.values(canvasRefs.current), combinedCanvas.current].filter((c): c is HTMLCanvasElement => !!c);
+    const canvases = visualCanvases();
     const resize = () => {
       // Changing canvas.width clears its pixels. Wait until a complete frame
       // can replace the old scene, including when toggling full screen.
@@ -890,13 +897,13 @@ export default function Player({
     canvases.forEach(canvas => observer.observe(canvas));
     resize(); window.addEventListener('resize', resize);
     return () => { observer.disconnect(); window.removeEventListener('resize', resize); };
-  }, [spotlightTrackId, tracks, visualizerType]);
+  }, [spotlightTrackId, tracks, visualizerType, visualCanvases]);
 
   useEffect(() => {
-    const canvases = [...Object.values(canvasRefs.current), combinedCanvas.current].filter((c): c is HTMLCanvasElement => !!c);
+    const canvases = visualCanvases();
     canvases.forEach(canvas => { resetVisualizerState(canvas); resetSpectrogram(canvas); resetCombinedVisualizer(canvas); });
     return () => canvases.forEach(canvas => { resetVisualizerState(canvas); resetSpectrogram(canvas); resetCombinedVisualizer(canvas); });
-  }, [tracks, visualizerType]);
+  }, [tracks, visualizerType, visualCanvases]);
 
   const plateArtwork = useRef<PlateArtwork | undefined>(undefined);
   const artworkSrc = typeof trackMetadata?.trackArtworkSrc === 'string' ? trackMetadata.trackArtworkSrc : '';
@@ -923,7 +930,9 @@ export default function Player({
 
   useEffect(() => {
     const taps = new Map<string, StereoTap>();
-    const canvases = [...Object.values(canvasRefs.current), combinedCanvas.current].filter((c): c is HTMLCanvasElement => !!c);
+    const canvases = visualCanvases();
+    const vocal = tracks.find(t => stemRole(t.name, t.isInput) === 'vocals');
+    if (visualizerType === 'karaoke') sceneTravel?.clear();
     const visible = new Set(canvases.filter(canvasVisible));
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {
@@ -952,6 +961,20 @@ export default function Player({
       if (!isPlaying && now > settleUntil) return;
       const canDraw = (canvas: HTMLCanvasElement) => visible.has(canvas) && canvas.checkVisibility();
       pitchTimelines.current?.setTime(playbackTime);
+      const drawTrack = (track: Track, canvas: HTMLCanvasElement, analyser: AnalyserNode, type: VisualizerType) =>
+        drawVisualizer({ analyser, canvas, visualizerType: type, amplitudeEnvelope: amplitudeEnvelopes[track.id],
+          amplitudeMaximum: amplitudeMaximums[track.id], pitchTimeline: pitchTimelines.current?.get(track.id),
+          pitchSemitones: pitchRef.current, sampleRate: audioCtxRef.current?.sampleRate ?? 44100,
+          currentTime: playbackTime, duration: duration || 0, isPlaying, effectiveVolume: getEffectiveVolumeFromRefs(track.id) });
+      if (visualizerType === 'karaoke') {
+        const analyser = vocal && analyserNodesRef.current[vocal.id];
+        if (vocal && analyser) {
+          const pitch = vocalPitch.current, time = vocalTime.current;
+          if (pitch && canDraw(pitch)) drawTrack(vocal, pitch, analyser, 'pitch-ribbon');
+          if (time && canDraw(time)) drawTrack(vocal, time, analyser, 'time-ribbon');
+        }
+        return;
+      }
       if (isCombinedVisualizer(visualizerType)) {
         const canvas = combinedCanvas.current;
         if (!canvas || !canDraw(canvas)) return;
@@ -974,7 +997,6 @@ export default function Player({
         }), sceneTime, isPlaying, plateArtwork.current);
         return;
       }
-      const sampleRate = audioCtxRef.current?.sampleRate ?? 44100;
       for (const track of tracks) {
         const analyser = analyserNodesRef.current[track.id], canvas = canvasRefs.current[track.id];
         if (!analyser || !canvas || !canDraw(canvas)) {
@@ -985,10 +1007,7 @@ export default function Player({
           let tap = taps.get(track.id);
           if (!tap) { tap = createStereoTap(analyser); taps.set(track.id, tap); }
           drawStereoBloom(canvas, tap);
-        } else drawVisualizer({ analyser, canvas, visualizerType, amplitudeEnvelope: amplitudeEnvelopes[track.id],
-          amplitudeMaximum: amplitudeMaximums[track.id], pitchTimeline: pitchTimelines.current?.get(track.id),
-          pitchSemitones: pitchRef.current, sampleRate, currentTime: playbackTime, duration: duration || 0,
-          isPlaying, effectiveVolume: getEffectiveVolumeFromRefs(track.id) });
+        } else drawTrack(track, canvas, analyser, visualizerType);
       }
     };
     drawAnimationFrameRef.current = requestAnimationFrame(draw);
@@ -996,7 +1015,7 @@ export default function Player({
       if (drawAnimationFrameRef.current !== null) cancelAnimationFrame(drawAnimationFrameRef.current);
       observer.disconnect(); document.removeEventListener("visibilitychange", visibilityChanged); taps.forEach(tap => tap.dispose());
     };
-  }, [amplitudeEnvelopes, amplitudeMaximums, currentPresentationTime, duration, getEffectiveVolumeFromRefs, isPlaying, tracks, visualizerType,sceneTravel]);
+  }, [amplitudeEnvelopes, amplitudeMaximums, currentPresentationTime, duration, getEffectiveVolumeFromRefs, isPlaying, tracks, visualizerType,sceneTravel, visualCanvases]);
 
   useLayoutEffect(() => {
     playbackEnded.current = () => {
@@ -1116,7 +1135,7 @@ export default function Player({
 
   const commitSeek = useCallback(
     async (targetTime: number) => {
-      Object.values(canvasRefs.current).forEach(canvas => { if (canvas) { resetVisualizerState(canvas); resetSpectrogram(canvas); } });
+      visualCanvases().forEach(canvas => { resetVisualizerState(canvas); resetSpectrogram(canvas); });
       sceneTravel?.clear();
       if (combinedCanvas.current) resetCombinedVisualizer(combinedCanvas.current);
       visualRevision.current++;
@@ -1131,7 +1150,7 @@ export default function Player({
         setCurrentTime(clampedTime);
       }
     },
-    [duration, isPlaying, schedulePlayback, stopAllSources, sceneTravel]
+    [duration, isPlaying, schedulePlayback, stopAllSources, sceneTravel, visualCanvases]
   );
 
   const handleSeekChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1182,9 +1201,17 @@ export default function Player({
     return () => window.removeEventListener("blur", finishSeek);
   }, [finishSeek]);
 
+  const seekVisual = useCallback((seconds: number) => {
+    if (!duration || replaying) return;
+    const target = Math.max(0, Math.min(duration, seconds));
+    void commitSeek(target);
+    emitRecordingEvent('seek_commit', { targetSeconds: roundTrackTime(target), source: 'canvas' }, target);
+  }, [commitSeek, duration, emitRecordingEvent, replaying]);
+
   const handleCanvasSeek = useCallback(
     (event: PointerEvent<HTMLCanvasElement>) => {
       if (
+        visualizerType !== "karaoke" &&
         visualizerType !== "time-ribbon" &&
         visualizerType !== "super-time-ribbon" &&
         visualizerType !== "pitch-ribbon"
@@ -1197,15 +1224,9 @@ export default function Player({
       }
 
       const targetTime = ribbonSeekTime(event.currentTarget, event.clientX, duration);
-      if (targetTime === null) return;
-      void commitSeek(targetTime);
-      emitRecordingEvent(
-        "seek_commit",
-        { targetSeconds: roundTrackTime(targetTime), source: "canvas" },
-        targetTime
-      );
+      if (targetTime !== null) seekVisual(targetTime);
     },
-    [commitSeek, duration, emitRecordingEvent, visualizerType]
+    [duration, seekVisual, visualizerType]
   );
 
   const pausePlayback = useCallback(() => {
@@ -1429,7 +1450,7 @@ export default function Player({
       play:async () => { stopAllSources(); await schedulePlayback(startOffsetRef.current); },
       pause:pausePlayback,
       seek:async position => {
-        Object.values(canvasRefs.current).forEach(canvas => { if (canvas) { resetVisualizerState(canvas); resetSpectrogram(canvas); } });
+        visualCanvases().forEach(canvas => { resetVisualizerState(canvas); resetSpectrogram(canvas); });
         sceneTravel?.clear();
         if (combinedCanvas.current) resetCombinedVisualizer(combinedCanvas.current);
         visualRevision.current++;
@@ -1466,7 +1487,7 @@ export default function Player({
       },
     };
     onControls?.(controller);
-  }, [onControls,sceneTravel,handlePlayPause,applyTempoPitch,record.md5,areTracksReady,currentPlaybackTime,snapshot,stopAllSources,schedulePlayback,pausePlayback,isPlaying,duration,tracks,applyEffectValue,getEffectiveVolumeFromRefs]);
+  }, [onControls,sceneTravel,visualCanvases,handlePlayPause,applyTempoPitch,record.md5,areTracksReady,currentPlaybackTime,snapshot,stopAllSources,schedulePlayback,pausePlayback,isPlaying,duration,tracks,applyEffectValue,getEffectiveVolumeFromRefs]);
 
   const recordingButtonDisabled = isRecording
     ? !onStopRecording
@@ -1767,7 +1788,14 @@ export default function Player({
             step={stepVisualizer} watch={isCombinedVisualizer(visualizerType) ? ()=>onCombinedVisualizerExpandedChange(true) : undefined}/>
           {isCombinedVisualizer(visualizerType) && <CombinedVisualizerPanel type={visualizerType} canvasRef={combinedCanvas}
             expanded={combinedVisualizerExpanded} onExpandedChange={onCombinedVisualizerExpandedChange}
-            ready={areTracksReady} playing={isPlaying} playback={()=>void handlePlayPause()} cycle={stepVisualizer}/>}
+            ready={areTracksReady} playing={isPlaying} playback={()=>void handlePlayPause()} cycle={stepVisualizer}>
+            {visualizerType === 'karaoke' ? <Karaoke
+              lyrics={lyrics} title={playerTitle} currentTime={currentTime} tempo={tempo}
+              captureOffset={captureStartSeconds(trackMetadata)}
+              onSave={replaying ? undefined : onSaveLyrics} seek={seekVisual}
+              timeCanvas={vocalTime} pitchCanvas={vocalPitch} onRibbonSeek={handleCanvasSeek}
+            /> : null}
+          </CombinedVisualizerPanel>}
           <div className="player-track-list" style={{ marginTop: "1rem" }}>
             {tracks.filter((track) => !track.isInput).map((track) => (
               <TrackRow

@@ -16,6 +16,7 @@ export const combinedVisualizers = {
   'rock-show': { label: 'Rock Show' },
   'disco-ball': { label: 'Disco Ball' },
   'signal-loom': { label: 'Signal Loom' },
+  karaoke: { label: 'Karaoke' },
   'ink-tank': { label: 'Ink Tank' },
   'resonance-plate': { label: 'Resonance Plate' },
   kaleidoscope: { label: 'Kaleidoscope' },
@@ -34,6 +35,7 @@ export function isCombinedVisualizer(type: VisualizerType): type is CombinedVisu
   return Object.hasOwn(combinedVisualizers, type);
 }
 export function drawCombinedVisualizer(type: CombinedVisualizerType, canvas: HTMLCanvasElement, voices: StemVoice[], time: number, playing: boolean, artwork?: PlateArtwork) {
+  if (type === 'karaoke') return; // Lyrics and the two vocal canvases are rendered by the player.
   if (isCinema(type) && drawCinema(type, canvas, voices, time, playing)) return;
   if (type === 'kaleidoscope') drawKaleidoscope(canvas,voices,time,playing);
   else if (type === 'stem-weather') drawStemWeather(canvas, voices, time, playing);

@@ -30,7 +30,9 @@ export function activeLine(lines: LyricLine[], seconds: number): number {
   let low = 0, high = lines.length;
   while (low < high) {
     const mid = Math.floor((low + high) / 2);
-    if (lines[mid].time <= seconds) low = mid + 1;
+    // Reversing the capture and lyric offsets can put a seek a fraction
+    // of a microsecond before the exact millisecond cue.
+    if (lines[mid].time <= seconds + 1e-7) low = mid + 1;
     else high = mid;
   }
   return low - 1;
@@ -74,7 +76,7 @@ function select(records: unknown[], title: string, artist: string, duration: num
     const difference = Math.abs(duration - seconds);
     const names = artists(artistName);
     const fullCredit = names.join(' ') === credits.join(' ');
-    const leadOnly = names[0] === credits[0] && (names.length === 1 || credits.length === 1);
+    const leadOnly = names[0]?.replace(/^the /, '') === credits[0]?.replace(/^the /, '') && (names.length === 1 || credits.length === 1);
     if (difference > 2 || (!fullCredit && !leadOnly)) continue;
     const score = difference + (fullCredit ? 0 : 3) + (words(trackName) === words(title) ? 0 : 3);
     const lyrics = { source: 'lrclib', id, lrc: syncedLyrics };
@@ -91,19 +93,20 @@ function select(records: unknown[], title: string, artist: string, duration: num
 let queue = Promise.resolve();
 let nextRequest = 0;
 let retryAt = 0;
+export function lyricsCoolingDown() { return Date.now() < retryAt; }
 
 function request(endpoint: 'get' | 'search', params: Record<string, string>, signal?: AbortSignal) {
   const result = queue.then(async (): Promise<unknown[]> => {
     signal?.throwIfAborted();
-    if (Date.now() < retryAt) throw new Error('LRCLIB is busy. Try again later.');
+    if (lyricsCoolingDown()) throw new Error('LRCLIB is busy. Try again later.');
     const delay = nextRequest - Date.now();
-    if (delay > 0) await new Promise(resolve => setTimeout(resolve, Math.min(delay, 450)));
+    if (delay > 0) await new Promise(resolve => setTimeout(resolve, Math.min(delay, 700)));
     signal?.throwIfAborted();
     const timeout = AbortSignal.timeout(8000);
     const response = await fetch(`https://lrclib.net/api/${endpoint}?${new URLSearchParams(params)}`, {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
-      headers: { 'Lrclib-Client': 'ktv420 v0.0.0 (https://ktv420.web.app)' },
+      headers: { 'Lrclib-Client': 'ktv420 v7 (https://ktv420.web.app)' },
       signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
     });
     if (response.status === 404) return [];
@@ -120,7 +123,7 @@ function request(endpoint: 'get' | 'search', params: Record<string, string>, sig
     if (endpoint === 'get' && body && typeof body === 'object' && !Array.isArray(body)) return [body];
     if (endpoint === 'search' && Array.isArray(body)) return body.slice(0, 20);
     throw new Error('Unexpected LRCLIB response');
-  }).finally(() => { nextRequest = Date.now() + 450; });
+  }).finally(() => { nextRequest = Date.now() + 700; });
   queue = result.then(() => {}, () => {});
   return result;
 }
@@ -140,5 +143,5 @@ export async function fetchLyrics(track: { title: string; artist: string; frames
   if (found) return found;
   // Broaden the query for long live titles, but still validate the full recording above.
   const base = key.split(' live ')[0];
-  return base !== key ? match(await request('search', { q: `${lead} ${base}` }, signal)) : null;
+  return match(await request('search', { q: `${base} ${lead.replace(/^the /, '')}` }, signal));
 }

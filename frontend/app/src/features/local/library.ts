@@ -1,3 +1,4 @@
+import type { Lyrics } from './lyrics';
 import { validateMp3 } from './audio/mp3Validation';
 import { notifyLibraryChanged } from './libraryChanges';
 import { MP3_NAMES, mp3Layout, type Mp3Files, type Mp3Encoding } from './audio/mp3Types';
@@ -8,6 +9,7 @@ export const STEM_NAMES = ['drums', 'bass', 'other', 'vocals'] as const;
 export type TrackStatus = 'captured' | 'processing' | 'ready' | 'error';
 export type LocalTrack = {
   id: string;
+  lyrics?: Lyrics | null;
   title: string;
   artist: string;
   createdAt: number;
@@ -177,6 +179,7 @@ export async function saveMp3(
   files: Mp3Files,
   metadata: Record<string, unknown>,
   encoding: Mp3Encoding,
+  lyrics?: Lyrics | null,
 ): Promise<void> {
   const source = await getTrack(id);
   if (!source) throw new Error('Captured input is missing.');
@@ -230,6 +233,7 @@ export async function saveMp3(
           });
         store.put({
           ...track,
+          ...(lyrics !== undefined && !track.lyrics ? { lyrics } : {}),
           status: 'ready',
           error: undefined,
           bytes,

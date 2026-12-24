@@ -1,3 +1,4 @@
+import { captureLyrics } from '../lyricStorage';
 import { receiveCapture } from './delivery';
 import { getTrack, getInput, saveMp3, setTrackStatus, transaction } from '../library';
 import { libraryPublication } from '../libraryPublication';
@@ -31,7 +32,7 @@ export async function processSharedCapture(capture: QueuedCapture, token: string
       });
       if (cancelled()) return;
       await cacheArtwork(id, capture.metadata.trackArtworkSrc);
-      await process(id, separator, cancelled, report, { getInput, saveMp3, setTrackStatus });
+      await process(id, separator, cancelled, report, { getInput, saveMp3, setTrackStatus, captureLyrics });
     }
     if ((await getTrack(id))?.status !== 'ready') return;
     // This also heals a crash after MP3 commit but before source acknowledgment.

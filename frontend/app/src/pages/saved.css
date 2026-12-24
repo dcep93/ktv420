@@ -65,3 +65,7 @@
  .saved-row > a:first-child {flex:1 0 100%;padding:12px}
  .saved-row > .saved-local-link {font-size:.8rem;padding:8px}
 }
+.catalog-lyrics {display:flex; align-items:center; gap:1rem; margin:0 0 1rem; color:var(--ww-text-soft); font-size:.93rem}
+.catalog-lyrics span {overflow-wrap:anywhere}
+.catalog-lyrics button {background:transparent; border:0; color:var(--ww-title-pink); font:inherit; cursor:pointer; white-space:nowrap}
+.catalog-lyrics button:hover {text-decoration:underline}

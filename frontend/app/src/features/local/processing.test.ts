@@ -52,3 +52,27 @@ test('cancellation after encoding and a failed commit both retain captured state
   assert.equal(state,'captured');assert.equal(saved,duringCommit);
  }
 });
+
+test('lyrics start before separation and commit with audio, including when the provider fails', async () => {
+  const timed = {source: 'lrclib' as const, id: 123, lrc: '[00:00]Fixture'};
+  for (const failure of [false, true]) {
+    let started = false, committed = false;
+    await processLocalTrack('id', {separateStereo: async () => {
+      assert.ok(started);
+      return result;
+    }}, () => false, () => {}, {
+      getInput: async () => new Blob([encodeFloat32Wav(audio)]),
+      setTrackStatus: async () => {},
+      captureLyrics: async () => {
+        started = true;
+        if (failure) throw Error('Offline');
+        return timed;
+      },
+      saveMp3: async (_id, _files, _metadata, _encoding, lyrics) => {
+        assert.deepEqual(lyrics, failure ? undefined : timed);
+        committed = true;
+      },
+    }, encode);
+    assert.ok(committed);
+  }
+});

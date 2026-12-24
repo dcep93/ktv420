@@ -52,6 +52,7 @@ export type VisualizerType =
   | "rock-show"
   | "disco-ball"
   | "signal-loom"
+  | "karaoke"
   | "ink-tank"
   | "resonance-plate"
   | "glassworks"
@@ -106,6 +107,8 @@ export type PlayerProps = {
   onPlaybackError?: (message: string) => void;
   record: PlaybackRecord;
   title?: string;
+  lyrics?: import('../../local/lyrics').Lyrics | null;
+  onSaveLyrics?: (lyrics: import('../../local/lyrics').Lyrics) => Promise<void>;
   trackMetadata?: Record<string, unknown> | null;
   unavailableMessage?: string;
   hasPreviousTrack?: boolean;

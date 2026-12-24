@@ -66,3 +66,30 @@ test('compressed ZIPs with a containing folder import correctly',async()=>{
  await writer.add(`Playlist/${MANIFEST}`,new BlobReader(new Blob([JSON.stringify(bundle)])));
  const source=await openZip(await writer.close(),signal());assert.deepEqual(await (await source.read(bundle.tracks[1].files.vocals,signal())).text(),await blob.text());await source.close();
 });
+
+test('only missing lyrics use the preparation service and an offline import keeps the audio', async () => {
+  const {blob,bundle} = await fixture();
+  const local = {source:'local' as const, lrc:'[00:00.2]A cue', offsetMs:100};
+  const found = {source:'lrclib' as const, id:55, lrc:'[00:00.1]A cue'};
+  bundle.tracks[0].lyrics = local;
+  for (const offline of [false, true]) {
+    const lookedUp: string[] = [], saved: unknown[] = [];
+    const client: TransferClient = {
+      async prepareLyrics(track) {
+        lookedUp.push(track.title);
+        if (offline) throw Error('Offline');
+        return found;
+      },
+      async request<T>(method: string, args?:unknown[]) {
+        if (method === 'beginImport') return [] as T;
+        saved.push((args![0] as {track:Bundle['tracks'][number]}).track.lyrics);
+        return 'saved' as T;
+      }
+    };
+    await importPlaylist(client, {bundle,read:async () => blob,close:async () => {}}, signal(), () => {});
+    assert.deepEqual(lookedUp,['songB']);
+    assert.deepEqual(saved,[local,offline ? undefined : found]);
+  }
+  bundle.tracks[0].lyrics = {...local,lrc:'No timing'};
+  assert.throws(() => parseBundle(bundle), /Invalid timed lyrics/);
+});

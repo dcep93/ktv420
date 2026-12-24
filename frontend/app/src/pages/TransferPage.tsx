@@ -60,7 +60,7 @@ export default function TransferPage() {
     }catch(reason){fail(reason,abort.signal);}finally{try{await source?.close();}finally{finish();}}
   };
   return <main className="iframe-page saved-page"><section className="saved-content transfer-page">
-    <header><a className="app-title" href={catalog}>ktv420</a><h1>{id?'Export playlist':'Import playlist'}</h1><p>{id?'Original + four stems. Same MP3s, no recompression.':'Choose a ktv420 ZIP or its extracted folder. Already-ready songs stay as they are.'}</p></header>
+    <header><a className="app-title" href={catalog}>ktv420</a><h1>{id?'Export playlist':'Import playlist'}</h1><p>{id?'Includes the original, four stems and saved lyrics. The MP3s are copied without recompression.':'Choose a ktv420 ZIP or its extracted folder. Existing audio stays in place. Missing lyrics are looked up on LRCLIB by title, artist and duration.'}</p></header>
     {collection&&<p><strong>{collection.collection.title}</strong> · {collection.collection.trackIds.length} songs · about {size(collection.bytes)}</p>}
     <div className="transfer-actions">
       {id?<button disabled={!connected||busy} onClick={()=>void exportZip()}>Save ZIP</button>:<>

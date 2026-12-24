@@ -7,6 +7,7 @@ import {
 } from '../library';
 import { MP3_NAMES, type Mp3Files } from '../audio/mp3Types';
 import { parseBundle, raster, verifyAsset, type Bundle, type BundleTrack } from './manifest';
+import { saveLyrics } from '../lyricStorage';
 import { parseCollection } from '../savedCollections';
 import { savedCollection } from '../collections';
 import { validateMp3 } from '../audio/mp3Validation';
@@ -80,8 +81,13 @@ export async function beginImport(value: unknown) {
       MP3_NAMES.every((name) =>
         record.files.some((file) => file.name === `${name}.mp3` && file.blob.size > 0),
       )
-    )
-      ready.push(track.id.replace(/^spotify-/, ''));
+    ) {
+      const id = track.id.replace(/^spotify-/, '');
+      const incoming = bundle.tracks.find(item => item.id === id);
+      if (!track.lyrics && incoming?.lyrics && track.frames === incoming.frames && track.sampleRate === incoming.sampleRate)
+        await saveLyrics(track, incoming.lyrics, true);
+      ready.push(id);
+    }
   }
   return ready;
 }
@@ -170,6 +176,7 @@ export async function importTrack(
               });
             tx.objectStore('tracks').put({
               id,
+              ...(track.lyrics !== undefined ? { lyrics: track.lyrics } : {}),
               title: track.title,
               artist: track.artist,
               source: 'spotify',

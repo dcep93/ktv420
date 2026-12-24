@@ -98,8 +98,8 @@ async function run() {
     const check = (actual: number, expected: number, label: string) => {
       if (Math.abs(actual - expected) > .001) throw new Error(`${label}: expected ${expected}, got ${actual}`);
     };
-    const click = async (fraction: number, expected: number) => {
-      const canvas = document.querySelector('canvas')!;
+    const click = async (fraction: number, expected: number, which = 0) => {
+      const canvas = document.querySelectorAll('canvas')[which];
       const rect = canvas.getBoundingClientRect();
       const clientX = rect.left + (canvas.clientLeft + fraction * canvas.clientWidth) * rect.width / canvas.offsetWidth;
       canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX, clientY: rect.top + 30 }));
@@ -125,13 +125,29 @@ async function run() {
       await click(.5, 35);
       controls.pause(); await settle();
     }
+    controls.apply({ ...settings, visualizer: 'karaoke',
+      stems: settings.stems.map(stem => ({ ...stem, mute: true })) });
+    await settle();
+    await controls.seek(10); await settle(); await paint(); await paint();
+    if (document.querySelectorAll('.vocal-guides canvas').length !== 2) throw Error('Missing vocal guides');
+    await click(.5, 15, 0);
+    await paint(); await paint();
+    await click(.5, 20, 1);
+    await paint(); await paint();
+    const line = document.querySelector<HTMLButtonElement>('.lyric[aria-current]');
+    if (line?.textContent !== 'Second cue') throw Error('Timed lyric did not advance');
+    line.click(); await settle();
+    check(controls.position(), 19.2, 'Lyric seek with crop and timing correction');
+    controls.apply(settings); await settle(); await paint();
     const ribbonCount = seeks.length;
     await checkSlider();
-    output.textContent = `PASS: ${ribbonCount} canvas seeks across all three ribbons; slider release, cancel, lost capture, focus loss, keyboard-style input and boundaries, paused and playing.`;
+    output.textContent = `PASS: ${ribbonCount} seeks across three ribbons and Karaoke; slider release, cancel, lost capture, focus loss, keyboard-style input and boundaries, paused and playing.`;
   } catch (error) { output.textContent = `FAIL: ${String(error)}`; }
 }
 createRoot(document.getElementById('root')!).render(<main style={{ padding: 24 }}>
   <h1>Ribbon seek regression</h1><button onClick={() => void run()}>Run checks</button><output style={{ display: 'block' }}>Ready to check</output>
   <Player record={record} title="Silent seek fixture" initialSettings={settings} masterVolume={0} isRecording
+    lyrics={{source:'local', offsetMs:300, lrc:'[00:05]First cue\n[00:19]Second cue'}}
+    trackMetadata={{crop:'0.1-0'}} combinedVisualizerExpanded={false} onCombinedVisualizerExpandedChange={() => {}}
     onControls={onControls} onRecordingEvent={onEvent} />
 </main>);
