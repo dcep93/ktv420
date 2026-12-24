@@ -1,4 +1,4 @@
-/** Display-only periodicity estimate. Scratch is reused; no track identity is involved. */
+/** Shared periodicity estimate for the pitch ribbon and harmonizer. Each instance reuses its scratch buffers. */
 export const pitchWindowSize = (rate: number) =>
   Math.min(16384, Math.max(2048, 2 ** Math.ceil(Math.log2(rate * 0.085))));
 export class PitchEstimator {

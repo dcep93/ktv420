@@ -1,3 +1,4 @@
+import { Harmonizer } from './harmonizer';
 import { FilterLevel } from './filterLevel';
 import { StereoRoom } from './ambience';
 import { Modulation } from './modulation';
@@ -61,6 +62,7 @@ export class StereoEffects {
   private delay:Delay[];
   private room:StereoRoom;
   private filterLevel:FilterLevel;
+  private harmony:Harmonizer;
   private shimmer:OctaveLayer;
   private octaveUp:OctaveLayer;
   private octaveDown:OctaveLayer;
@@ -99,6 +101,7 @@ export class StereoEffects {
   private bassCoefficient:number;
   left=0;right=0;
   constructor(rate:number){
+    this.harmony=new Harmonizer(rate);
     this.filterLevel=new FilterLevel(rate);this.shimmer=new OctaveLayer(rate,1,.02);
     this.motion=new Modulation(rate);this.freeze=new Freeze(rate);
     this.octaveUp=new OctaveLayer(rate,1);this.octaveDown=new OctaveLayer(rate,-1);
@@ -115,7 +118,7 @@ export class StereoEffects {
     this.echoTarget=this.echoDelay=this.echoFrom=0;this.echoFade=1;
     this.freeze.reset();this.stutter.reset();this.held.fill(0);
     this.crushPhase=1;this.ringPhase=this.rotaryPhase=0;
-    this.shimmer.reset();this.octaveUp.reset();this.octaveDown.reset();this.reverse.reset();
+    this.harmony.reset();this.shimmer.reset();this.octaveUp.reset();this.octaveDown.reset();this.reverse.reset();
   }
   private configure(v:number,time:number){
     const kind=this.effect,amount=Math.abs(v-.5)*2;
@@ -172,16 +175,17 @@ export class StereoEffects {
     const v=this.amount,kind=this.effect,bipolar=getDefaultEffectValue(kind)===.5;
     const strength=bipolar?Math.abs(v-.5)*2:v;
     let outL=l,outR=r;
-    if(kind==='octave'||kind==='harmonizer'){
+    if(kind==='harmonizer'){
+      const layer=this.harmony;
+      layer.tick(l,r,v<.5?-1:1,control.tonic,!!control.minor);
+      const dry=Math.sin((1-strength)*Math.PI/2),wet=Math.sin(strength*Math.PI/2);
+      outL=l*dry+layer.left*wet;outR=r*dry+layer.right*wet;
+    }else if(kind==='octave'){
       const direction=v<.5?-1:1,layer=direction<0?this.octaveDown:this.octaveUp;
       if(direction!==this.octaveDirection){layer.reset();this.octaveDirection=direction;}
-      const harmony=kind==='harmonizer';
-      layer.tick(l,r,harmony?direction:0,control.tonic,!!control.minor);
-      // Equal power at ±50%. Pitch detection can change the interval, never
-      // the mix. Keep the separate Octave effect's original fader law.
-      const dry=harmony?Math.sin((1-strength)*Math.PI/2):1-strength*.85;
-      const makeup=harmony?1:(direction>0?1.55:1);
-      const wet=Math.sqrt(1-dry*dry)*layer.compensate(makeup);
+      layer.tick(l,r);
+      const dry=1-strength*.85;
+      const wet=Math.sqrt(1-dry*dry)*layer.compensate(direction>0?1.55:1);
       outL=l*dry+layer.left*wet;outR=r*dry+layer.right*wet;
     }else if(kind==='freeze'){
       this.freeze.tick(this.delay,l,r,v,target>0&&!control.paused&&!control.bypass,control.sourceGain??1);

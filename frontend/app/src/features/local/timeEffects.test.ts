@@ -1,3 +1,5 @@
+import { harmonyAmplitude } from '../../../tests/harmonySignal';
+import { Harmonizer } from '../stems/player/effects/harmonizer';
 import { OctaveLayer } from '../stems/player/effects/octave';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -150,7 +152,7 @@ test('Rotary now takes almost half a second per revolution even at full speed',(
 });
 
 test('Harmonizer links the interval across a stereo melody without leaking channels', () => {
-  const rate = 48000, layer = new OctaveLayer(rate, 1);
+  const rate = 48000, layer = new Harmonizer(rate);
   const left = new Float32Array(rate), right = new Float32Array(rate);
   // A dominant A needs a minor third. The quieter C in the right channel
   // would independently select a major third, splitting the shared A.
@@ -161,9 +163,9 @@ test('Harmonizer links the interval across a stereo melody without leaking chann
     right[i] = layer.right;
   }
   for (const signal of [left, right]) {
-    const correct = amplitude(signal, 523.25, rate, rate / 2);
+    const correct = harmonyAmplitude(signal, 523.25, rate, rate / 2);
     assert.ok(correct > .01);
-    assert.ok(amplitude(signal, 554.37, rate, rate / 2) < correct * .1, 'no simultaneous C sharp');
+    assert.ok(harmonyAmplitude(signal, 554.37, rate, rate / 2) < correct * .1, 'no simultaneous C sharp');
   }
   assert.ok(amplitude(left, 311.13, rate, rate / 2) < .001);
   layer.reset();
@@ -187,9 +189,9 @@ test('Harmonizer prefers the same in-key pitch class for passing tones in either
       dsp.tick(x, -x, c, i / rate);
       audio[i] = dsp.left;
     }
-    const harmony = amplitude(audio, hz(expected), rate, Math.floor(rate / 2));
+    const harmony = harmonyAmplitude(audio, hz(expected), rate, Math.floor(rate / 2));
     assert.ok(harmony > .01, 'the harmony should remain audible');
-    assert.ok(amplitude(audio, hz(clash), rate, Math.floor(rate / 2)) < harmony * .1);
+    assert.ok(harmonyAmplitude(audio, hz(clash), rate, Math.floor(rate / 2)) < harmony * .1);
     assert.ok(amplitude(audio, hz(note), rate, Math.floor(rate / 2)) < .001, 'no original pitch on passing tones at full mix');
   }
 });
@@ -202,14 +204,14 @@ test('Harmonizer keeps a vowel resonance near its source frequency in both regis
     for (let i = 0; i < rate; i++) source[i] += .06 * level * Math.sin(2 * Math.PI * 220 * h * i / rate);
   }
   for (const direction of [-1, 1] as const) {
-    const layer = new OctaveLayer(rate, direction), wet = new Float32Array(rate);
+    const layer = new Harmonizer(rate), wet = new Float32Array(rate);
     const fundamental = 220 * 2 ** ((direction > 0 ? 3 : -9) / 12);
     for (let i = 0; i < rate; i++) {
       layer.tick(source[i], 0, direction, 0, false);
       wet[i] = layer.left;
     }
-    const resonance = amplitude(wet, Math.round(1540 / fundamental) * fundamental, rate, rate / 2);
-    const shifted = amplitude(wet, 7 * fundamental, rate, rate / 2);
+    const resonance = harmonyAmplitude(wet, Math.round(1540 / fundamental) * fundamental, rate, rate / 2);
+    const shifted = harmonyAmplitude(wet, 7 * fundamental, rate, rate / 2);
     assert.ok(resonance > .01 && resonance > 1.1 * shifted, `${direction}: ${resonance} vs ${shifted}`);
   }
 });
@@ -228,7 +230,7 @@ test('Harmonizer gives the slider full control of the mix in either direction', 
       assert.equal(dsp.right, 0);
     }
     const dry = amplitude(audio, 440, rate);
-    const wet = amplitude(audio, 440 * 2 ** ((percent < 0 ? -9 : 3) / 12), rate);
+    const wet = harmonyAmplitude(audio, 440 * 2 ** ((percent < 0 ? -9 : 3) / 12), rate);
     const expected = Math.abs(percent) === 50 ? .1 * Math.SQRT1_2 : .1;
     assert.ok(Math.abs(dry - (Math.abs(percent) === 100 ? 0 : expected)) < .001, `${percent}% dry: ${dry}`);
     assert.ok(Math.abs(wet - (percent === 0 ? 0 : expected)) < .002, `${percent}% wet: ${wet}`);
@@ -259,29 +261,56 @@ test('Harmonizer does not fade the original back in on chords or hiss', () => {
   }
 });
 
+test('Harmonizer holds the sung note through a vowel change with a louder third harmonic', () => {
+  // G3 in C major takes a major third. Mistaking its third harmonic (D)
+  // for the melody would repeatedly switch the entire voice to a minor third.
+  for (const rate of [44100, 48000, 96000]) {
+    const layer = new Harmonizer(rate), audio = new Float32Array(2 * rate);
+    for (let i = 0; i < audio.length; i++) {
+      const phase = 2 * Math.PI * 196 * i / rate;
+      const vowel = .5 - .5 * Math.cos(2 * Math.PI * 3 * i / rate);
+      const x = .01 * Math.sin(phase) + .04 * Math.sin(2 * phase) +
+        (.03 + .09 * vowel) * Math.sin(3 * phase) + .04 * Math.sin(4 * phase) + .035 * Math.sin(5 * phase);
+      layer.tick(x, x, 1);
+      audio[i] = layer.left;
+    }
+    const right = harmonyAmplitude(audio, 588 * 2 ** (4 / 12), rate);
+    const wrong = harmonyAmplitude(audio, 588 * 2 ** (3 / 12), rate);
+    assert.ok(right > .04 && wrong < right * .04, `${rate}: ${right} vs ${wrong}`);
+  }
+});
+
 test('Harmonizer follows vibrato coherently across a vowel’s harmonics', () => {
-  const rate = 48000, delay = 2048;
+  const rate = 48000;
   // Compare each shifted partial to the continuous vibrato trajectory,
   // allowing an arbitrary constant phase and a different formant gain.
   const phaseAt = (i: number) => 2 * Math.PI * 220 * i / rate + 1.1 * Math.sin(2 * Math.PI * 5 * i / rate);
   for (const direction of [-1, 1] as const) {
-    const layer = new OctaveLayer(rate, direction);
+    const layer = new Harmonizer(rate);
     const ratio = 2 ** ((direction > 0 ? 3 : -9) / 12);
     const partials = [1, 2, 3, 4].map(h => ({ h, re: 0, im: 0 }));
-    let energy = 0;
+    // Re-estimate phase every 40 ms to measure local harmonic coherence
+    // throughout the bend without requiring phase lock to a reference clock.
+    const window = rate * .04;
+    let energy = 0, tracked = 0;
     for (let i = 0; i < 2 * rate; i++) {
       const phase = phaseAt(i);
       const x = .1 * Math.sin(phase) + .06 * Math.sin(2 * phase) + .05 * Math.sin(3 * phase) + .04 * Math.sin(4 * phase);
       layer.tick(x, 0, direction);
       if (i < rate) continue;
-      energy += layer.left ** 2;
+      const weight = 1 - Math.cos(2 * Math.PI * (i % window) / window);
+      energy += weight * layer.left ** 2;
       for (const p of partials) {
-        const target = phaseAt(i - delay) * ratio * p.h;
-        p.re += layer.left * Math.cos(target);
-        p.im += layer.left * Math.sin(target);
+        const target = phaseAt(i - layer.latency) * ratio * p.h;
+        p.re += weight * layer.left * Math.cos(target);
+        p.im += weight * layer.left * Math.sin(target);
+        if ((i + 1) % window === 0) {
+          tracked += 2 * (p.re ** 2 + p.im ** 2) / window;
+          p.re = p.im = 0;
+        }
       }
     }
-    const coherent = 2 * partials.reduce((sum, p) => sum + p.re ** 2 + p.im ** 2, 0) / (rate * energy);
+    const coherent = tracked / energy;
     assert.ok(coherent > .95, `${direction}: ${coherent}`);
   }
 });

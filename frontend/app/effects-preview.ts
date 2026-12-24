@@ -1,3 +1,4 @@
+import { harmonyAmplitude } from './tests/harmonySignal';
 // Dev-only exercise of production worklets and replay render; no audible output/storage.
 import { applyAudioEffect, syncAudioEffects, createEffectNodes, prepareAudioEffects, disposeAudioEffects, type AudioEffectType } from './src/features/stems/player/audioEffects';
 import { createVisualBranch } from './src/features/stems/player/visuals/analysis';
@@ -51,7 +52,7 @@ async function checkVisualSource() {
     const segment = (channel: number) => audio.getChannelData(channel).subarray(i * rate, (i + 1) * rate);
     const visual = segment(1), audible = segment(0);
     return Math.abs(amplitude(visual, 440, rate / 2) - .1) < .001 &&
-      Math.abs(amplitude(audible, 440 * 2 ** .25, rate / 2) - .1 * gain) < .002 &&
+      Math.abs(harmonyAmplitude(audible, 440 * 2 ** .25, rate, rate / 2) - .1 * gain) < .002 &&
       amplitude(audible, 440, rate / 2) < .002;
   });
 }
@@ -75,7 +76,7 @@ async function checkModulation() {
   disposeAudioEffects(nodes);
   return [3, 4, 3].every((third, i) => {
     const segment = output.subarray(i * rate * 2, (i + 1) * rate * 2);
-    const voice = (semitones: number) => amplitude(segment, 440 * 2 ** (semitones / 12));
+    const voice = (semitones: number) => harmonyAmplitude(segment, 440 * 2 ** (semitones / 12), rate, rate);
     return voice(third) > .09 && voice(third) > 4 * voice(7 - third) && voice(0) < .001;
   });
 }

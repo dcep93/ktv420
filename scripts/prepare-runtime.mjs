@@ -1,3 +1,4 @@
+import './prepare-stretch.mjs';
 import { mkdir, readdir, copyFile, readFile, rm } from 'node:fs/promises';
 const source = new URL('../frontend/app/node_modules/onnxruntime-web/dist/', import.meta.url);
 const runtime = JSON.parse(await readFile(new URL('../frontend/app/node_modules/onnxruntime-web/package.json', import.meta.url), 'utf8'));

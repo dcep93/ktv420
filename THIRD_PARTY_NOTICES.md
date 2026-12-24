@@ -670,7 +670,7 @@ That's all there is to it!
 
 ## Signalsmith Stretch 1.3.2
 
-Independent tempo and pitch processing uses Signalsmith Stretch by Geraint Luff / Signalsmith Audio, MIT license. Source: https://github.com/Signalsmith-Audio/signalsmith-stretch . The pinned npm distribution includes the WebAssembly engine and AudioWorklet wrapper; all executable code is served with the hosted player.
+The tempo, pitch and harmonizer controls use Signalsmith Stretch by Geraint Luff / Signalsmith Audio, MIT license. Source: https://github.com/Signalsmith-Audio/signalsmith-stretch . The pinned npm distribution includes the WebAssembly engine and AudioWorklet wrapper. The effects worklet also uses the bundled WebAssembly engine directly for live harmonization. The hosted player serves all executable code.
 MIT License
 
 Copyright (c) 2022 Geraint Luff / Signalsmith Audio Ltd.

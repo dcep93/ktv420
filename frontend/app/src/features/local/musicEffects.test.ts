@@ -1,3 +1,4 @@
+import { harmonyAmplitude } from '../../../tests/harmonySignal';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { StereoEffects, type EffectControl } from '../stems/player/effects/dsp';
@@ -115,18 +116,14 @@ test('harmonizer places the same scale note a third above or a sixth below', () 
     const c = { ...control('harmonizer', amount), tonic, minor },
       dsp = new StereoEffects(rate);
     const omega = (midi: number) => (2 * Math.PI * 440 * 2 ** ((midi - 69) / 12)) / rate;
-    let real = 0,
-      imag = 0;
-    for (let i = 0; i < rate * 2; i++) {
+    const audio = new Float32Array(rate * 2);
+    for (let i = 0; i < audio.length; i++) {
       const x = 0.1 * Math.sin(omega(source) * i);
       dsp.tick(x, 0, c, i / rate);
-      if (i >= rate) {
-        real += dsp.left * Math.cos(omega(note) * i);
-        imag += dsp.left * Math.sin(omega(note) * i);
-      }
+      audio[i] = dsp.left;
     }
-    const amplitude = (2 * Math.hypot(real, imag)) / rate;
-    assert.ok(amplitude > 0.024, `note ${source} to ${note}: ${amplitude}`);
+    const amplitude = harmonyAmplitude(audio, 440 * 2 ** ((note - 69) / 12), rate, rate);
+    assert.ok(amplitude > 0.09, `note ${source} to ${note}: ${amplitude}`);
   }
 });
 
