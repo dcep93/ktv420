@@ -20,6 +20,18 @@ export default function DemoPage() {
   const preferences = usePlayerPreferences(true, 'ktv420.demo.v1');
   useEffect(() => {
     document.title = title + ' · ktv420';
+    // iPadOS can identify as a Mac when requesting desktop sites.
+    const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS) {
+      // Request media playback before creating the mixer so Silent Mode won't mute it.
+      try {
+        const { audioSession } = navigator as Navigator & { audioSession?: { type: string } };
+        if (audioSession) audioSession.type = 'playback';
+      } catch {
+        // Keep the default routing if the browser rejects the session change.
+      }
+    }
     const controller = new AbortController();
     const { signal } = controller;
     void Promise.all(
