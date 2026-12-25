@@ -82,6 +82,51 @@ async function checkAlignment(hz: number, amount: number, hot: boolean) {
   }
   return wet.subarray(Math.round(hz * 1.51)).every(x => Math.abs(x) < 1e-7);
 }
+// Compare every sample of the original and the mixer during a live
+// switch. A transport restart would silence both, so also check the level.
+async function checkHarmonySwitch(tempo: number, pitch: number) {
+  const context = new OfflineAudioContext(2, 2 * rate, rate);
+  await prepareAudioEffects(context);
+  const buffer = context.createBuffer(1, 3 * rate, rate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = .1 * Math.sin(2 * Math.PI * 220 * i / rate);
+  const stem = context.createGain(), effects = createEffectNodes(context, true);
+  const merger = context.createChannelMerger(2);
+  stem.connect(merger, 0, 1);
+  connectStemEffects(stem, effects, merger);
+  merger.connect(context.destination);
+  const engine = await TempoEngine.create(context, [buffer], [stem], message => { throw Error(message); });
+  engine.bindEffects([effects]);
+  engine.set(tempo, pitch);
+  applyAudioEffect({context,nodes:effects,effect:'wah',value:.5,tempo,pitch});
+  await engine.start(0);
+  const actions = [[.25,.5],[.5,1],[1,.75],[1.5,.5]].map(([at,value]) => ({wait:context.suspend(at),value}));
+  const render = context.startRendering();
+  for (const {wait,value} of actions) {
+    await wait;
+    applyAudioEffect({context,nodes:effects,effect:'harmonizer',value,tempo,pitch});
+    await engine.refreshHarmony();
+    await context.resume();
+  }
+  const audio = await render;
+  engine.dispose(); disposeAudioEffects(effects);
+  const mixed = audio.getChannelData(0), original = audio.getChannelData(1);
+  let firstChange = Infinity;
+  for (let i = 0; i < mixed.length; i++) {
+    if (Math.abs(mixed[i]-original[i]) > 1e-6) { firstChange=i/rate; break; }
+  }
+  if (firstChange < .557 || firstChange > (tempo===1 && pitch===0 ? .57 : .64))
+    throw Error('Unexpected harmony handoff at '+firstChange);
+  for (let i = rate*.2; i < rate*.95; i+=480) {
+    for (const channel of [mixed,original]) {
+      const power = channel.subarray(i,i+480).reduce((sum,x)=>sum+x*x,0)/480;
+      if (power < .001) throw Error('Harmony switch dropped the pulse at '+i/rate);
+    }
+  }
+  const hz = 220*2**(pitch/12);
+  const lead = (at: number) => amplitude(mixed.subarray(Math.floor(rate*at), Math.floor(rate*(at+.25))), hz, 0);
+  return lead(.7)<.005 && Math.abs(lead(1.01)/lead(1.6)-Math.SQRT1_2)<.04 && lead(1.6)>.08;
+}
 async function checkVisualSource() {
   // Capture the speaker feed on the left and the visual feed on the right.
   const context = new OfflineAudioContext(2, rate * 3, rate);
@@ -139,6 +184,9 @@ document.querySelector('#run')!.addEventListener('click',async()=>{
   const show=(value:unknown)=>result.textContent=JSON.stringify(value,null,2);
   const assert=(value:boolean,label:string)=>{if(!value)throw Error(label);checks.push(label);show({running:true,checks,benchmarks});};
   try{
+    for (const [tempo,pitch] of [[1,0],[1.25,2],[.8,-2]]) {
+      assert(await checkHarmonySwitch(tempo,pitch), 'Uninterrupted wah → harmony → equal mix at '+tempo+'×, pitch '+pitch);
+    }
     for (const hz of [44100,48000]) for (const amount of [0,1]) {
       assert(await checkAlignment(hz,amount,amount===1), hz + ' Hz harmony aligned through start, seek and mute at ' + (amount ? '+' : '-') + '100%');
     }

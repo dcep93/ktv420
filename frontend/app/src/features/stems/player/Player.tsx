@@ -414,7 +414,7 @@ export default function Player({
         effect: effectType,
         value: effectValue, music: musicRef.current, pitch: pitchRef.current, settings: effectSettingsRef.current[trackId], tempo: tempoRef.current,
       });
-      void engine.current?.refreshHarmony()?.catch(() => playbackErrorRef.current?.('Could not start harmony. Reload the player to retry.'));
+      void engine.current?.refreshHarmony().catch(() => playbackErrorRef.current?.('Could not start harmony. Reload the player to retry.'));
     },
     [ensureAudioContext]
   );

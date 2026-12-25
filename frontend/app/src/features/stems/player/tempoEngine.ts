@@ -1,7 +1,8 @@
 import { createHarmonyRouting } from './harmonyRouting';
 import { syncAudioEffects, type EffectNodes } from './audioEffects';
 import SignalsmithStretch, { type StretchNode } from 'signalsmith-stretch';
-import processorUrl from 'signalsmith-stretch?url';
+import processorUrl from './stretch-reader.generated.mjs?url';
+import { HarmonyReader } from './harmonyReader';
 import { SongClock, validPitch, validTempo } from './tempo';
 import { copyStemChannels, type YieldToPlayer } from './prepareStem';
 import { PlaybackEnd } from './playbackEnd';
@@ -32,6 +33,7 @@ export class TempoEngine {
   private harmony?: ReturnType<typeof createHarmonyRouting>;
   private ahead = 0;
   private offlineHarmony = false;
+  private readers = new Map<number, HarmonyReader>();
   private retiring: AudioBufferSourceNode[] = [];
   private pausedAt = 0;
   private constructor(context: BaseAudioContext, node: StretchNode, duration: number, ended: () => void, outputDelaySeconds: number) {
@@ -97,15 +99,35 @@ export class TempoEngine {
   }
   // During ordinary native playback let the old sources finish the lead-in
   // while the new path fills. No extra song buffers or second stretcher.
-  refreshHarmony() {
-    if (!this.running || this.ahead || !this.effects.some(nodes => nodes.needsHarmony)) return;
-    if (!this.neutral) {
-      // A single shared stretcher cannot render two timeline positions
-      // simultaneously. Prime once from the current presentation position.
-      return this.start(this.pause());
+  async refreshHarmony() {
+    if (!this.running || this.ahead) return;
+    for (const [i, reader] of this.readers) {
+      if (this.effects[i].harmonySelected) continue;
+      this.readers.delete(i);
+      reader.dispose();
+    }
+    if (!this.effects.some(nodes => nodes.needsHarmony)) return;
+    if (!this.neutral || this.readers.size) {
+      // Keep the playing stretcher and the presentation clock untouched.
+      // Each active harmony gets its own stereo cursor into the same PCM.
+      await Promise.all(this.effects.map(async (effects, i) => {
+        if (!effects.needsHarmony || this.readers.has(i)) return;
+        const reader = new HarmonyReader(effects);
+        this.readers.set(i, reader);
+        try {
+          await reader.prepare(this.node, i);
+          if (this.readers.get(i) === reader) await this.syncReader(reader);
+        } catch (error) {
+          if (this.readers.get(i) !== reader) return;
+          this.readers.delete(i);
+          reader.dispose();
+          throw error;
+        }
+      }));
+      return;
     }
     this.route(true);
-    const when = Math.max(this.context.currentTime + .02, this.scheduledStart);
+    const when = Math.max(this.context.currentTime + 128 / this.context.sampleRate, this.scheduledStart);
     const switchAt = when + this.ahead;
     this.retiring = this.sources;
     for (const source of this.retiring) source.stop(switchAt);
@@ -114,6 +136,10 @@ export class TempoEngine {
     this.harmony!.gate(1, switchAt);
     this.sync(next, this.tempo, switchAt);
     this.startNative(next, when);
+  }
+  private syncReader(reader: HarmonyReader) {
+    const when = Math.max(this.context.currentTime, this.scheduledStart);
+    return reader.sync(when, this.clock.positionAt(when + reader.seconds), this.tempo, this.pitch);
   }
   private get neutral() { return this.tempo === 1 && this.pitch === 0; }
   private stopNative() { this.sources.forEach(source => { source.stop(); source.disconnect(); }); this.sources=[]; }
@@ -146,6 +172,7 @@ export class TempoEngine {
     const when = Math.max(this.context.currentTime, this.scheduledStart);
     this.completion.schedule(this.clock.endTime(this.duration) + this.ahead + this.outputDelaySeconds);
     this.sync(position, tempo, when + this.ahead);
+    this.readers.forEach(reader => this.syncReader(reader));
     if (this.neutral) {
       const update = this.node.schedule({ active:false }); this.gate(0,this.context.currentTime);
       this.node.disconnect();this.connected=false;this.startNative(position,when);
@@ -164,6 +191,8 @@ export class TempoEngine {
     this.clock.pause();this.running=false;this.stopNative();
     for (const source of this.retiring) source.disconnect();
     this.retiring = [];
+    this.readers.forEach(reader => reader.dispose());
+    this.readers.clear();
     // Offline events are on the source clock. Allow already rendered audio
     // to drain before closing the gate. Live pauses cut both paths now.
     const when = now + (this.offlineHarmony ? this.ahead : 0);

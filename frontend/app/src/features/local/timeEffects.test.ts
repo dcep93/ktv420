@@ -333,3 +333,31 @@ test('Harmonizer lookahead matches the WASM delay and aligns both wet directions
     }
   }
 });
+
+test('A cold harmony stays dry, then follows the latest mix without re-priming', () => {
+  const rate = 48000, lead = harmonyFrames(rate);
+  const dsp = new StereoEffects(rate), wet = new StereoEffects(rate);
+  const off = control('wah', .5), c = control('harmonizer', .5);
+  const full = control('harmonizer', 1);
+  for (let i=0; i<rate; i++) {
+    const dry = .1 * Math.cos(2*Math.PI*220*i/rate);
+    const early = .1 * Math.cos(2*Math.PI*220*(i+lead)/rate);
+    // Another stem has already enabled the early route. This stem still
+    // needs a full window of its own before the dry voice can leave.
+    if(i < 1000) {
+      dsp.tick(dry,dry,off,i/rate);
+      assert.equal(dsp.left,dry);
+      continue;
+    }
+    if(i===1100)c.amount=1;
+    if(i===2000)c.amount=.5;
+    if(i===2600)c.amount=1;
+    if(i===24000)c.amount=.75;
+    if(i===36000)c.amount=1;
+    dsp.tick(dry,dry,c,i/rate,early,early);
+    wet.tick(0,0,full,i/rate,early,early);
+    if(i<1000+lead)assert.equal(dsp.left,dry);
+    if(i>=1000+lead+192 && (i<24000 || i>=36192))assert.ok(Math.abs(dsp.left-wet.left)<1e-6);
+    if(i>=24192 && i<36000)assert.ok(Math.abs(dsp.left-(dry+wet.left)*Math.SQRT1_2)<1e-6);
+  }
+});

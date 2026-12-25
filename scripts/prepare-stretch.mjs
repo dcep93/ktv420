@@ -26,3 +26,30 @@ ${symbols.join('\n')}
 }
 `;
 await writeFile(new URL('src/features/stems/player/effects/stretch.generated.ts', app), generated);
+
+// All Stretch nodes in an AudioContext run in the same worklet scope. Pair
+// a new stereo reader with its source there, so starting a harmony during
+// stretched playback never copies a song or disturbs the playing processor.
+// Only empty, unpaired readers enter this table. A reader must never call
+// dropBuffers(), which would transfer/detach the original channel buffers.
+const methods = 'let remoteMethods = {';
+if (source.split(methods).length !== 2) throw Error('Check the Stretch reader adapter.');
+const worklet = 'const waitingReaders = new Map();\n' + source.replace(methods, `
+  const readerId = options.processorOptions?.readerId;
+  if (readerId) waitingReaders.set(readerId, this);
+  let remoteMethods = {
+    shareStem: (id, stem) => {
+      const reader = waitingReaders.get(id);
+      const channels = this.audioBuffers[0];
+      if (!reader || !channels?.[stem*2+1]) return false;
+      waitingReaders.delete(id);
+      reader.audioBuffers = [[channels[stem*2], channels[stem*2+1]]];
+      reader.audioBuffersEnd = this.audioBuffersEnd;
+      return reader.outputLatencySeconds;
+    },
+    releaseReader: () => {
+      waitingReaders.delete(readerId);
+      this.audioBuffers = [];
+    },
+`);
+await writeFile(new URL('src/features/stems/player/stretch-reader.generated.mjs', app), worklet);

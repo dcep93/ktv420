@@ -20,3 +20,4 @@ __pycache__/
 
 /_codex_output/
 /frontend/app/src/features/stems/player/effects/stretch.generated.ts
+/frontend/app/src/features/stems/player/stretch-reader.generated.mjs

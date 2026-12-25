@@ -63,6 +63,10 @@ export class StereoEffects {
   private room:StereoRoom;
   private filterLevel:FilterLevel;
   private harmony:Harmonizer;
+  private harmonyMix = NaN;
+  private harmonyWarmup = 0;
+  private harmonyDirection = 0;
+  private harmonyStep: number;
   private shimmer:OctaveLayer;
   private octaveUp:OctaveLayer;
   private octaveDown:OctaveLayer;
@@ -102,6 +106,7 @@ export class StereoEffects {
   left=0;right=0;
   constructor(rate:number){
     this.harmony=new Harmonizer(rate);
+    this.harmonyStep=1/(rate*.004);
     this.filterLevel=new FilterLevel(rate);this.shimmer=new OctaveLayer(rate,1,.02);
     this.motion=new Modulation(rate);this.freeze=new Freeze(rate);
     this.octaveUp=new OctaveLayer(rate,1);this.octaveDown=new OctaveLayer(rate,-1);
@@ -118,7 +123,7 @@ export class StereoEffects {
     this.echoTarget=this.echoDelay=this.echoFrom=0;this.echoFade=1;
     this.freeze.reset();this.stutter.reset();this.held.fill(0);
     this.crushPhase=1;this.ringPhase=this.rotaryPhase=0;
-    this.harmony.reset();this.shimmer.reset();this.octaveUp.reset();this.octaveDown.reset();this.reverse.reset();
+    this.resetHarmony();this.shimmer.reset();this.octaveUp.reset();this.octaveDown.reset();this.reverse.reset();
   }
   private configure(v:number,time:number){
     const kind=this.effect,amount=Math.abs(v-.5)*2;
@@ -160,29 +165,57 @@ export class StereoEffects {
     this.repeatBass[c]+=this.bassCoefficient*(this.repeatLow[c]-this.repeatBass[c]);
     return Math.tanh(this.repeatLow[c]-.82*this.repeatBass[c]);
   }
-  resetHarmony(){this.harmony.reset();}
+  resetHarmony(){
+    this.harmony.reset();
+    this.harmonyMix=NaN;
+    this.harmonyWarmup=0;
+    this.harmonyDirection=0;
+  }
   tick(l:number,r:number,control:EffectControl,time:number,earlyL=l,earlyR=r,harmonyGain=1,harmonyReady=1){
     l=Number.isFinite(l)?l:0;r=Number.isFinite(r)?r:0;
     this.requested=effectIds[Math.round(control.effect)]??'wah';
     const target=clamp(Number.isFinite(control.amount)?control.amount:.5,0,1);
     if(!this.initialized){this.initialized=true;this.effect=this.requested;this.filterLevel.select(this.effect);this.amount=target;this.bypass=control.bypass?1:0;}
     // Fade through the dry signal before replacing any delay/filter state.
-    if(this.requested!==this.effect){this.gate=Math.max(0,this.gate-1/(this.rate*.02));if(this.gate===0){this.effect=this.requested;this.reset();this.amount=target;}}
+    if(this.requested!==this.effect){
+      const fromNeutral = this.effect==='wah' && Math.abs(this.amount-.5)<1e-7 && this.requested==='harmonizer';
+      this.gate=fromNeutral?0:Math.max(0,this.gate-1/(this.rate*.02));
+      if(this.gate===0){
+        this.effect=this.requested;this.reset();this.amount=target;
+        if(this.effect==='harmonizer')this.harmonyWarmup=this.harmony.latency;
+      }
+    }
     else this.gate=Math.min(1,this.gate+1/(this.rate*.02));
-    this.amount+=(target-this.amount)*this.smoothing;
+    // Don't apply the new harmony slider to the outgoing filter.
+    if(this.requested===this.effect || this.requested!=='harmonizer')
+      this.amount+=(target-this.amount)*this.smoothing;
     this.bypass+=((control.bypass?1:0)-this.bypass)*this.smoothing;
     const level=Math.max(Math.abs(l),Math.abs(r));this.envelope+=(level-this.envelope)*(level>this.envelope?this.attack:this.release);
     if((this.n++&(this.effect==='underwater'?3:15))===0 || !Number.isFinite(this.coefficientAmount))this.configure(this.amount,time);
     const v=this.amount,kind=this.effect,bipolar=getDefaultEffectValue(kind)===.5;
-    const strength=bipolar?Math.abs(v-.5)*2:v;
+    let strength=bipolar?Math.abs(v-.5)*2:v;
     let outL=l,outR=r;
     if(kind==='harmonizer'){
       const layer=this.harmony;
-      layer.tick(earlyL,earlyR,v<.5?-1:1,control.tonic,!!control.minor);
-      // While enabling mid-song the old native source is still playing.
-      // Keep that signal intact until the aligned pair is ready.
-      const blend=strength*harmonyReady;
-      const dry=Math.sin((1-blend)*Math.PI/2),wet=Math.sin(blend*Math.PI/2)*harmonyGain;
+      // Let the old voice play at unity while this stem fills its own
+      // window, even when another stem already has lookahead running.
+      const value=this.requested===kind?target:v;
+      const direction=value===.5 ? this.harmonyDirection || 1 : value<.5 ? -1 : 1;
+      if(this.harmonyDirection && direction!==this.harmonyDirection)this.harmonyWarmup=layer.latency;
+      this.harmonyDirection=direction;
+      layer.tick(earlyL,earlyR,direction,control.tonic,!!control.minor);
+      const ready=harmonyReady && !this.harmonyWarmup;
+      if(this.harmonyWarmup)this.harmonyWarmup--;
+      // A pre-rolled start has no preceding dry signal to fade. For a live
+      // change, slew the equal-power angle over at most 4 ms to avoid clicks.
+      const desired=ready?Math.abs(value-.5)*2:0;
+      if(!Number.isFinite(this.harmonyMix)){
+        if(ready || l || r)this.harmonyMix=desired;
+      }else{
+        this.harmonyMix+=clamp(desired-this.harmonyMix,-this.harmonyStep,this.harmonyStep);
+      }
+      strength=harmonyReady && Number.isFinite(this.harmonyMix) ? this.harmonyMix : 0;
+      const dry=Math.sin((1-strength)*Math.PI/2),wet=Math.sin(strength*Math.PI/2)*harmonyGain;
       outL=l*dry+layer.left*wet;outR=r*dry+layer.right*wet;
     }else if(kind==='octave'){
       const direction=v<.5?-1:1,layer=direction<0?this.octaveDown:this.octaveUp;

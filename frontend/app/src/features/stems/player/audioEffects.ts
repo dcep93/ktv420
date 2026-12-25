@@ -6,6 +6,7 @@ export * from './effects/catalog';
 export type EffectNodes = {
   node: AudioWorkletNode;
   harmony?: KeyChange[];
+  harmonySelected?: boolean;
   needsHarmony?: boolean;
   lookahead?: number;
   pitch?: number;
@@ -38,7 +39,8 @@ export function setStemGain(gain:GainNode,nodes:EffectNodes,value:number,now:num
 export { transposedTonic } from './effects/music';
 export function applyAudioEffect({context,nodes,effect,value,settings=defaultEffectSettings,tempo=1,music,pitch=0,when=context.currentTime}:{when?:number;context:BaseAudioContext;nodes:EffectNodes;effect:AudioEffectType;value:number;settings?:EffectSettings;tempo?:number;music?:SongMusic;pitch?:number}){
   const now=when;
-  nodes.needsHarmony=effect==='harmonizer' && !settings.bypass && value!==.5;
+  nodes.harmonySelected=effect==='harmonizer' && !settings.bypass;
+  nodes.needsHarmony=nodes.harmonySelected && value!==.5;
   parameter(nodes,'effect',Math.max(0,effectIds.indexOf(effect)),now);
   parameter(nodes,'amount',value,now);parameter(nodes,'bypass',settings.bypass?1:0,now);
   parameter(nodes,'tempo',tempo,now);
@@ -67,7 +69,7 @@ export function applyAudioEffect({context,nodes,effect,value,settings=defaultEff
 
 // Use the audio clock for both live and offline playback. Reschedule only
 // when the source position, speed, pitch or song changes.
-function scheduleHarmony(nodes: EffectNodes, position: number, rate: number, when: number) {
+export function scheduleHarmony(nodes: EffectNodes, position: number, rate: number, when: number) {
   const changes = nodes.harmony;
   if (!changes?.length) return;
   when = Math.max(0, when - (nodes.lookahead ?? 0));
