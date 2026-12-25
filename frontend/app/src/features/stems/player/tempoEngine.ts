@@ -1,3 +1,5 @@
+import { createHarmonyRouting } from './harmonyRouting';
+import { syncAudioEffects, type EffectNodes } from './audioEffects';
 import SignalsmithStretch, { type StretchNode } from 'signalsmith-stretch';
 import processorUrl from 'signalsmith-stretch?url';
 import { SongClock, validPitch, validTempo } from './tempo';
@@ -26,6 +28,12 @@ export class TempoEngine {
   private completion: PlaybackEnd;
   private outputDelaySeconds: number;
   private scheduledStart = 0;
+  private effects: EffectNodes[] = [];
+  private harmony?: ReturnType<typeof createHarmonyRouting>;
+  private ahead = 0;
+  private offlineHarmony = false;
+  private retiring: AudioBufferSourceNode[] = [];
+  private pausedAt = 0;
   private constructor(context: BaseAudioContext, node: StretchNode, duration: number, ended: () => void, outputDelaySeconds: number) {
     this.context=context; this.node=node; this.duration=duration;
     this.clock = new SongClock(() => context.currentTime);
@@ -64,22 +72,66 @@ export class TempoEngine {
       throw error;
     }
   }
-  get position() { return Math.min(this.duration, this.clock.position); }
-  positionAt(contextTime: number) { return Math.min(this.duration, this.clock.positionAt(contextTime)); }
+  // Exports know in advance if any event needs the early path and trim
+  // its lead-in once. Live playback chooses on each start or seek.
+  bindEffects(effects: EffectNodes[], offlineHarmony = false) {
+    this.effects = effects;
+    this.offlineHarmony = offlineHarmony;
+    if (offlineHarmony) this.route(true);
+  }
+  private route(active: boolean) {
+    if (active === !!this.ahead) return;
+    if (active) this.harmony ??= createHarmonyRouting(this.context, this.destinations, this.effects);
+    this.ahead = active ? this.harmony!.seconds : 0;
+    this.effects.forEach(nodes => { nodes.lookahead = this.ahead; });
+    this.gates.forEach((gate, i) => {
+      gate.disconnect();
+      gate.connect(this.inputs[i]);
+    });
+  }
+  private get inputs() { return this.ahead ? this.harmony!.inputs : this.destinations; }
+  get position() { return this.running ? this.positionAt(this.context.currentTime) : this.pausedAt; }
+  positionAt(contextTime: number) { return Math.min(this.duration, this.clock.positionAt(contextTime - this.ahead)); }
+  private sync(position: number, rate: number, when: number) {
+    this.effects.forEach(nodes => syncAudioEffects(nodes, position, rate, when, this.pitch));
+  }
+  // During ordinary native playback let the old sources finish the lead-in
+  // while the new path fills. No extra song buffers or second stretcher.
+  refreshHarmony() {
+    if (!this.running || this.ahead || !this.effects.some(nodes => nodes.needsHarmony)) return;
+    if (!this.neutral) {
+      // A single shared stretcher cannot render two timeline positions
+      // simultaneously. Prime once from the current presentation position.
+      return this.start(this.pause());
+    }
+    this.route(true);
+    const when = Math.max(this.context.currentTime + .02, this.scheduledStart);
+    const switchAt = when + this.ahead;
+    this.retiring = this.sources;
+    for (const source of this.retiring) source.stop(switchAt);
+    const next = Math.min(this.duration, this.clock.positionAt(switchAt));
+    this.clock.advanceRenderTime(this.ahead);
+    this.harmony!.gate(1, switchAt);
+    this.sync(next, this.tempo, switchAt);
+    this.startNative(next, when);
+  }
   private get neutral() { return this.tempo === 1 && this.pitch === 0; }
   private stopNative() { this.sources.forEach(source => { source.stop(); source.disconnect(); }); this.sources=[]; }
   private startNative(position: number, when: number) {
-    this.sources = this.buffers.map((buffer,i) => { const source=this.context.createBufferSource(); source.buffer=buffer; source.connect(this.destinations[i]); source.start(when,position); return source; });
+    this.sources = this.buffers.map((buffer,i) => { const source=this.context.createBufferSource(); source.buffer=buffer; source.connect(this.inputs[i]); source.start(when,position); return source; });
   }
   private connectProcessor() { if (!this.connected && this.splitter) { this.node.connect(this.splitter); this.connected=true; } }
   private gate(value: number, when: number) { this.gates.forEach(gate => { gate.gain.cancelScheduledValues(this.context.currentTime); gate.gain.setValueAtTime(value,when); }); }
   async start(position: number) {
     if (this.disposed || this.failed) throw new Error('Audio processor is unavailable. Reload the player.');
     this.stopNative();
+    this.route(this.offlineHarmony || this.effects.some(nodes => nodes.needsHarmony));
     const when = this.context.currentTime + .02;
+    if (this.ahead) this.harmony!.gate(1, when + this.ahead);
+    this.sync(position, this.tempo, when + this.ahead);
     this.scheduledStart = when;
     this.clock.start(position, this.tempo, when); this.running=true;
-    this.completion.schedule(this.clock.endTime(this.duration) + this.outputDelaySeconds);
+    this.completion.schedule(this.clock.endTime(this.duration) + this.ahead + this.outputDelaySeconds);
     if (this.neutral) { this.node.disconnect(); this.connected=false; this.startNative(position,when); return; }
     this.connectProcessor(); this.gate(0,this.context.currentTime);this.gate(1,when);
     await this.node.schedule({ output: when, input: position, rate: this.tempo, semitones: this.pitch, active: true });
@@ -92,7 +144,8 @@ export class TempoEngine {
     if (!this.running) return;
     // A control change during the 20 ms lead-in must retain the scheduled start.
     const when = Math.max(this.context.currentTime, this.scheduledStart);
-    this.completion.schedule(this.clock.endTime(this.duration) + this.outputDelaySeconds);
+    this.completion.schedule(this.clock.endTime(this.duration) + this.ahead + this.outputDelaySeconds);
+    this.sync(position, tempo, when + this.ahead);
     if (this.neutral) {
       const update = this.node.schedule({ active:false }); this.gate(0,this.context.currentTime);
       this.node.disconnect();this.connected=false;this.startNative(position,when);
@@ -105,7 +158,23 @@ export class TempoEngine {
   }
   pause() {
     this.completion.cancel();
-    const position=this.clock.pause();this.running=false;this.stopNative();
+    const now = this.context.currentTime;
+    const position = this.offlineHarmony ? this.clock.position : this.position;
+    this.pausedAt = Math.min(this.duration, position);
+    this.clock.pause();this.running=false;this.stopNative();
+    for (const source of this.retiring) source.disconnect();
+    this.retiring = [];
+    // Offline events are on the source clock. Allow already rendered audio
+    // to drain before closing the gate. Live pauses cut both paths now.
+    const when = now + (this.offlineHarmony ? this.ahead : 0);
+    if (this.ahead) {
+      this.harmony!.gate(0, when);
+      if (!this.offlineHarmony) {
+        this.effects.forEach(nodes => nodes.node.port.postMessage('reset-harmony'));
+        this.route(false);
+      }
+    }
+    this.sync(this.pausedAt, 0, when);
     if (!this.disposed) { void this.node.schedule({ active:false,output:this.context.currentTime });this.gate(0,this.context.currentTime);this.node.disconnect();this.connected=false; }
     return Math.min(this.duration,position);
   }
@@ -114,10 +183,10 @@ export class TempoEngine {
     if (this.disposed) return;
     this.disposed = true;
     this.node.onprocessorerror = null;
-    this.buffers = []; this.destinations = [];
+    this.buffers = [];
     const routes = this.routes;
     this.routes = []; this.gates = []; this.splitter = null; this.connected = false;
-    try { this.pause(); this.completion.dispose(); }
+    try { this.pause(); this.harmony?.dispose(); this.effects = []; this.destinations = []; this.completion.dispose(); }
     finally {
       try { routes.forEach(node => node.disconnect()); }
       finally { disposeWorkletNode(this.node, () => { void this.node.dropBuffers().catch(() => {}); }); }

@@ -160,7 +160,8 @@ export class StereoEffects {
     this.repeatBass[c]+=this.bassCoefficient*(this.repeatLow[c]-this.repeatBass[c]);
     return Math.tanh(this.repeatLow[c]-.82*this.repeatBass[c]);
   }
-  tick(l:number,r:number,control:EffectControl,time:number){
+  resetHarmony(){this.harmony.reset();}
+  tick(l:number,r:number,control:EffectControl,time:number,earlyL=l,earlyR=r,harmonyGain=1,harmonyReady=1){
     l=Number.isFinite(l)?l:0;r=Number.isFinite(r)?r:0;
     this.requested=effectIds[Math.round(control.effect)]??'wah';
     const target=clamp(Number.isFinite(control.amount)?control.amount:.5,0,1);
@@ -177,8 +178,11 @@ export class StereoEffects {
     let outL=l,outR=r;
     if(kind==='harmonizer'){
       const layer=this.harmony;
-      layer.tick(l,r,v<.5?-1:1,control.tonic,!!control.minor);
-      const dry=Math.sin((1-strength)*Math.PI/2),wet=Math.sin(strength*Math.PI/2);
+      layer.tick(earlyL,earlyR,v<.5?-1:1,control.tonic,!!control.minor);
+      // While enabling mid-song the old native source is still playing.
+      // Keep that signal intact until the aligned pair is ready.
+      const blend=strength*harmonyReady;
+      const dry=Math.sin((1-blend)*Math.PI/2),wet=Math.sin(blend*Math.PI/2)*harmonyGain;
       outL=l*dry+layer.left*wet;outR=r*dry+layer.right*wet;
     }else if(kind==='octave'){
       const direction=v<.5?-1:1,layer=direction<0?this.octaveDown:this.octaveUp;

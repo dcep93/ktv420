@@ -6,6 +6,8 @@ export * from './effects/catalog';
 export type EffectNodes = {
   node: AudioWorkletNode;
   harmony?: KeyChange[];
+  needsHarmony?: boolean;
+  lookahead?: number;
   pitch?: number;
   clock?: { position: number; rate: number; when: number };
 };
@@ -15,14 +17,14 @@ export function prepareAudioEffects(context:BaseAudioContext){
   if(!ready){ready=context.audioWorklet.addModule(processorUrl);modules.set(context,ready);void ready.catch(()=>modules.delete(context));}
   return ready;
 }
-export function createEffectNodes(context:BaseAudioContext):EffectNodes {
-  return {node:new AudioWorkletNode(context,'ktv420-effects',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'})};
+export function createEffectNodes(context:BaseAudioContext, buffered=false):EffectNodes {
+  return {node:new AudioWorkletNode(context,'ktv420-effects',{numberOfInputs:buffered?2:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'})};
 }
 export function disposeAudioEffects(nodes:EffectNodes){disposeWorkletNode(nodes.node,()=>nodes.node.port.postMessage('dispose'));}
 function parameter(nodes:EffectNodes,name:string,value:number,time:number){
   const p=nodes.node.parameters.get(name)!;
   // Reapplying a mixer snapshot must not restart a tail or its smoothing.
-  if(p.value!==value)p.setValueAtTime(value,time);
+  if(time>nodes.node.context.currentTime || p.value!==value)p.setValueAtTime(value,time);
 }
 /** Freeze reads held samples after the fader. Mirror its automation so a
  * sustained voice responds to mute and volume just like the live input. */
@@ -34,8 +36,9 @@ export function setStemGain(gain:GainNode,nodes:EffectNodes,value:number,now:num
   }
 }
 export { transposedTonic } from './effects/music';
-export function applyAudioEffect({context,nodes,effect,value,settings=defaultEffectSettings,tempo=1,music,pitch=0}:{context:BaseAudioContext;nodes:EffectNodes;effect:AudioEffectType;value:number;settings?:EffectSettings;tempo?:number;music?:SongMusic;pitch?:number}){
-  const now=context.currentTime;
+export function applyAudioEffect({context,nodes,effect,value,settings=defaultEffectSettings,tempo=1,music,pitch=0,when=context.currentTime}:{when?:number;context:BaseAudioContext;nodes:EffectNodes;effect:AudioEffectType;value:number;settings?:EffectSettings;tempo?:number;music?:SongMusic;pitch?:number}){
+  const now=when;
+  nodes.needsHarmony=effect==='harmonizer' && !settings.bypass && value!==.5;
   parameter(nodes,'effect',Math.max(0,effectIds.indexOf(effect)),now);
   parameter(nodes,'amount',value,now);parameter(nodes,'bypass',settings.bypass?1:0,now);
   parameter(nodes,'tempo',tempo,now);
@@ -48,7 +51,7 @@ export function applyAudioEffect({context,nodes,effect,value,settings=defaultEff
     nodes.harmony = harmony;
     nodes.pitch = pitch;
     const clock = nodes.clock ?? { position: 0, rate: 0, when: now };
-    const start = Math.max(now, clock.when);
+    const start = Math.max(context.currentTime + (nodes.lookahead ?? 0), now, clock.when);
     scheduleHarmony(nodes, clock.position + (start - clock.when) * clock.rate, clock.rate, start);
   } else {
     if (nodes.harmony) {
@@ -56,8 +59,9 @@ export function applyAudioEffect({context,nodes,effect,value,settings=defaultEff
       nodes.node.parameters.get('minor')!.cancelScheduledValues(now);
       nodes.harmony = undefined;
     }
-    parameter(nodes, 'tonic', musical.tonic, now);
-    parameter(nodes, 'minor', musical.minor, now);
+    const keyTime = effect === 'harmonizer' ? Math.max(context.currentTime, now - (nodes.lookahead ?? 0)) : now;
+    parameter(nodes, 'tonic', musical.tonic, keyTime);
+    parameter(nodes, 'minor', musical.minor, keyTime);
   }
 }
 
@@ -66,6 +70,7 @@ export function applyAudioEffect({context,nodes,effect,value,settings=defaultEff
 function scheduleHarmony(nodes: EffectNodes, position: number, rate: number, when: number) {
   const changes = nodes.harmony;
   if (!changes?.length) return;
+  when = Math.max(0, when - (nodes.lookahead ?? 0));
   const tonic = nodes.node.parameters.get('tonic')!, minor = nodes.node.parameters.get('minor')!;
   tonic.cancelScheduledValues(when);
   minor.cancelScheduledValues(when);

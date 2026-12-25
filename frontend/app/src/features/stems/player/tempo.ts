@@ -39,6 +39,12 @@ export class SongClock {
     this.offset = position; this.rate = rate; this.anchor = when; this.active = true;
     this.history = []; this.remember(when, rate);
   }
+  // Move the render clock ahead without changing the song position at
+  // the speakers, including tempo changes still inside the output delay.
+  advanceRenderTime(seconds: number) {
+    this.anchor -= seconds;
+    for (const segment of this.history) segment.when -= seconds;
+  }
   changeRate(rate: number) {
     const now = this.now();
     this.offset += this.active ? Math.max(0, now - this.anchor) * this.rate : 0;

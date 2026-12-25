@@ -1,3 +1,4 @@
+import { harmonyFrames } from '../stems/player/effects/harmonyTiming';
 import { harmonyAmplitude } from '../../../tests/harmonySignal';
 import { Harmonizer } from '../stems/player/effects/harmonizer';
 import { OctaveLayer } from '../stems/player/effects/octave';
@@ -312,5 +313,23 @@ test('Harmonizer follows vibrato coherently across a vowel’s harmonics', () =>
     }
     const coherent = tracked / energy;
     assert.ok(coherent > .95, `${direction}: ${coherent}`);
+  }
+});
+
+test('Harmonizer lookahead matches the WASM delay and aligns both wet directions', () => {
+  for (const rate of [22050,44100,48000,96000]) {
+    const ahead = harmonyFrames(rate);
+    assert.equal(ahead, new Harmonizer(rate).latency);
+    for (const amount of [0,1]) {
+      const dsp = new StereoEffects(rate), c = control('harmonizer', amount);
+      const at = Math.round(rate * .25);
+      let peak = 0, frame = -1;
+      for (let i = 0; i < rate/2; i++) {
+        const future = i === at - ahead ? .3 : 0;
+        dsp.tick(0,0,c,i/rate,future,future,1,1);
+        if (Math.abs(dsp.left) > peak) { peak = Math.abs(dsp.left); frame = i; }
+      }
+      assert.ok(peak > .01 && Math.abs(frame-at) <= 2, rate + ' Hz offset ' + (frame-at));
+    }
   }
 });

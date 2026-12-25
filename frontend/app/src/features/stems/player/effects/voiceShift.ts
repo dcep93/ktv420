@@ -1,3 +1,4 @@
+import { shiftChunk as quantum, shiftBlock } from './harmonyTiming';
 import { stretchExports, stretchModule } from './stretch.generated';
 
 // The four imports of the pinned Emscripten build are random_get, resize_heap,
@@ -31,8 +32,6 @@ function createEngine() {
   return { memory, ...stretchExports(exports) };
 }
 
-const quantum = 128;
-
 /** Signalsmith in stereo live-input mode, with one fixed staging buffer. */
 export class VoiceShift {
   private engine = createEngine();
@@ -51,7 +50,7 @@ export class VoiceShift {
     const engine = this.engine;
     // Shorter than the buffered player's 120 ms preset. Eight overlapping
     // windows keep the live voice close to the dry attack during bends.
-    const block = Math.round(rate * .058);
+    const block = shiftBlock(rate);
     engine.configure(2, block, Math.round(block / 8), 0);
     engine.reset();
     this.latency = engine.inputLatency() + engine.outputLatency() + quantum;

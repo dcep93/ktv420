@@ -42,7 +42,7 @@ import {
   applyAudioEffect, setStemGain, transposedTonic,
   audioEffectOptions,
   type AudioEffectType,
-  createEffectNodes, prepareAudioEffects, disposeAudioEffects, syncAudioEffects, defaultEffectSettings, type EffectSettings, isAudioEffect,
+  createEffectNodes, prepareAudioEffects, disposeAudioEffects, defaultEffectSettings, type EffectSettings, isAudioEffect,
   type EffectNodes,
   getDefaultEffectValue,
 } from "./audioEffects";
@@ -130,8 +130,6 @@ export default function Player({
     if(context)Object.values(effectNodesRef.current).forEach(nodes=>{
       if (!nodes.harmony) nodes.node.parameters.get('tonic')!.setValueAtTime(transposedTonic(musicRef.current,semitones),context.currentTime);
       nodes.node.parameters.get('tempo')!.setValueAtTime(rate,context.currentTime);
-      const playing=nodes.node.parameters.get('clockRate')!.value>0;
-      syncAudioEffects(nodes,engine.current?.position ?? startOffsetRef.current,playing?rate:0,context.currentTime,semitones);
     });
     tempoRef.current = rate; pitchRef.current = semitones;
     setTempo(rate); setPitch(semitones); visualRevision.current++;
@@ -380,9 +378,7 @@ export default function Player({
 
   const stopAllSources = useCallback(() => {
     playbackEpoch.current++;
-    const position=engine.current?.pause() ?? startOffsetRef.current;
-    const context=audioCtxRef.current;
-    if(context)Object.values(effectNodesRef.current).forEach(nodes=>syncAudioEffects(nodes,position,0,context.currentTime));
+    engine.current?.pause();
   }, []);
 
   const applyStemLevels = useCallback((trackId: string, initial = false) => {
@@ -418,6 +414,7 @@ export default function Player({
         effect: effectType,
         value: effectValue, music: musicRef.current, pitch: pitchRef.current, settings: effectSettingsRef.current[trackId], tempo: tempoRef.current,
       });
+      void engine.current?.refreshHarmony()?.catch(() => playbackErrorRef.current?.('Could not start harmony. Reload the player to retry.'));
     },
     [ensureAudioContext]
   );
@@ -675,7 +672,7 @@ export default function Player({
         if (isCancelled) return;
         buffersRef.current[track.id] = audioBuffer;
         const gain = context.createGain();
-        const effectNodes = createEffectNodes(context);
+        const effectNodes = createEffectNodes(context,true);
         effectNodes.node.onprocessorerror = () => playbackErrorRef.current?.('Audio effects stopped. Reload the player to retry.');
         const visuals = createVisualBranch(gain, masterAudio.current!.latencySeconds);
         connectStemEffects(gain, effectNodes, masterAudio.current!.input);
@@ -748,6 +745,7 @@ export default function Player({
           setTransportError(message); setIsPlaying(false); playbackErrorRef.current?.(message);
         }, () => playbackEnded.current(), masterAudio.current!.latencySeconds, yieldToPlayer);
         if (isCancelled) { next.dispose(); return; }
+        next.bindEffects(tracks.map(t => effectNodesRef.current[t.id]));
         engine.current = next; next.set(tempoRef.current, pitchRef.current); setEngineReady(true);
         const duration = buffersRef.current[tracks[0].id]?.duration ?? 0;
         if (!captureMusic || (!captureMusic.keyChanges && duration >= minModulationDuration)) {
@@ -1030,7 +1028,6 @@ export default function Player({
       setTransportError('');
       if (!engine.current) throw new Error('Audio processor is still loading.');
       engine.current.set(tempoRef.current, pitchRef.current);
-      Object.values(effectNodesRef.current).forEach(nodes=>syncAudioEffects(nodes,offsetSeconds,tempoRef.current,context.currentTime+.02));
       await engine.current.start(offsetSeconds);
       if (epoch !== playbackEpoch.current) return;
       startOffsetRef.current = offsetSeconds;
@@ -1145,7 +1142,6 @@ export default function Player({
     }
 
     startOffsetRef.current = engine.current?.pause() ?? startOffsetRef.current;
-    if(audioCtxRef.current)Object.values(effectNodesRef.current).forEach(nodes=>syncAudioEffects(nodes,startOffsetRef.current,0,audioCtxRef.current!.currentTime));
     stopAllSources();
     setIsPlaying(false);
     return startOffsetRef.current;

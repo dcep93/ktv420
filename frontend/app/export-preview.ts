@@ -1,9 +1,11 @@
+import { createHarmonyRouting } from './src/features/stems/player/harmonyRouting';
+import { harmonyFrames } from './src/features/stems/player/effects/harmonyTiming';
 import { createMasterAudio, masterLatencyFrames } from './src/features/stems/player/masterAudio';
 import { renderSection, type RenderSource } from './src/features/local/export/render';
 import { exportReplay } from './src/features/local/export/exportReplay';
 import { compileExport, EXPORT_RATE as rate } from './src/features/local/export/timeline';
 import { encodeFloat32Wav } from './src/features/local/audio/wav';
-import { applyAudioEffect, createEffectNodes, audioEffectOptions, prepareAudioEffects, syncAudioEffects } from './src/features/stems/player/audioEffects';
+import { applyAudioEffect, setStemGain, createEffectNodes, audioEffectOptions, prepareAudioEffects, syncAudioEffects } from './src/features/stems/player/audioEffects';
 import { connectStemEffects, disposeStemEffects } from './src/features/stems/player/stemGraph';
 import { getLogarithmicVolumeGain } from './src/features/stems/player/mixerGain';
 import type { MixerSnapshot, PerformanceRecording } from './src/features/local/recording';
@@ -47,18 +49,21 @@ document.querySelector('#correctness')!.addEventListener('click',async()=>{
   for(const effect of audioEffectOptions) {
    const snapshot=structuredClone(data.snapshot);snapshot.stems[0].effect=effect.value;snapshot.stems[0].value=.72;snapshot.stems[0].volume=.9;
    const output=await renderSection(compileExport(mix(snapshot,1.5)).sections[0],data.source,signal,()=>{});
-   const delay=masterLatencyFrames(rate);
+   const ahead=effect.value==='harmonizer'?harmonyFrames(rate):0;
+   const delay=masterLatencyFrames(rate)+ahead;
    const reference=new OfflineAudioContext(2,Math.round(1.5*rate)+delay,rate);
    const master=createMasterAudio(reference);master.output.connect(reference.destination);
    await prepareAudioEffects(reference);
-   const input=reference.createGain(),nodes=createEffectNodes(reference);
-   input.gain.value=getLogarithmicVolumeGain(.9);connectStemEffects(input,nodes,master.input);
+   const input=reference.createGain(),nodes=createEffectNodes(reference,!!ahead);
+   setStemGain(input,nodes,getLogarithmicVolumeGain(.9),0,true);connectStemEffects(input,nodes,master.input);
    applyAudioEffect({context:reference,nodes,effect:effect.value,value:.72});
-   syncAudioEffects(nodes,0,1,.02);
-   const native=reference.createBufferSource();native.buffer=await reference.decodeAudioData(await data.source.record.files[0].blob.arrayBuffer());native.connect(input);native.start(.02);
+   const routing=ahead?createHarmonyRouting(reference,[input],[nodes]):undefined;
+   routing?.gate(1,.02+ahead/rate);
+   syncAudioEffects(nodes,0,1,.02+ahead/rate);
+   const native=reference.createBufferSource();native.buffer=await reference.decodeAudioData(await data.source.record.files[0].blob.arrayBuffer());native.connect(routing?.inputs[0]??input);native.start(.02);
    const baseline=await reference.startRendering();let error=0,maxAt=0;
    for(let c=0;c<2;c++){const a=output.getChannelData(c),b=baseline.getChannelData(c).subarray(delay);for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>error){error=Math.abs(a[i]-b[i]);maxAt=i/rate;}}
-   disposeStemEffects(input,nodes);master.dispose();assert(error<1e-6,`${effect.label}: export matches the live effect graph (${error.toExponential(1)} at ${maxAt}, rms ${rms(output.getChannelData(0),.2,1.2)}/${rms(baseline.getChannelData(0).subarray(delay),.2,1.2)})`);
+   routing?.dispose();disposeStemEffects(input,nodes);master.dispose();assert(error<1e-6,`${effect.label}: export matches the live effect graph (${error.toExponential(1)} at ${maxAt}, rms ${rms(output.getChannelData(0),.2,1.2)}/${rms(baseline.getChannelData(0).subarray(delay),.2,1.2)})`);
   }
   const pitched=structuredClone(data.snapshot);pitched.tempo=1.5;pitched.pitch=12;
   const output=await renderSection(compileExport(mix(pitched,4)).sections[0],data.source,signal,()=>{});

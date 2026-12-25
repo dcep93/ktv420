@@ -1,6 +1,8 @@
+import { TempoEngine } from './src/features/stems/player/tempoEngine';
+import { harmonyFrames } from './src/features/stems/player/effects/harmonyTiming';
 import { harmonyAmplitude } from './tests/harmonySignal';
 // Dev-only exercise of production worklets and replay render; no audible output/storage.
-import { applyAudioEffect, syncAudioEffects, createEffectNodes, prepareAudioEffects, disposeAudioEffects, type AudioEffectType } from './src/features/stems/player/audioEffects';
+import { applyAudioEffect, setStemGain, syncAudioEffects, createEffectNodes, prepareAudioEffects, disposeAudioEffects, type AudioEffectType } from './src/features/stems/player/audioEffects';
 import { createVisualBranch } from './src/features/stems/player/visuals/analysis';
 import { connectStemEffects } from './src/features/stems/player/stemGraph';
 import { renderSection } from './src/features/local/export/render';
@@ -27,6 +29,58 @@ async function render(effect:AudioEffectType,amount:number,count=1,seconds=3,bas
   const start=performance.now(),audio=await context.startRendering(),ms=performance.now()-start;
   nodes.forEach(disposeAudioEffects);
   return {audio,ms,fraction:ms/1000/seconds};
+}
+// One side captures the source, the other the 100% wet output. Test the
+// actual browser transport including activation, a seek and a fader cut.
+async function checkAlignment(hz: number, amount: number, hot: boolean) {
+  const context = new OfflineAudioContext(2, hz * 2, hz);
+  await prepareAudioEffects(context);
+  const buffer = context.createBuffer(1, hz * 3, hz);
+  for (let i = 0; i < 15; i++) buffer.getChannelData(0)[Math.round(hz * (.1 + .2 * i))] = .3;
+  const source = context.createGain(), fader = context.createGain(), effects = createEffectNodes(context, true);
+  const merger = context.createChannelMerger(2);
+  source.connect(fader);
+  source.connect(merger, 0, 1);
+  connectStemEffects(fader, effects, merger);
+  merger.connect(context.destination);
+  const engine = await TempoEngine.create(context, [buffer], [source], message => { throw Error(message); });
+  engine.bindEffects([effects]);
+  const mix = (value: number) => applyAudioEffect({context, nodes: effects, effect: 'harmonizer', value});
+  mix(hot ? .5 : amount);
+  await engine.start(0);
+  const lead = harmonyFrames(hz) / hz;
+  const activate = context.suspend(.4), seek = context.suspend(1);
+  const render = context.startRendering();
+  await activate;
+  const start = context.currentTime;
+  const before = engine.position;
+  if (hot) { mix(amount); await engine.refreshHarmony(); }
+  const after = engine.position;
+  await context.resume();
+  await seek;
+  const paused = engine.pause();
+  const seekTime = context.currentTime;
+  await engine.start(.4);
+  setStemGain(fader, effects, 0, 1.5, true);
+  await context.resume();
+  const audio = await render;
+  engine.dispose(); disposeAudioEffects(effects);
+  const dry = audio.getChannelData(1), wet = audio.getChannelData(0);
+  const offset = .02 + (hot ? 0 : lead);
+  if (Math.abs(before - (start - offset)) > 1/hz || Math.abs(after-before) > 1/hz ||
+      Math.abs(paused - (seekTime - offset)) > 1/hz) throw Error('Harmony transport clock jumped');
+  for (const time of [.1, .3, .5, .7, .9]) {
+    const at = Math.round(hz * (time + offset));
+    if (dry[at] < .25) throw Error('Source timing error at ' + time);
+  }
+  for (const time of [.7 + offset, .9 + offset, seekTime + .02 + lead + .1, seekTime + .02 + lead + .3]) {
+    const at = Math.round(hz * time);
+    let peak = at;
+    for (let i = at - Math.round(.08*hz); i < at + .08*hz; i++) if (Math.abs(wet[i]) > Math.abs(wet[peak])) peak = i;
+    if (dry[at] < .25 || Math.abs(wet[peak]) < .01 || Math.abs(peak-at) > 2)
+      throw Error('Harmony alignment at ' + time + ': ' + (peak-at) + ' frames, level ' + wet[peak]);
+  }
+  return wet.subarray(Math.round(hz * 1.51)).every(x => Math.abs(x) < 1e-7);
 }
 async function checkVisualSource() {
   // Capture the speaker feed on the left and the visual feed on the right.
@@ -85,6 +139,9 @@ document.querySelector('#run')!.addEventListener('click',async()=>{
   const show=(value:unknown)=>result.textContent=JSON.stringify(value,null,2);
   const assert=(value:boolean,label:string)=>{if(!value)throw Error(label);checks.push(label);show({running:true,checks,benchmarks});};
   try{
+    for (const hz of [44100,48000]) for (const amount of [0,1]) {
+      assert(await checkAlignment(hz,amount,amount===1), hz + ' Hz harmony aligned through start, seek and mute at ' + (amount ? '+' : '-') + '100%');
+    }
     assert(await checkVisualSource(), 'Visuals retain source pitch and level through harmony, zero volume and boost');
     assert(await checkModulation(), 'Harmonizer follows source keys across tempo, pitch shift and backward seek');
     for(const [amount,ratio] of [[0,.5],[1,2]]){

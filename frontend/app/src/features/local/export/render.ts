@@ -1,5 +1,6 @@
+import { harmonyFrames } from '../../stems/player/effects/harmonyTiming';
 import { TempoEngine } from '../../stems/player/tempoEngine';
-import { applyAudioEffect, setStemGain, createEffectNodes, prepareAudioEffects, syncAudioEffects, type AudioEffectType } from '../../stems/player/audioEffects';
+import { applyAudioEffect, setStemGain, createEffectNodes, prepareAudioEffects, type AudioEffectType } from '../../stems/player/audioEffects';
 import { connectStemEffects, disposeStemEffects } from '../../stems/player/stemGraph';
 import { getLogarithmicVolumeGain } from '../../stems/player/mixerGain';
 import { createMasterAudio, masterLatencyFrames } from '../../stems/player/masterAudio';
@@ -11,7 +12,12 @@ export type RenderSource = { record: PlaybackRecord; offset: number; duration: n
 export async function renderSection(section: ExportSection, source: RenderSource, signal: AbortSignal, progress: (frames:number)=>void) {
   signal.throwIfAborted();
   const snapshot = section.events[0].snapshot!;
-  const latencyFrames = masterLatencyFrames(EXPORT_RATE);
+  // Render one continuous lead-in for sections that use harmony. Transport
+  // changes feed the early input, while faders and mix changes follow it.
+  const ahead = section.events.some(event => event.snapshot?.stems.some(stem =>
+    stem.effect === 'harmonizer' && !stem.effectSettings?.bypass && stem.value !== .5))
+    ? harmonyFrames(EXPORT_RATE) : 0;
+  const latencyFrames = masterLatencyFrames(EXPORT_RATE) + ahead;
   // Both the padded native render and the exact-length result coexist while trimming.
   checkExportMemory(source.duration,snapshot.stems.length,section.frames * 2 + latencyFrames);
   const context = new OfflineAudioContext(2,section.frames + latencyFrames,EXPORT_RATE);
@@ -34,32 +40,29 @@ export async function renderSection(section: ExportSection, source: RenderSource
   signal.throwIfAborted();
   const master = createMasterAudio(context);
   const stems: { input: GainNode; effects: ReturnType<typeof createEffectNodes> }[] = [];
-  let engine: TempoEngine | undefined, playing=false, position=0,tempo=1;
+  let engine: TempoEngine | undefined, playing=false;
   const apply = (value: MixerSnapshot, initial=false) => {
     if(value.stems.length!==snapshot.stems.length) throw new Error('Recording stem layout changed unexpectedly.');
+    const when = context.currentTime + (initial ? 0 : ahead / EXPORT_RATE);
     const solo=value.stems.some(stem=>stem.deafen);
     snapshot.stems.forEach((identity,i)=>{
       const valueStem=value.stems.find(stem=>stem.name===identity.name && stem.input===identity.input);
       if(!valueStem) throw new Error('Recording stem layout changed unexpectedly.');
       const gain=valueStem.mute || (solo && !valueStem.deafen) ? 0 : getLogarithmicVolumeGain(valueStem.volume);
-      setStemGain(stems[i].input,stems[i].effects,gain,context.currentTime,initial);
-      applyAudioEffect({context,nodes:stems[i].effects,effect:valueStem.effect as AudioEffectType,value:valueStem.value,settings:valueStem.effectSettings,tempo:value.tempo ?? 1,music:value.music,pitch:value.pitch ?? 0});
+      setStemGain(stems[i].input,stems[i].effects,gain,when,initial);
+      applyAudioEffect({context,when,nodes:stems[i].effects,effect:valueStem.effect as AudioEffectType,value:valueStem.value,settings:valueStem.effectSettings,tempo:value.tempo ?? 1,music:value.music,pitch:value.pitch ?? 0});
     });
-    const current=engine!.position;
-    tempo=value.tempo ?? 1;
-    stems.forEach(stem=>syncAudioEffects(stem.effects,current,playing?tempo:0,context.currentTime));
-    return engine!.set(tempo,value.pitch ?? 0);
+    return engine!.set(value.tempo ?? 1,value.pitch ?? 0);
   };
   const act = async (event: PerformanceEvent) => {
     signal.throwIfAborted();
     if (event.type==='mix') { await apply(event.snapshot!); return; }
-    if (event.type==='track') { position=Math.max(0,event.position-source.offset); await apply(event.snapshot!,true); return; }
-    if (event.type==='pause' || event.type==='stop') {position=engine!.pause();playing=false;stems.forEach(stem=>syncAudioEffects(stem.effects,position,0,context.currentTime));return;}
+    if (event.type==='track') { await apply(event.snapshot!,true); return; }
+    if (event.type==='pause' || event.type==='stop') {engine!.pause();playing=false;return;}
     if (event.type==='play' || event.type==='seek') {
-      engine!.pause();position=Math.max(0,event.position-source.offset);
+      engine!.pause();const position=Math.max(0,event.position-source.offset);
       if (position>buffers[0].duration+.1) throw new Error('Recorded position is outside the saved audio.');
       if(event.type==='play') playing=true;
-      stems.forEach(stem=>syncAudioEffects(stem.effects,position,playing?tempo:0,context.currentTime+(playing?.02:0)));
       if(playing) await engine!.start(Math.min(position,buffers[0].duration));
     }
   };
@@ -73,11 +76,12 @@ export async function renderSection(section: ExportSection, source: RenderSource
   try {
     master.output.connect(context.destination);
     for (let i=0;i<buffers.length;i++) {
-      const input=context.createGain(),effects=createEffectNodes(context);
+      const input=context.createGain(),effects=createEffectNodes(context,!!ahead);
       stems.push({input,effects});
       connectStemEffects(input,effects,master.input);
     }
     engine = await TempoEngine.create(context,buffers,stems.map(stem=>stem.input),message=>rejectProcessor(new Error(message)));
+    engine.bindEffects(stems.map(stem=>stem.effects),!!ahead);
     stems.forEach(stem=>{stem.effects.node.onprocessorerror=()=>rejectProcessor(new Error('Audio effects stopped during export.'));});
     signal.throwIfAborted();
     const groups=eventQuanta(section);
