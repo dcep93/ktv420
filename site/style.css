@@ -20,25 +20,66 @@ body { padding: 3rem 1.5rem; }
   box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.25);
 }
 
-.install-panel header { margin-bottom: 1rem; }
-.platform { margin: 0.65rem 0 1.25rem; font-size: 0.8rem; color: var(--ww-text-muted); }
-.install-steps { margin: 0; padding-left: 1.3em; font-size: 0.9rem; }
-.install-steps li { padding-left: 0.3em; }
-.install-steps li + li { margin-top: 0.75rem; }
-.install-steps li::marker { color: var(--ww-accent-amber); }
-
-code {
-  padding: 0.1em 0.3em;
-  border-radius: 0.25rem;
-  color: var(--ww-text-soft);
-  background: var(--ww-panel-strong);
-  font-size: 0.9em;
+.install-panel header, .setup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
+.intro { margin: 0.65rem 0 1rem; color: var(--ww-text-soft); }
+.demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  color: var(--ww-title-pink);
+  text-decoration: none;
+}
+.demo span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.45rem;
+  height: 2.45rem;
+  padding-left: 0.16rem;
+  border: 1px solid var(--ww-title-pink);
+  border-radius: 50%;
+  font-size: 0.88rem;
+}
+.demo strong { display: block; font-size: 1.12rem; font-weight: 400; }
+.demo small, .setup small { display: block; color: var(--ww-text-muted); font-size: 0.84rem; }
+.demo:is(:hover, :focus-visible) span { background: var(--ww-title-pink); color: var(--ww-bg-top); }
+.demo:is(:hover, :focus-visible) strong { text-decoration: underline; }
 
-.help { margin-top: 1.25rem; padding-top: 1rem; border-top: 0.0625rem solid var(--ww-border); }
-.help h2 { margin: 1rem 0 0.3rem; font-size: 0.9rem; }
+.setup { margin-top: 1.15rem; padding-top: 1.15rem; border-top: 1px solid var(--ww-border); }
+.setup h2 { margin: 0; font-size: 1.05rem; font-weight: 400; }
+.setup .primary-button { font-size: 0.91rem; padding: 0.45rem 0.82rem; }
+.install-steps { margin: 1rem 0; padding-left: 1.3em; font-size: 0.9rem; }
+.install-steps li { padding-left: 0.3em; }
+.install-steps li + li { margin-top: 0.6rem; }
+.install-steps li::marker { color: var(--ww-accent-amber); }
+.install-steps b {
+  display: inline-block;
+  width: 1.22em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: var(--ww-bg-top);
+  color: var(--ww-title-pink);
+  font: 400 1em/1.12 var(--app-title-font);
+  text-align: center;
+}
+.install-steps strong { color: var(--ww-accent-cyan); font-weight: 500; }
+
+.advanced { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.9rem; font-size: 0.94rem; }
+.advanced h2 { margin: 0; color: var(--ww-text-muted); font-size: 0.85rem; font-weight: 400; }
+.advanced a { white-space: nowrap; }
+.advanced a:first-child { margin-right: 0.25rem; }
+.advanced a:last-child { margin-left: 0.25rem; }
+
+.help { margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--ww-border); }
+.help h2 { margin: 1rem 0 0.3rem; font-size: 0.9rem; font-weight: 400; }
 .help p { margin: 0.4rem 0; font-size: 0.85rem; color: var(--ww-text-muted); }
-footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-top: 1.25rem; font-size: 0.75rem; }
+footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-top: 1rem; font-size: 0.75rem; }
 
 .architecture-panel h2 {
   margin: 0 0 1rem;
@@ -63,20 +104,15 @@ footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-top: 1.25rem; 
   .page-layout { grid-template-columns: minmax(0, 1fr); max-width: 35rem; }
 }
 
-.install-panel header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.demo {display:inline-flex;align-items:center;gap:.7rem;color:var(--ww-text);text-decoration:none;padding:.3rem 0}
-.demo span {display:grid;place-items:center;width:2.45rem;height:2.45rem;padding-left:.16rem;border:1px solid var(--ww-title-pink);border-radius:50%;color:var(--ww-title-pink);font-size:.88rem}
-.demo small {color:var(--ww-title-pink)}
-.demo:is(:hover,:focus-visible) span {background:var(--ww-title-pink);color:var(--ww-bg-top)}
-.install-panel h2 { font-size:1.05rem; font-weight:400; margin:1.35rem 0 .55rem; }
-.install-steps { margin:1rem 0; }
-.install-steps b { color:var(--ww-title-pink); font-weight:400; }
-.install-panel nav { padding-top:.7rem; font-size:.94rem; }
-.install-panel nav a { margin-right:.4rem; }
-.install-panel nav a + a { margin-left:.4rem; }
 .architecture-panel { background:linear-gradient(155deg,#30241ecc,#191311e6); }
 .diagram-node rect { stroke-width:1.4; fill:#291f1c; }
 .diagram-node text { font-size:14.5px; }
 .diagram-node .diagram-detail { fill:#d4bbab; }
 .diagram-privacy { fill:#ffacd7; }
 @media(max-width:60rem){body{padding:1rem}.install-panel,.architecture-panel{padding:1rem}}
+@media (max-width: 30rem) {
+  .intro { font-size: 0.94rem; }
+  .setup h2 { font-size: 0.96rem; }
+  .setup .primary-button { font-size: 0.85rem; padding: 0.45rem 0.6rem; }
+  .advanced { font-size: 0.87rem; }
+}

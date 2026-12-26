@@ -3,33 +3,46 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="ktv420 for desktop Chrome and Spotify.">
+  <meta name="description" content="Remix songs, mute vocals for karaoke and watch live visuals. Try the demo or capture Spotify playlists in desktop Chrome.">
   <title>ktv420</title>
   <link rel="icon" type="image/svg+xml" href="/player/favicon.svg">
-  <link rel="stylesheet" href="style.css?v=demo-2">
+  <link rel="stylesheet" href="style.css?v=home-3">
 </head>
 <body>
   <main class="page-layout">
-  <section class="install-panel" aria-label="Install ktv420">
+  <section class="install-panel" aria-label="Get started with ktv420">
     <header>
       <h1 class="app-title">ktv420</h1>
       <a href="/catalog">Catalog</a>
     </header>
-    <a class="demo" href="/demo"><span aria-hidden="true">▶</span> Out Of The Woods <small>Demo</small></a>
-    <h2>Spotify</h2>
-    <a class="primary-button" href="https://chromewebstore.google.com/detail/ktv420/kmkbecinmhkfihahalgclomhcicmoiia">Add to Chrome</a>
+    <p class="intro">Remix songs, mute vocals for karaoke and watch live visuals.</p>
+    <a class="demo" href="/demo" aria-labelledby="demo-title" aria-describedby="demo-description">
+      <span aria-hidden="true">▶</span>
+      <div>
+        <strong id="demo-title">Demo</strong>
+        <small id="demo-description">Out Of The Woods · No install needed</small>
+      </div>
+    </a>
+    <div class="setup">
+      <div><h2>Capture from Spotify</h2><small>Desktop Chrome</small></div>
+      <a class="primary-button" href="https://chromewebstore.google.com/detail/ktv420/kmkbecinmhkfihahalgclomhcicmoiia" target="_blank" rel="noopener">Add to Chrome</a>
+    </div>
     <ol class="install-steps">
-      <li>Reload <a href="https://open.spotify.com/">Spotify</a>. Open a playlist or album.</li>
-      <li>Click the pink <b>k</b> next to Spotify’s logo, then the <b>k</b> in the overlay.</li>
-      <li>Leave the overlay open. The extension plays each song through once at normal speed to capture it.</li>
+      <li>Open or reload <a href="https://open.spotify.com/" target="_blank" rel="noopener">Spotify Web</a>. Choose a short playlist or album.</li>
+      <li>Click <b>k</b> by Spotify’s logo, then <b>k</b> in the overlay to start capture.</li>
+      <li>Keep the overlay open. Each song plays once at normal speed.</li>
+      <li>Click a song marked <strong>Ready</strong> to mix it. Find it later in <a href="/catalog">Catalog</a>.</li>
     </ol>
-    <nav><a href="/transfer">Import playlist</a> · <a href="/replay">Replay from recording JSON</a></nav>
+    <nav class="advanced" aria-labelledby="advanced-title">
+      <h2 id="advanced-title">Advanced</h2>
+      <div><a href="/transfer">Import ktv420 ZIP</a> · <a href="/replay">Replay a mix</a></div>
+    </nav>
     <details class="help">
       <summary>Help</summary>
       <h2>Capture</h2>
-      <p>Desktop Chrome 121+. Seeking, skipping or closing the overlay stops capture. Saved songs keep separating. The first separation downloads a 181 MB model.</p>
+      <p>Use Chrome 121+ on desktop. The pink k appears only on a playlist or album. Seeking, skipping or closing the overlay stops capture. Saved songs keep separating. The first separation downloads a 181 MB model.</p>
       <h2>Mix</h2>
-      <p>Mute individual stems. Link faders with the locks. Double-click a slider to reset it. Click a scene to expand.</p>
+      <p>Press Play and try muting Vocals. Link faders with the locks. Double-click a slider to reset it. Choose a scene and click Watch to expand it.</p>
       <h2>Share</h2>
       <p>Export a playlist ZIP from Catalog. Import the ZIP or folder without an extension. Mix JSON needs the same songs. MP3 plays anywhere.</p>
       <h2>Storage</h2>
