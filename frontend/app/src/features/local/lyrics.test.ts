@@ -23,9 +23,10 @@ test('the demo bundles timed lines, a vocal break and an outro for its 235.8 s r
   assert.ok(lines.every((line, i) => line.time < 235.8 && (!i || line.time > lines[i - 1].time)));
   assert.equal(activeLine(lines, 10), -1);
   assert.equal(activeLine(lines, 10.59), 0);
-  // The first two repeated lines each last about 1.3 seconds.
-  assert.equal(activeLine(lines, 53.5), 10);
-  assert.equal(activeLine(lines, 54), 11);
+  // Each repetition has its own supplied timestamp, even for closely spaced lines.
+  assert.deepEqual(lines.slice(10, 13).map(line => line.time), [52.59, 53.1, 55.25]);
+  assert.equal(activeLine(lines, 53.09), 10);
+  assert.equal(activeLine(lines, 53.1), 11);
   assert.equal(lines[activeLine(lines, 169)].text, '');
   assert.ok(lines[activeLine(lines, 172)].text);
   assert.equal(lines[activeLine(lines, 231)].text, '');
