@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test, type TestContext } from 'node:test';
 import { activeLine, fetchLyrics, parseLrc, validLyrics } from './lyrics';
 
@@ -11,6 +12,23 @@ test('LRC offsets apply globally, repeated stamps sort, and empty cues clear the
   assert.deepEqual([0, 1, 4.24, 4.25, 5, 65, 2].map(t => activeLine(lines, t)), [-1, 0, 0, 1, 2, 3, 0]);
   assert.equal(activeLine([], 0), -1);
   assert.equal(activeLine(parseLrc('[00:15.90]Enter'), (15.9 + .3) - .3), 0);
+});
+
+test('the demo bundles timed lines, a vocal break and an outro for its 235.8 s recording', () => {
+  const lrc = readFileSync(new URL('../../pages/woods.lrc', import.meta.url), 'utf8');
+  assert.ok(validLyrics({ source: 'local', lrc }));
+  assert.ok(!lrc.includes('\\'));
+  const lines = parseLrc(lrc);
+  assert.equal(lines.filter(line => line.text).length, 107);
+  assert.ok(lines.every((line, i) => line.time < 235.8 && (!i || line.time > lines[i - 1].time)));
+  assert.equal(activeLine(lines, 10), -1);
+  assert.equal(activeLine(lines, 10.59), 0);
+  // The first two repeated lines each last about 1.3 seconds.
+  assert.equal(activeLine(lines, 53.5), 10);
+  assert.equal(activeLine(lines, 54), 11);
+  assert.equal(lines[activeLine(lines, 169)].text, '');
+  assert.ok(lines[activeLine(lines, 172)].text);
+  assert.equal(lines[activeLine(lines, 231)].text, '');
 });
 
 const lrc = '[00:01.20] test';

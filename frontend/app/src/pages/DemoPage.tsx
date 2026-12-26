@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
 import Player from '../features/stems/player/Player';
 import type { PlaybackRecord } from '../features/stems/player/types';
+import type { Lyrics } from '../features/local/lyrics';
+import lrc from './woods.lrc?raw';
 import { usePlayerPreferences } from '../features/local/usePlayerPreferences';
 
 const stems = ['bass', 'drums', 'other', 'vocals'];
 const title = 'Out Of The Woods';
+// Bind the timed lyrics to this exact recording without any runtime lookup.
+const lyrics: Lyrics = { source: 'local', lrc };
+
 // Measured from the bundled drums and accompaniment at 48 kHz.
 const metadata = {
   trackArtworkSrc: import.meta.env.BASE_URL + 'demo-v1/woods.svg',
@@ -83,6 +88,7 @@ export default function DemoPage() {
           <Player
             record={record}
             trackMetadata={metadata}
+            lyrics={lyrics}
             title={title}
             masterVolume={volume}
             onPlaybackError={() => setError('Could not play demo.')}
