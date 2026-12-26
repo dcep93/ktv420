@@ -21,8 +21,15 @@ export default function DemoPage() {
   const [record, setRecord] = useState<PlaybackRecord>();
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(0);
+  const [showProgress, setShowProgress] = useState(false);
   const [volume, setVolume] = useState(1);
   const preferences = usePlayerPreferences(true, 'ktv420.demo.v1');
+  useEffect(() => {
+    if (record || error) return;
+    const timer = window.setTimeout(() => setShowProgress(true), 250);
+    return () => window.clearTimeout(timer);
+  }, [record, error]);
+
   useEffect(() => {
     document.title = title + ' · ktv420';
     // iPadOS can identify as a Mac when requesting desktop sites.
@@ -99,7 +106,7 @@ export default function DemoPage() {
           />
         ) : (
           <p role="status">
-            {title} · {loaded}/4
+            {title}{showProgress && ` · ${loaded}/${stems.length}`}
           </p>
         )}
       </div>
