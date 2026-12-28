@@ -1,0 +1,547 @@
+{
+  "wingPeriod": 1.304348,
+  "figures": [
+    {
+      "name": "Paper moon", "duration": 2.869,
+      "action": { "move": "unfurl", "to": [0, -0.2, 0], "yaw": 32 },
+      "camera": [0, 15, 6.7], "cast": "solo", "set": "lake", "light": "jade",
+      "response": { "vocals": 1.65 }
+    },
+    {
+      "name": "First breath", "duration": 2.608,
+      "action": { "move": "rise", "to": [-1, 0.15, -0.6], "yaw": 41 },
+      "camera": [12, 18, 8.4], "cast": "solo", "set": "lake", "light": "jade"
+    },
+    {
+      "name": "Thread the horizon", "duration": 2.609,
+      "action": { "move": "glide", "to": [0.9, 0.05, 0.3], "yaw": 18 },
+      "camera": [27, 23, 8], "cast": "solo", "set": "lake", "light": "jade"
+    },
+    {
+      "name": "A red visitor", "duration": 2.609,
+      "action": { "move": "bow", "to": [0.7, -0.4, 0], "yaw": 131 },
+      "camera": [17, 13, 9.2], "cast": "duet", "set": "lake", "light": "jade",
+      "response": { "other": 1.5 }
+    },
+    {
+      "name": "Enter the pines", "duration": 2.608,
+      "action": { "move": "sweep", "to": [-1.6, 0.12, 0.2], "yaw": 160 },
+      "camera": [24, 9, 8.3], "cut": true, "cast": "duet", "set": "grove", "light": "jade"
+    },
+    {
+      "name": "Answer in red", "duration": 2.609,
+      "action": { "move": "sway", "to": [0.3, -0.3, 0.7], "yaw": 65 },
+      "camera": [3, 20, 8.7], "cast": "duet", "set": "grove", "light": "jade"
+    },
+    {
+      "name": "The small clearing", "duration": 2.609,
+      "action": { "move": "hover", "to": [0.88, -0.47, 0.45], "yaw": 28 },
+      "camera": [-21, 21, 7.1], "cast": "duet", "set": "grove", "light": "jade",
+      "response": { "bass": 1.3 }
+    },
+    {
+      "name": "Two turn away", "duration": 2.609,
+      "action": { "move": "wheel", "to": [0.4, 0.11, -0.35], "yaw": -30 },
+      "camera": [-31, 16, 9.7], "cast": "solo", "set": "grove", "light": "jade"
+    },
+    {
+      "name": "Folded keepsake", "duration": 2.608,
+      "action": { "move": "fold", "to": [-0.9, 0.32, 0.2], "yaw": 26 },
+      "camera": [-17, 36, 7.8], "cut": true, "cast": "solo", "set": "lake", "light": "ice",
+      "response": { "vocals": 1.4 }
+    },
+    {
+      "name": "Open the letter", "duration": 2.609,
+      "action": { "move": "unfurl", "to": [1.2, 0.05, 0], "yaw": 46 },
+      "camera": [8, 23, 7.6], "cast": "echo", "set": "lake", "light": "ice"
+    },
+    {
+      "name": "Drag a hem", "duration": 2.609,
+      "action": { "move": "dive", "to": [1.6, -0.32, -0.25], "yaw": 1, "size": 0.64 },
+      "camera": [17, 13, 9.5], "cast": "echo", "set": "lake", "light": "ice"
+    },
+    {
+      "name": "Return address", "duration": 2.608,
+      "action": { "move": "spin", "to": [0.24, 0.27, 0.76], "yaw": -10, "size": -1 },
+      "camera": [30, 18, 8.1], "cast": "solo", "set": "lake", "light": "ice"
+    },
+    {
+      "name": "A door in the water", "duration": 2.609,
+      "action": { "move": "glide", "to": [-0.51, -0.4, -1.4], "yaw": -68 },
+      "camera": [0, 8, 8], "cut": true, "cast": "solo", "set": "gallery", "light": "indigo",
+      "response": { "bass": 1.4 }
+    },
+    {
+      "name": "Send for the double", "duration": 2.609,
+      "action": { "move": "skip", "to": [-0.5, 0.29, -0.34], "yaw": 48, "size": 0.8 },
+      "camera": [16, 30, 10], "cast": "duet", "set": "gallery", "light": "indigo"
+    },
+    {
+      "name": "Switch places", "duration": 2.608,
+      "action": { "move": "sweep", "to": [1.4, -0.38, 0.54], "yaw": 112, "size": -1 },
+      "camera": [30, 18, 9.7], "cast": "duet", "set": "gallery", "light": "indigo"
+    },
+    {
+      "name": "Almost touching", "duration": 2.609,
+      "action": { "move": "suspend", "to": [-0.51, 0.18, 1.14], "yaw": 145 },
+      "camera": [17, 14, 7.8], "cast": "duet", "set": "gallery", "light": "indigo",
+      "response": { "vocals": 1.4 }
+    },
+    {
+      "name": "Red velvet", "duration": 2.609,
+      "action": { "move": "sway", "to": [-1.7, 0.41, -0.45], "yaw": 197 },
+      "camera": [-14, 15, 10.7], "cut": true, "cast": "line", "set": "gallery", "light": "lacquer"
+    },
+    {
+      "name": "The ushers assemble", "duration": 2.609,
+      "action": { "move": "slalom", "to": [0.8, 0.11, -0.23], "yaw": 38 },
+      "camera": [-37, 25, 11.8], "cast": "line", "set": "gallery", "light": "lacquer"
+    },
+    {
+      "name": "Candle relay", "duration": 2.608,
+      "action": { "move": "leap", "to": [0.18, -0.45, 0.53], "yaw": 56, "size": 0.8 },
+      "camera": [-9, 12, 9.4], "cast": "chevron", "set": "gallery", "light": "lacquer",
+      "response": { "drums": 1.4 }
+    },
+    {
+      "name": "Draw the curtain", "duration": 2.609,
+      "action": { "move": "fold", "to": [0, -0.2, 0], "yaw": 60 },
+      "camera": [4, 17, 6.5], "cast": "chevron", "set": "gallery", "light": "lacquer"
+    },
+    {
+      "name": "Sunburst", "duration": 2.609,
+      "action": { "move": "unfurl", "to": [0.05, 0.34, 0.42], "yaw": 88 },
+      "camera": [0, 10, 9.4], "cut": true, "cast": "crown", "set": "fan", "light": "ember",
+      "response": { "other": 1.4 }
+    },
+    {
+      "name": "Left bank", "duration": 1.304,
+      "action": { "move": "sweep", "to": [-0.86, 0.27, -0.23], "yaw": 141, "size": -0.8 },
+      "camera": [-25, 15, 10.8], "cast": "crown", "set": "fan", "light": "ember"
+    },
+    {
+      "name": "Right bank", "duration": 1.304,
+      "action": { "move": "sweep", "to": [0.8, 0.31, 0], "yaw": 26, "size": 0.7 },
+      "camera": [23, 22, 10.2], "cast": "crown", "set": "fan", "light": "ember",
+      "response": { "drums": 1.3 }
+    },
+    {
+      "name": "Under the fan", "duration": 2.609,
+      "action": { "move": "dive", "to": [0.03, -0.46, -0.44], "yaw": 15 },
+      "camera": [38, 19, 10], "cast": "carousel", "set": "fan", "light": "ember"
+    },
+    {
+      "name": "Pinwheel", "duration": 2.609,
+      "action": { "move": "spin", "to": [-0.23, 0.22, 0.43], "yaw": 84 },
+      "camera": [0, 51, 11.2], "cast": "carousel", "set": "fan", "light": "ember"
+    },
+    {
+      "name": "Peony ignition", "duration": 2.608,
+      "action": { "move": "leap", "to": [0.29, -0.25, 0.21], "yaw": 32 },
+      "camera": [17, 9, 10], "cut": true, "cast": "spiral", "set": "bloom", "light": "plum",
+      "response": { "other": 1.4 }
+    },
+    {
+      "name": "Catch the stem", "duration": 1.305,
+      "action": { "move": "bow", "to": [-0.56, -0.37, 0.6], "yaw": 10 },
+      "camera": [27, 16, 8], "cast": "spiral", "set": "bloom", "light": "plum",
+      "response": { "vocals": 1.2 }
+    },
+    {
+      "name": "Flick the tip", "duration": 1.304,
+      "action": { "move": "flutter", "to": [0.24, 0.57, 0], "yaw": -2 },
+      "camera": [12, 24, 8.8], "cast": "spiral", "set": "bloom", "light": "plum"
+    },
+    {
+      "name": "Petals in reverse", "duration": 2.609,
+      "action": { "move": "roll", "to": [0.65, 0.33, -0.25], "yaw": 42, "size": -1 },
+      "camera": [-24, 16, 9.3], "cast": "crown", "set": "bloom", "light": "plum"
+    },
+    {
+      "name": "Unlace the circle", "duration": 2.608,
+      "action": { "move": "wheel", "to": [0.43, -0.39, 0.44], "yaw": 56 },
+      "camera": [-8, 19, 10], "cast": "cross", "set": "bloom", "light": "plum"
+    },
+    {
+      "name": "Lights down", "duration": 1.305,
+      "action": { "move": "fold", "to": [-0.31, -0.37, 0.64], "yaw": 53 },
+      "camera": [0, 9, 9.3], "cut": true, "cast": "cross", "set": "eclipse", "light": "indigo",
+      "response": { "drums": 1.6 }
+    },
+    {
+      "name": "One bright edge", "duration": 1.304,
+      "action": { "move": "unfurl", "to": [0.27, 0.18, 0.9], "yaw": 26 },
+      "camera": [4, 34, 8.2], "cast": "solo", "set": "eclipse", "light": "indigo",
+      "response": { "drums": 1.4 }
+    },
+    {
+      "name": "Suspended chord", "duration": 2.609,
+      "action": { "move": "suspend", "to": [0, 0, -1.1], "yaw": 35 },
+      "camera": [-14, 48, 8.1], "cast": "solo", "set": "eclipse", "light": "indigo"
+    },
+    {
+      "name": "Rust on the branches", "duration": 2.609,
+      "action": { "move": "glide", "to": [-0.65, -0.38, -0.6], "yaw": 159 },
+      "camera": [-13, 6, 7.1], "cut": true, "cast": "solo", "set": "grove", "light": "dawn"
+    },
+    {
+      "name": "Hide and seek", "duration": 2.608,
+      "action": { "move": "slalom", "to": [-1.41, 0.22, -0.2], "yaw": 143, "size": -0.68 },
+      "camera": [28, 20, 9.3], "cast": "echo", "set": "grove", "light": "dawn"
+    },
+    {
+      "name": "Climb the ladder", "duration": 2.609,
+      "action": { "move": "skip", "to": [0.68, 0.5, -0.54], "yaw": 45 },
+      "camera": [37, 16, 10.3], "cast": "echo", "set": "grove", "light": "dawn"
+    },
+    {
+      "name": "Come back down", "duration": 2.609,
+      "action": { "move": "dive", "to": [1.1, -0.44, 0], "yaw": 22 },
+      "camera": [8, 24, 9.5], "cast": "duet", "set": "grove", "light": "dawn"
+    },
+    {
+      "name": "Across the shallows", "duration": 2.608,
+      "action": { "move": "sweep", "to": [0.26, -0.64, 0.3], "yaw": 138, "size": 0.55 },
+      "camera": [-27, 9, 8.4], "cut": true, "cast": "duet", "set": "lake", "light": "dawn"
+    },
+    {
+      "name": "Footprints in light", "duration": 2.609,
+      "action": { "move": "flutter", "to": [-0.91, -0.32, -0.44], "yaw": 158 },
+      "camera": [-4, 21, 8.2], "cast": "duet", "set": "lake", "light": "dawn",
+      "response": { "drums": 1.45 }
+    },
+    {
+      "name": "Carry the sun", "duration": 2.609,
+      "action": { "move": "rise", "to": [-0.42, 0.57, 0.23], "yaw": 136, "size": 0.67 },
+      "camera": [16, 30, 9], "cast": "duet", "set": "lake", "light": "dawn"
+    },
+    {
+      "name": "Wing to wing", "duration": 2.608,
+      "action": { "move": "sway", "to": [0.33, 0.16, 0.58], "yaw": 132, "size": -1 },
+      "camera": [23, 24, 6.8], "cast": "duet", "set": "lake", "light": "dawn"
+    },
+    {
+      "name": "Blue hall", "duration": 2.609,
+      "action": { "move": "glide", "to": [-0.1, -0.25, -1.21], "yaw": -93 },
+      "camera": [0, 8, 9.1], "cut": true, "cast": "echo", "set": "gallery", "light": "jade",
+      "response": { "bass": 1.45 }
+    },
+    {
+      "name": "Pass the mirrors", "duration": 2.609,
+      "action": { "move": "wheel", "to": [1.26, -0.31, 0.46], "yaw": 12, "size": -0.92 },
+      "camera": [19, 18, 8.8], "cast": "echo", "set": "gallery", "light": "jade"
+    },
+    {
+      "name": "Break the symmetry", "duration": 2.609,
+      "action": { "move": "roll", "to": [0.96, 0.27, -0.19], "yaw": 17 },
+      "camera": [39, 34, 11], "cast": "line", "set": "gallery", "light": "jade"
+    },
+    {
+      "name": "Through the rafters", "duration": 2.608,
+      "action": { "move": "suspend", "to": [-0.59, 0.59, 0], "yaw": -21, "size": 0.68 },
+      "camera": [19, 58, 10], "cast": "line", "set": "gallery", "light": "jade"
+    },
+    {
+      "name": "The grove returns", "duration": 2.609,
+      "action": { "move": "sweep", "to": [-1.72, -0.29, -0.81], "yaw": 155, "size": -1 },
+      "camera": [22, 17, 8.7], "cut": true, "cast": "duet", "set": "grove", "light": "indigo"
+    },
+    {
+      "name": "Break from cover", "duration": 2.609,
+      "action": { "move": "loop", "to": [-0.42, -0.49, -0.3], "yaw": 111 },
+      "camera": [2, 10, 9.2], "cast": "duet", "set": "grove", "light": "indigo",
+      "response": { "drums": 1.5 }
+    },
+    {
+      "name": "Deep blue hush", "duration": 2.608,
+      "action": { "move": "hover", "to": [-0.03, 0.08, 1.04], "yaw": 31 },
+      "camera": [-9, 27, 7.4], "cast": "solo", "set": "grove", "light": "indigo",
+      "response": { "other": 1.55 }
+    },
+    {
+      "name": "Close the book", "duration": 1.305,
+      "action": { "move": "fold", "to": [0.11, -0.24, 1.06], "yaw": 29 },
+      "camera": [-19, 23, 6.8], "cast": "solo", "set": "grove", "light": "indigo"
+    },
+    {
+      "name": "Spring the catch", "duration": 1.304,
+      "action": { "move": "leap", "to": [0.33, 0.16, -0.08], "yaw": 43, "size": 0.73 },
+      "camera": [-6, 12, 9.7], "cast": "solo", "set": "grove", "light": "indigo"
+    },
+    {
+      "name": "Gilded wings", "duration": 2.609,
+      "action": { "move": "spin", "to": [0, 0.46, -0.29], "yaw": 65, "size": -1 },
+      "camera": [-17, 18, 10.6], "cut": true, "cast": "chevron", "set": "fan", "light": "gold",
+      "response": { "vocals": 1.25 }
+    },
+    {
+      "name": "Split the ranks", "duration": 1.304,
+      "action": { "move": "wheel", "to": [1.28, 0.08, -0.5], "yaw": 30 },
+      "camera": [7, 20, 10], "cast": "line", "set": "fan", "light": "gold"
+    },
+    {
+      "name": "Close the ranks", "duration": 1.304,
+      "action": { "move": "wheel", "to": [-0.44, -0.27, 0], "yaw": 98, "size": -1 },
+      "camera": [20, 18, 10.8], "cast": "line", "set": "fan", "light": "gold"
+    },
+    {
+      "name": "Skip along the rim", "duration": 2.609,
+      "action": { "move": "skip", "to": [-0.68, 0.09, 0.46], "yaw": 121 },
+      "camera": [44, 29, 11.6], "cast": "carousel", "set": "fan", "light": "gold"
+    },
+    {
+      "name": "High wire", "duration": 2.609,
+      "action": { "move": "suspend", "to": [0.63, 0.22, -0.11], "yaw": 31 },
+      "camera": [6, 57, 10.4], "cast": "carousel", "set": "fan", "light": "gold",
+      "response": { "other": 1.35 }
+    },
+    {
+      "name": "A red tide", "duration": 2.608,
+      "action": { "move": "sweep", "to": [0.49, 0.06, 0.35], "yaw": 9 },
+      "camera": [23, 12, 8.5], "cut": true, "cast": "cascade", "set": "bloom", "light": "lacquer",
+      "response": { "drums": 1.5 }
+    },
+    {
+      "name": "Raining lanterns", "duration": 2.609,
+      "action": { "move": "dive", "to": [-1.16, -0.48, -0.4], "yaw": 161 },
+      "camera": [-21, 21, 9.3], "cast": "cascade", "set": "bloom", "light": "lacquer"
+    },
+    {
+      "name": "Turn the key", "duration": 1.305,
+      "action": { "move": "spin", "to": [-0.23, -0.23, 0.3], "yaw": 152 },
+      "camera": [-17, 32, 10.1], "cast": "spiral", "set": "bloom", "light": "lacquer"
+    },
+    {
+      "name": "Open the lock", "duration": 1.304,
+      "action": { "move": "unfurl", "to": [0.09, 0.4, 0.11], "yaw": 103 },
+      "camera": [9, 21, 9], "cast": "spiral", "set": "bloom", "light": "lacquer",
+      "response": { "vocals": 1.3 }
+    },
+    {
+      "name": "Pass through fire", "duration": 2.609,
+      "action": { "move": "slalom", "to": [0, -0.44, 0.7], "yaw": 78 },
+      "camera": [-15, 13, 8.8], "cast": "cross", "set": "bloom", "light": "lacquer"
+    },
+    {
+      "name": "Reverse silhouette", "duration": 1.304,
+      "action": { "move": "roll", "to": [-0.04, 0.09, 0.28], "yaw": 88, "size": -1 },
+      "camera": [5, 18, 9.1], "cut": true, "cast": "crown", "set": "eclipse", "light": "plum",
+      "response": { "drums": 1.6 }
+    },
+    {
+      "name": "Break silhouette", "duration": 1.304,
+      "action": { "move": "sway", "to": [0.74, 0.1, -0.32], "yaw": 24 },
+      "camera": [15, 26, 9.8], "cast": "crown", "set": "eclipse", "light": "plum",
+      "response": { "drums": 1.6 }
+    },
+    {
+      "name": "The last lantern", "duration": 2.609,
+      "action": { "move": "bow", "to": [0.47, -0.35, 0.8], "yaw": 32 },
+      "camera": [-18, 25, 6.9], "cast": "duet", "set": "eclipse", "light": "plum"
+    },
+    {
+      "name": "Lost bearings", "duration": 2.609,
+      "action": { "move": "dive", "to": [-0.72, -0.03, -0.4], "yaw": 173, "size": 0.95 },
+      "camera": [-19, 7, 8], "cut": true, "cast": "duet", "set": "storm", "light": "ice",
+      "response": { "bass": 1.25 }
+    },
+    {
+      "name": "Shear wind", "duration": 2.608,
+      "action": { "move": "sweep", "to": [-1.23, 0.44, 0.35], "yaw": 159, "size": -1.15 },
+      "camera": [13, 11, 8.6], "cast": "duet", "set": "storm", "light": "ice",
+      "response": { "other": 1.5 }
+    },
+    {
+      "name": "Beneath the squall", "duration": 2.609,
+      "action": { "move": "slalom", "to": [0.11, -0.74, 0.21], "yaw": 113, "size": -1 },
+      "camera": [29, 21, 9.8], "cast": "cross", "set": "storm", "light": "ice"
+    },
+    {
+      "name": "White water", "duration": 2.609,
+      "action": { "move": "roll", "to": [-0.52, -0.26, -0.38], "yaw": 27 },
+      "camera": [11, 18, 10.1], "cast": "cross", "set": "storm", "light": "ice"
+    },
+    {
+      "name": "Torn seam", "duration": 2.608,
+      "action": { "move": "loop", "to": [0.75, -0.41, -0.26], "yaw": 34, "size": -1 },
+      "camera": [-13, 5, 11], "cut": true, "cast": "cascade", "set": "storm", "light": "indigo",
+      "response": { "other": 1.3 }
+    },
+    {
+      "name": "Miss a step", "duration": 1.305,
+      "action": { "move": "dive", "to": [1.1, -0.55, 0.22], "yaw": 9, "size": 0.5 },
+      "camera": [-19, 15, 8.8], "cast": "cascade", "set": "storm", "light": "indigo",
+      "response": { "drums": 1.55 }
+    },
+    {
+      "name": "Find the air", "duration": 1.304,
+      "action": { "move": "rise", "to": [0.63, 0.55, 0.43], "yaw": 109 },
+      "camera": [-27, 18, 8], "cast": "duet", "set": "storm", "light": "indigo"
+    },
+    {
+      "name": "A narrow pass", "duration": 2.609,
+      "action": { "move": "wheel", "to": [-0.63, 0.13, -0.6], "yaw": 156 },
+      "camera": [-2, 36, 8.9], "cast": "duet", "set": "storm", "light": "indigo"
+    },
+    {
+      "name": "Blown apart", "duration": 2.609,
+      "action": { "move": "spin", "to": [-1.76, -0.32, 0], "yaw": 139, "size": -1 },
+      "camera": [18, 39, 10], "cast": "solo", "set": "storm", "light": "indigo",
+      "response": { "vocals": 1.4 }
+    },
+    {
+      "name": "Blue silence", "duration": 2.608,
+      "action": { "move": "suspend", "to": [-0.39, -0.04, -1.66], "yaw": 32 },
+      "camera": [-12, 18, 6.4], "cut": true, "cast": "solo", "set": "eclipse", "light": "ice",
+      "response": { "drums": 1.55 }
+    },
+    {
+      "name": "Orbit the void", "duration": 2.609,
+      "action": { "move": "glide", "to": [0.87, 0.33, -0.74], "yaw": 45 },
+      "camera": [42, 15, 7.7], "cast": "solo", "set": "eclipse", "light": "ice",
+      "response": { "vocals": 1.6 }
+    },
+    {
+      "name": "One wing raised", "duration": 2.609,
+      "action": { "move": "sway", "to": [1.27, 0.11, -0.21], "yaw": 18 },
+      "camera": [57, 28, 7.3], "cast": "solo", "set": "eclipse", "light": "ice",
+      "response": { "vocals": 1.6 }
+    },
+    {
+      "name": "Search the dark", "duration": 2.608,
+      "action": { "move": "bow", "to": [-0.06, -0.37, 0.87], "yaw": 151, "size": 0.71 },
+      "camera": [9, 19, 7.6], "cast": "solo", "set": "eclipse", "light": "ice"
+    },
+    {
+      "name": "Cold shore", "duration": 2.609,
+      "action": { "move": "fold", "to": [-0.93, -0.64, 0.58], "yaw": 164 },
+      "camera": [-6, 14, 6.9], "cut": true, "cast": "solo", "set": "lake", "light": "indigo"
+    },
+    {
+      "name": "A fleck of red", "duration": 2.609,
+      "action": { "move": "hover", "to": [0.08, -0.1, -0.31], "yaw": 46 },
+      "camera": [-12, 19, 8.5], "cast": "duet", "set": "lake", "light": "indigo",
+      "response": { "vocals": 1.5 }
+    },
+    {
+      "name": "Keep still", "duration": 2.608,
+      "action": { "move": "suspend", "to": [0.24, -0.27, 0.5], "yaw": 4, "size": 0.3 },
+      "camera": [24, 31, 7.2], "cast": "duet", "set": "lake", "light": "indigo",
+      "response": { "drums": 0.6 }
+    },
+    {
+      "name": "Draw in the sky", "duration": 2.609,
+      "action": { "move": "rise", "to": [0, 0.14, 1.23], "yaw": 55 },
+      "camera": [0, 22, 6.7], "cast": "duet", "set": "lake", "light": "indigo",
+      "response": { "drums": 1.45 }
+    },
+    {
+      "name": "All doors open", "duration": 2.609,
+      "action": { "move": "unfurl", "to": [0.43, 0.33, 0], "yaw": 68 },
+      "camera": [0, 9, 10.7], "cut": true, "cast": "chevron", "set": "gallery", "light": "ember",
+      "response": { "drums": 1.55, "other": 1.3 }
+    },
+    {
+      "name": "Step into the aisle", "duration": 2.608,
+      "action": { "move": "skip", "to": [-0.77, -0.3, -0.46], "yaw": 126 },
+      "camera": [19, 24, 11.5], "cast": "line", "set": "gallery", "light": "ember"
+    },
+    {
+      "name": "Double take", "duration": 1.305,
+      "action": { "move": "sway", "to": [0.27, -0.22, 0.44], "yaw": 72 },
+      "camera": [23, 14, 10.5], "cast": "line", "set": "gallery", "light": "ember"
+    },
+    {
+      "name": "Kick the lights", "duration": 1.304,
+      "action": { "move": "leap", "to": [-0.41, 0.26, -0.33], "yaw": 13, "size": 0.67 },
+      "camera": [-14, 9, 9.6], "cast": "line", "set": "gallery", "light": "ember",
+      "response": { "drums": 1.7 }
+    },
+    {
+      "name": "Hold the line", "duration": 2.609,
+      "action": { "move": "spin", "to": [0.13, 0.21, 0.05], "yaw": 54 },
+      "camera": [-28, 20, 10.2], "cast": "chevron", "set": "gallery", "light": "ember"
+    },
+    {
+      "name": "Flame behind glass", "duration": 2.609,
+      "action": { "move": "roll", "to": [-0.62, -0.31, 0.56], "yaw": 135 },
+      "camera": [16, 9, 8.9], "cut": true, "cast": "cross", "set": "fan", "light": "lacquer"
+    },
+    {
+      "name": "Outside turn", "duration": 2.608,
+      "action": { "move": "sweep", "to": [1.34, 0.37, -0.19], "yaw": 32 },
+      "camera": [37, 16, 11.7], "cast": "carousel", "set": "fan", "light": "lacquer"
+    },
+    {
+      "name": "Inside turn", "duration": 2.609,
+      "action": { "move": "sweep", "to": [-0.74, -0.39, 0.16], "yaw": 142, "size": -1 },
+      "camera": [-22, 30, 10.6], "cast": "carousel", "set": "fan", "light": "lacquer",
+      "response": { "vocals": 1.2 }
+    },
+    {
+      "name": "The ballroom tilts", "duration": 2.609,
+      "action": { "move": "wheel", "to": [0.13, 0.33, -0.67], "yaw": 94, "size": 1.1 },
+      "camera": [0, 64, 11], "cast": "crown", "set": "fan", "light": "lacquer"
+    },
+    {
+      "name": "Golden hour", "duration": 2.608,
+      "action": { "move": "loop", "to": [-0.38, -0.51, 0.1], "yaw": 30 },
+      "camera": [-26, 12, 10.4], "cut": true, "cast": "spiral", "set": "bloom", "light": "gold",
+      "response": { "other": 1.3 }
+    },
+    {
+      "name": "Gather the light", "duration": 1.305,
+      "action": { "move": "fold", "to": [0, -0.11, -0.41], "yaw": 57 },
+      "camera": [-11, 16, 8.1], "cast": "spiral", "set": "bloom", "light": "gold"
+    },
+    {
+      "name": "Scatter the light", "duration": 1.304,
+      "action": { "move": "flutter", "to": [0.43, 0.52, 0], "yaw": 28 },
+      "camera": [17, 24, 10], "cast": "cascade", "set": "bloom", "light": "gold",
+      "response": { "other": 1.45 }
+    },
+    {
+      "name": "Every window lit", "duration": 2.609,
+      "action": { "move": "glide", "to": [1.23, 0.24, 0.31], "yaw": 13 },
+      "camera": [38, 16, 9.3], "cast": "cascade", "set": "bloom", "light": "gold"
+    },
+    {
+      "name": "Fires in the garden", "duration": 2.608,
+      "action": { "move": "slalom", "to": [-0.28, -0.16, -0.32], "yaw": 155 },
+      "camera": [0, 22, 10.2], "cast": "crown", "set": "bloom", "light": "gold"
+    },
+    {
+      "name": "Back through the pines", "duration": 2.609,
+      "action": { "move": "leap", "to": [-0.81, -0.49, -0.65], "yaw": 174 },
+      "camera": [27, 10, 9.4], "cut": true, "cast": "chevron", "set": "grove", "light": "jade",
+      "response": { "bass": 1.4 }
+    },
+    {
+      "name": "The trees part", "duration": 2.609,
+      "action": { "move": "sweep", "to": [-0.16, 0.09, 0.33], "yaw": 63, "size": 0.73 },
+      "camera": [-11, 18, 8.5], "cast": "chevron", "set": "grove", "light": "jade"
+    },
+    {
+      "name": "Wide open water", "duration": 2.609,
+      "action": { "move": "rise", "to": [1.33, 0.22, -0.39], "yaw": 17 },
+      "camera": [-22, 9, 8.8], "cut": true, "cast": "duet", "set": "lake", "light": "jade"
+    },
+    {
+      "name": "One last red turn", "duration": 2.608,
+      "action": { "move": "spin", "to": [0.28, -0.14, 0.19], "yaw": 28 },
+      "camera": [0, 22, 7.6], "cast": "duet", "set": "lake", "light": "jade"
+    },
+    {
+      "name": "The farewell", "duration": 2.609,
+      "action": { "move": "bow", "to": [-0.41, -0.48, 0.09], "yaw": 32 },
+      "camera": [-14, 13, 7.1], "cut": true, "cast": "solo", "set": "lake", "light": "dawn",
+      "response": { "vocals": 1.3 }
+    },
+    {
+      "name": "A new horizon", "duration": 3.366,
+      "action": { "move": "glide", "to": [0.77, 0.22, -2.86], "yaw": -35 },
+      "camera": [4, 22, 12.9], "cast": "solo", "set": "lake", "light": "dawn",
+      "response": { "other": 0.7 }
+    }
+  ]
+}

@@ -569,7 +569,7 @@ export default function LibraryPage() {
     </ol>}
     <PlayerViewport contentKey={activeTrack && record && record.md5 === selected ? `${record.md5}/${selectedRowIndex}` : null} hidden={viewMode !== 'player'}>
     {activeTrack && record && record.md5 === selected && <>
-      <div className={replay.active ? "replay-mixer" : undefined} inert={!!spotify.replay || mp3Export.busy}><Player sceneTravel={spotify.replay?undefined:sceneTravel} keyboardPlayback={false} key={`${record.md5}/${selectedRowIndex}/${spotify.replay ? 'replay' : 'manual'}`} record={record} title={activeTrack.title} replaying={replay.active || mp3Export.busy} onControls={onControls}
+      <div className={replay.active ? "replay-mixer" : undefined} inert={!!spotify.replay || mp3Export.busy}><Player sceneTravel={spotify.replay?undefined:sceneTravel} keyboardPlayback={false} key={`${record.md5}/${selectedRowIndex}/${spotify.replay ? 'replay' : 'manual'}`} record={record} title={activeTrack.title} artist={activeTrack.artist} replaying={replay.active || mp3Export.busy} onControls={onControls}
         combinedVisualizerExpanded={combinedVisualizerExpanded} onCombinedVisualizerExpandedChange={setCombinedVisualizerExpanded}
         initialSettings={spotify.replay ? undefined : mixerSettings.current} onSettingsChange={spotify.replay ? undefined : rememberMixerSettings}
         lyrics={activeTrack.lyrics} onSaveLyrics={async lyrics => {

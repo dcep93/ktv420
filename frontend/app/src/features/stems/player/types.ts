@@ -46,6 +46,7 @@ export type RecordingStartRequest = {
 };
 
 export type VisualizerType =
+  | "choreo"
   | "beach"
   | "aquarium"
   | "scuba"
@@ -107,6 +108,7 @@ export type PlayerProps = {
   onPlaybackError?: (message: string) => void;
   record: PlaybackRecord;
   title?: string;
+  artist?: string;
   lyrics?: import('../../local/lyrics').Lyrics | null;
   onSaveLyrics?: (lyrics: import('../../local/lyrics').Lyrics) => Promise<void>;
   trackMetadata?: Record<string, unknown> | null;

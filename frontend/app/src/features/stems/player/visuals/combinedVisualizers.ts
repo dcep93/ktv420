@@ -1,5 +1,7 @@
 import { drawKaleidoscope, resetKaleidoscope } from './kaleidoscope';
 import { drawCinema, isCinema, resetCinema } from './cinema/render';
+import { drawChoreo, resetChoreo } from './choreo/render';
+import type { ChoreoScore } from './choreo/score';
 import type { PlateArtwork } from './plateArtwork';
 import { drawArtScene, resetArtScene } from './artScenes';
 import { drawHighway, resetHighway } from './highway';
@@ -17,6 +19,7 @@ export const combinedVisualizers = {
   'disco-ball': { label: 'Disco Ball' },
   'signal-loom': { label: 'Signal Loom' },
   karaoke: { label: 'Karaoke' },
+  choreo: { label: 'Choreo' },
   'ink-tank': { label: 'Ink Tank' },
   'resonance-plate': { label: 'Resonance Plate' },
   kaleidoscope: { label: 'Kaleidoscope' },
@@ -34,8 +37,12 @@ export type CombinedVisualizerType = keyof typeof combinedVisualizers;
 export function isCombinedVisualizer(type: VisualizerType): type is CombinedVisualizerType {
   return Object.hasOwn(combinedVisualizers, type);
 }
-export function drawCombinedVisualizer(type: CombinedVisualizerType, canvas: HTMLCanvasElement, voices: StemVoice[], time: number, playing: boolean, artwork?: PlateArtwork) {
+export function drawCombinedVisualizer(type: CombinedVisualizerType, canvas: HTMLCanvasElement, voices: StemVoice[], time: number, playing: boolean, artwork?: PlateArtwork, score?: ChoreoScore) {
   if (type === 'karaoke') return; // Lyrics and the two vocal canvases are rendered by the player.
+  if (type === 'choreo') {
+    if (score) drawChoreo(canvas, score, voices, time, playing);
+    return;
+  }
   if (isCinema(type) && drawCinema(type, canvas, voices, time, playing)) return;
   if (type === 'kaleidoscope') drawKaleidoscope(canvas,voices,time,playing);
   else if (type === 'stem-weather') drawStemWeather(canvas, voices, time, playing);
@@ -44,4 +51,4 @@ export function drawCombinedVisualizer(type: CombinedVisualizerType, canvas: HTM
   else if (type === 'hippie-mirage' || type === 'signal-loom' || type === 'ink-tank' || type === 'resonance-plate' || type === 'glassworks' || type === 'beach' || type === 'aquarium' || type === 'scuba' || type === 'rock-show' || type === 'disco-ball') drawArtScene(type, canvas, voices, time, playing, artwork);
   else drawStemScene(type, canvas, voices, time, playing);
 }
-export function resetCombinedVisualizer(canvas: HTMLCanvasElement) { resetKaleidoscope(canvas); resetCinema(canvas); resetArtScene(canvas); resetWeather(canvas); resetStemScene(canvas); resetHighway(canvas); resetGta6(canvas); }
+export function resetCombinedVisualizer(canvas: HTMLCanvasElement) { resetKaleidoscope(canvas); resetCinema(canvas); resetChoreo(canvas); resetArtScene(canvas); resetWeather(canvas); resetStemScene(canvas); resetHighway(canvas); resetGta6(canvas); }

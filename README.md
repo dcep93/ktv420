@@ -43,6 +43,12 @@ Visualizer intensity follows each source stem before the volume slider and effec
 
 Choose a scene and click **Watch** for a full window. The arrows change scenes, Space toggles playback and Escape returns to the mixer. Beach, Aquarium, Highway, GTA 6, GTA 6 Zoom, Night City and Stem Weather use WebGL2 where available, with Canvas fallback. For a local timing and context-recovery check, open `/cinema-preview.html` on the Vite development server.
 
+## Choreo
+
+Open [Out Of The Woods](https://ktv420.web.app/demo), open the visualizer picker, and choose **Choreo → Paper Wings** below Scenes. Click **Watch** for the full window. The picker only shows Choreo on registered songs. The same piece also appears for a library track titled Out Of The Woods by Taylor Swift.
+
+The 100 figures in [paper-wings.json](frontend/app/src/features/stems/player/visuals/choreo/paper-wings.json) control an origami ballet. Vocals lift the lead crane and draw its silk streamer. Bass lights the sky and water, drums strike ripples and stage lights, and Other moves the supporting flock and drifting paper. See [Editing Choreo](docs/choreo.md) for the storyboard, figure controls, timing and song registration.
+
 ## Karaoke
 
 Open **Catalog** once and leave it open while it prepares lyrics for existing songs. You can pause and resume, or use **Retry missing** after a failed lookup. New Spotify captures look up lyrics during separation. Playlist import uses included lyrics first. When lyrics are missing, preparation sends the title, artist and duration to [LRCLIB](https://lrclib.net/docs). Audio stays on your computer. A failed lookup leaves the song playable.
@@ -69,6 +75,7 @@ This stages `dist/extension-candidate`, `dist/ktv420-extension.zip` and `site/pl
 
 `npm run dev` serves the website on port 5174. Localhost storage is independent of production. Top-level website pages can receive pending captures from the extension. Spotify controls are available only through the packaged overlay frame, bound to its enclosing Spotify tab. The hosted origin must be exactly `https://ktv420.web.app`; the production relay is intentionally unavailable on localhost. Development harnesses are excluded from the published build:
 
+- `/choreo-preview.html` shows a silent, seekable storyboard of every Paper Wings figure with simulated stem levels.
 - `/standalone-preview.html`: real browser ZIP/folder import/export and synthetic player fixtures, without an extension.
 - `/benchmark.html`: explicit WebGPU/WASM model verification with cold and warm timings.
 - `/capture-precision-preview.html`: real audio block/boundary checks with synthetic signals; it does not impersonate Spotify.

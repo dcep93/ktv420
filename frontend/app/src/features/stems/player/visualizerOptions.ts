@@ -1,4 +1,5 @@
 import { type VisualizerType } from "./types";
+import type { RegisteredChoreo } from './visuals/choreo/registry';
 
 type VisualizerOption = { value: VisualizerType; label: string; hint: string };
 
@@ -54,7 +55,20 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
 // Keyboard cycling follows the same order as the grouped picker.
 export const visualizerOptions = visualizerGroups.flatMap(group => group.options);
 
+export function visualizerGroupsFor(choreo?: RegisteredChoreo): typeof visualizerGroups {
+  if (!choreo) return visualizerGroups;
+  return [...visualizerGroups, {
+    label: 'Choreo', options: [{ value: 'choreo', label: choreo.label, hint: choreo.hint }],
+  }];
+}
+
+// Settings and recordings can outlive a registration or follow the listener
+// to the next song. Fall back to the first scene, preserving Watch mode.
+export function visualizerForSong(requested: VisualizerType, choreo?: RegisteredChoreo): VisualizerType {
+  return requested === 'choreo' && !choreo ? 'highway' : requested;
+}
+
 // Retired picker entries still render faithfully in saved replays.
 export function supportsVisualizer(value: string): value is VisualizerType {
-  return value === "ink-tank" || value === "moire-silk" || value === "ectoplasm" || value === "delay-pedal" || value === "signal-loom" || value === "hippie-mirage" || visualizerOptions.some(option => option.value === value);
+  return value === "choreo" || value === "ink-tank" || value === "moire-silk" || value === "ectoplasm" || value === "delay-pedal" || value === "signal-loom" || value === "hippie-mirage" || visualizerOptions.some(option => option.value === value);
 }

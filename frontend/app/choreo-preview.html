@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Paper Wings · ktv420 storyboard</title>
+  <style>
+    :root { color-scheme: dark; --pink: #ff86b7; --muted: #aba7b4; accent-color: var(--pink); }
+    * { box-sizing: border-box; }
+    body { margin: auto; padding: clamp(12px, 2vw, 32px); max-width: 1800px; background: #121117; color: #f9f6f8; font: 14px system-ui, sans-serif; }
+    header, .row, .transport { display: flex; gap: 12px; align-items: center; }
+    header { margin-bottom: 18px; }
+    header strong, #number { color: var(--pink); }
+    h1, h2 { margin: 0; font-size: clamp(16px, 1.6vw, 22px); letter-spacing: -.02em; }
+    small, time, .stems { color: var(--muted); font-size: 13px; }
+    time, #number, #clock, .shot span { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    header small, #clock { margin-left: auto; }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(342px, 32vw, 560px); gap: clamp(16px, 2.5vw, 40px); }
+    section { min-width: 0; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #09080d; border-radius: 6px; }
+    #stage { max-height: 62dvh; }
+    .row { margin-top: 14px; }
+    #scrub { display: block; width: 100%; margin: 8px 0; height: 26px; }
+    input, button, label { cursor: pointer; }
+    button { border: 0; border-radius: 6px; padding: 10px 14px; color: inherit; background: #302d39; font: inherit; }
+    button:hover:enabled { background: #46404e; }
+    button:disabled { opacity: .4; cursor: default; }
+    :focus-visible { outline: 2px solid white; outline-offset: 2px; }
+    #play { min-width: 78px; background: var(--pink); color: #28131d; font-weight: 700; }
+    #play:hover { background: #ffa4c8; }
+    .transport, .stems { flex-wrap: wrap; gap: 8px; }
+    .stems { display: flex; align-items: center; margin-left: auto; }
+    label { display: flex; align-items: center; padding-block: 6px; gap: 4px; }
+    label input { margin: 0; }
+    #sheet { overflow-anchor: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(146px, 100%), 1fr)); align-content: start; gap: 15px 12px; padding: 5px 12px 5px 5px; height: calc(100dvh - 120px); min-height: 300px; overflow-y: auto; }
+    .shot { background: transparent; padding: 0; text-align: left; font-size: 13px; }
+    .shot span { display: flex; justify-content: space-between; margin: 6px 0 2px; color: var(--muted); }
+    .shot[aria-current] canvas { outline: 2px solid var(--pink); outline-offset: 2px; }
+    .shot[aria-current], .shot[aria-current] span { color: var(--pink); }
+    @media (max-width: 920px) {
+      body { padding: 12px; }
+      main { grid-template-columns: 1fr; }
+      header { margin-bottom: 12px; }
+      .stems { width: 100%; }
+      .stems small { margin-right: auto; }
+      #sheet { height: auto; padding: 5px; }
+      #stage { max-height: 45dvh; }
+      .row, header { flex-wrap: wrap; gap: 6px 10px; }
+      #clock { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header><strong>ktv420</strong><h1>Paper Wings</h1><span>Out Of The Woods</span><small>Silent storyboard</small></header>
+  <main>
+    <section aria-label="Preview">
+      <canvas id="stage" width="1280" height="720" aria-label="Paper Wings animation"></canvas>
+      <div class="row"><span id="number"></span><h2></h2><span id="clock"></span></div>
+      <input id="scrub" aria-label="Position in seconds" type="range" min="0" step=".01">
+      <div class="transport">
+        <button id="prev">Previous</button><button id="play">Play</button><button id="next">Next</button>
+        <div class="stems">
+          <small>Simulated levels</small>
+          <label><input type="checkbox" id="vocals" checked>Vocals</label>
+          <label><input type="checkbox" id="drums" checked>Drums</label>
+          <label><input type="checkbox" id="bass" checked>Bass</label>
+          <label><input type="checkbox" id="other" checked>Other</label>
+        </div>
+      </div>
+    </section>
+    <nav id="sheet" aria-label="Jump to figure"></nav>
+  </main>
+  <script type="module" src="./choreo-preview.ts"></script>
+</body>
+</html>

@@ -4,6 +4,8 @@ import { createStemSceneState, stemRoles, updateStemScene, type StemVoice } from
 import { drawStemScene, type NewStemScene } from '../stems/player/visuals/stemScenes';
 import { combinedVisualizers, isCombinedVisualizer } from '../stems/player/visuals/combinedVisualizers';
 import { supportsVisualizer, visualizerOptions } from '../stems/player/visualizerOptions';
+import { drawChoreo, paintChoreo, resetChoreo } from '../stems/player/visuals/choreo/render';
+import { registeredChoreo } from '../stems/player/visuals/choreo/registry';
 import { validSnapshot } from './recording';
 
 function voice(name: string, amplitude = .2): StemVoice {
@@ -83,11 +85,11 @@ for (const mode of modes) test(`${mode} stays bounded, supports every solo and c
   }
 });
 
-test('active combined scenes are selectable and retired scenes remain valid in recorded snapshots', () => {
+test('the generic picker excludes song-specific and retired scenes while replays recognize them', () => {
   for (const [value, scene] of Object.entries(combinedVisualizers)) {
     const option = visualizerOptions.find(option => option.value === value);
     assert.ok(supportsVisualizer(value));
-    if (value === 'ink-tank' || value === 'signal-loom' || value === 'hippie-mirage') assert.equal(option, undefined);
+    if (value === 'choreo' || value === 'ink-tank' || value === 'signal-loom' || value === 'hippie-mirage') assert.equal(option, undefined);
     else{assert.ok(option); assert.equal(option.label, scene.label); assert.ok(isCombinedVisualizer(option.value));}
     assert.ok(validSnapshot({ visualizer: value, tempo: 1, pitch: 0, spotlight: null,
       stems: [{ name: 'vocals.mp3', input: false, volume: 1, mute: false, deafen: false, effect: 'wah', value: 0 }] }));
@@ -380,4 +382,35 @@ test('Scuba keeps the moray in the wreck opening when the viewport changes shape
       assert.ok(positions.some(([x,y]) => Math.hypot(x-hole[0],y-hole[1]) < height * .01));
     }
   }
+});
+
+
+test('Paper Wings renders every figure on portrait, mixer and Watch canvases', () => {
+  const { score } = registeredChoreo('demo-v1')!;
+  for (const [width, height] of [[390, 844], [1280, 210], [1920, 1080]]) {
+    const s = surface(width, height);
+    for (const f of score.figures) {
+      s.reset();
+      paintChoreo(s.canvas, score, f.start + f.duration / 2, { drums: 1, bass: .5, vocals: .8, other: .7 });
+      const { depth, operations, marks } = s.read();
+      assert.equal(depth, 0, f.name);
+      assert.ok(operations < 12000 && marks > 100, f.name);
+    }
+  }
+});
+
+test('paused Choreo recovers vocal silk immediately after unmuting a stereo envelope', () => {
+  const { score } = registeredChoreo('demo-v1')!;
+  const s = surface(720, 405);
+  const vocal = { ...voice('vocals.mp3', 0), stereoRms: .12 };
+  const draw = (audible: boolean) => {
+    s.reset();
+    drawChoreo(s.canvas, score, [{ ...vocal, audible }], 70.8, false);
+    return s.read().marks;
+  };
+  const before = draw(true);
+  assert.ok(draw(false) < before);
+  assert.equal(draw(true), before);
+  resetChoreo(s.canvas);
+  assert.equal(draw(true), before);
 });

@@ -1,0 +1,133 @@
+import data from './src/features/stems/player/visuals/choreo/paper-wings.json';
+import { compileScore, cueAt } from './src/features/stems/player/visuals/choreo/score';
+import { paintChoreo } from './src/features/stems/player/visuals/choreo/render';
+
+const score = compileScore(data);
+const { figures, duration } = score;
+const stage = document.querySelector<HTMLCanvasElement>('#stage')!;
+const sheet = document.querySelector('#sheet')!;
+const scrub = document.querySelector<HTMLInputElement>('#scrub')!;
+const play = document.querySelector<HTMLButtonElement>('#play')!;
+const prev = document.querySelector<HTMLButtonElement>('#prev')!;
+const next = document.querySelector<HTMLButtonElement>('#next')!;
+const clock = document.querySelector('#clock')!;
+const title = document.querySelector('h2')!;
+const number = document.querySelector('#number')!;
+const vocals = document.querySelector<HTMLInputElement>('#vocals')!;
+const drums = document.querySelector<HTMLInputElement>('#drums')!;
+const bass = document.querySelector<HTMLInputElement>('#bass')!;
+const other = document.querySelector<HTMLInputElement>('#other')!;
+
+function timestamp(t: number) {
+  const hundredths = Math.round(t * 100);
+  const seconds = ((hundredths % 6000) / 100).toFixed(2).padStart(5, '0');
+  return Math.floor(hundredths / 6000) + ':' + seconds;
+}
+
+// Generic test signals, independent of the recording. Keep the contact sheet at full mix.
+function levels(t: number, preview = false) {
+  return {
+    vocals: !preview || vocals.checked ? .36 + .24 * Math.sin(t * 4) : 0,
+    drums: !preview || drums.checked ? .6 * Math.exp(-6 * (t * 2 % 1)) : 0,
+    bass: !preview || bass.checked ? .35 + .18 * Math.cos(t * 3) : 0,
+    other: !preview || other.checked ? .28 + .16 * Math.cos(t * 2) : 0,
+  };
+}
+
+// Render only nearby stills and reuse a single renderer for all the thumbnails.
+const still = document.createElement('canvas');
+still.width = 320;
+still.height = 180;
+const thumbnails = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    const canvas = entry.target as HTMLCanvasElement;
+    const t = Number(canvas.dataset.time);
+    paintChoreo(still, score, t, levels(t));
+    canvas.getContext('2d')!.drawImage(still, 0, 0);
+    thumbnails.unobserve(canvas);
+  }
+}, { rootMargin: '180px' });
+
+const shots = figures.map((figure, index) => {
+  const button = document.createElement('button');
+  button.className = 'shot';
+  const thumb = document.createElement('canvas');
+  thumb.width = still.width;
+  thumb.height = still.height;
+  thumb.dataset.time = String(figure.start + figure.duration / 2);
+  thumbnails.observe(thumb);
+  const caption = document.createElement('span');
+  const start = document.createElement('time');
+  start.textContent = timestamp(figure.start);
+  caption.append('№ ' + (index + 1), start);
+  button.append(thumb, caption, figure.name);
+  button.onclick = () => {
+    seek(figure.start);
+    stage.scrollIntoView({ block: 'nearest' });
+  };
+  sheet.append(button);
+  return button;
+});
+
+let time = 0, current = -1, playing = false, origin = 0, frame = 0, save = 0;
+
+function draw() {
+  paintChoreo(stage, score, time, levels(time, true));
+  scrub.value = String(time);
+  clock.textContent = timestamp(time) + ' / ' + timestamp(duration);
+  const { figure } = cueAt(score, time);
+  if (figures[current] === figure) return;
+  shots[current]?.removeAttribute('aria-current');
+  current = figures.indexOf(figure);
+  shots[current].setAttribute('aria-current', 'true');
+  title.textContent = figure.name;
+  number.textContent = '№ ' + (current + 1) + ' / ' + figures.length;
+  prev.disabled = current === 0;
+  next.disabled = current === figures.length - 1;
+  // Return to the same figure when Vite reloads after editing the score.
+  clearTimeout(save);
+  save = window.setTimeout(() => history.replaceState(null, '', '#' + (current + 1)), 200);
+  if (sheet.scrollHeight > sheet.clientHeight) {
+    const frame = sheet.getBoundingClientRect(), item = shots[current].getBoundingClientRect();
+    if (item.top < frame.top) sheet.scrollTop += item.top - frame.top - 5;
+    else if (item.bottom > frame.bottom) sheet.scrollTop += item.bottom - frame.bottom + 5;
+  }
+}
+
+function seek(t: number) {
+  time = t;
+  origin = performance.now() - t * 1000;
+  draw();
+}
+
+function tick() {
+  time = Math.min(duration, (performance.now() - origin) / 1000);
+  draw();
+  if (time >= duration) {
+    playing = false;
+    play.textContent = 'Play';
+  } else frame = requestAnimationFrame(tick);
+}
+
+play.onclick = () => {
+  playing = !playing;
+  play.textContent = playing ? 'Pause' : 'Play';
+  if (playing) {
+    seek(time >= duration ? 0 : time);
+    frame = requestAnimationFrame(tick);
+  } else cancelAnimationFrame(frame);
+};
+prev.onclick = () => seek(figures[current - 1].start);
+next.onclick = () => seek(figures[current + 1].start);
+scrub.max = String(duration);
+scrub.oninput = () => seek(scrub.valueAsNumber);
+for (const input of [vocals, drums, bass, other]) input.onchange = draw;
+
+seek(figures[Number(location.hash.slice(1)) - 1]?.start ?? 0);
+new ResizeObserver(() => {
+  const scale = Math.min(devicePixelRatio, 1920 / stage.clientWidth);
+  stage.width = Math.round(stage.clientWidth * scale);
+  stage.height = Math.round(stage.clientHeight * scale);
+  draw();
+}).observe(stage);

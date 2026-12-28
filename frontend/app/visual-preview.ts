@@ -55,7 +55,9 @@ document.querySelector('#clear-artwork')!.addEventListener('click', () => {
   document.querySelector<HTMLImageElement>('#artwork-source')!.hidden = true;
 });
 const timings: number[] = [];
-for (const [value, option] of Object.entries(combinedVisualizers)) picker.add(new Option(option.label, value));
+for (const [value, option] of Object.entries(combinedVisualizers)) {
+  if (value !== 'choreo') picker.add(new Option(option.label, value));
+}
 picker.value = scene;
 function resetScene() {
   resetCombinedVisualizer(canvas); timings.length = 0;

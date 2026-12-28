@@ -1126,6 +1126,8 @@
 .sample-stem-orbit,.sample-disco-ball{background:radial-gradient(circle at 46% 47%,#fff,#e17839 19%,#4a2a67 29%,#131131 58%)}
 .sample-disco-ball{filter:hue-rotate(212deg)}
 .sample-karaoke{background:linear-gradient(165deg,#633058,#201932 55%,#143740);box-shadow:inset 0 -3px #ff97c6}
+.sample-choreo {background:radial-gradient(circle at 74% 34%,#ffbf88 0 18%,transparent 20%),linear-gradient(155deg,#14183a,#935777 66%,#f5a473)}
+.sample-choreo::before {content:"";display:block;width:100%;height:100%;background:linear-gradient(145deg,#fff7da 50%,#ffacb3 51%);clip-path:polygon(9% 16%,48% 51%,78% 23%,60% 61%,92% 48%,55% 82%,30% 69%)}
 .sample-stem-garden{background:repeating-conic-gradient(from 20deg at 50% 85%,#164f49 0 8deg,#78afa6 10deg 14deg,#ef7997 17deg 22deg)}
 .sample-rock-show,.sample-glassworks{background:repeating-conic-gradient(from 25deg at 50% 95%,#331748 0 10deg,#fcb57a 15deg 22deg,#c448aa 24deg 30deg)}
 .sample-glassworks{filter:hue-rotate(57deg)}

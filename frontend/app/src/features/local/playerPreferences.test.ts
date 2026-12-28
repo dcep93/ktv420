@@ -25,6 +25,10 @@ test('retired Ink Tank preferences open Karaoke with the same mix', () => {
   const saved = {version:1, mixer:{...mixer, visualizer:'ink-tank'}, expanded:true};
   assert.deepEqual(fixture(JSON.stringify(saved)).create().current, {...saved, mixer:{...mixer, visualizer:'karaoke'}});
 });
+test('a Choreo preference preserves the mix and Watch setting until the player resolves the song', () => {
+  const saved = {version:1, mixer:{...mixer, visualizer:'choreo', spotlight:null}, expanded:true};
+  assert.deepEqual(fixture(JSON.stringify(saved)).create().current, saved);
+});
 test('rapid changes update memory immediately but persist only the newest snapshot',()=>{
   const f=fixture(),store=f.create();
   for(let i=0;i<20;i++)store.setMixer({...mixer,pitch:i%10});

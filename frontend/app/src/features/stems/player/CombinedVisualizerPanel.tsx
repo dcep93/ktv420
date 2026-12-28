@@ -4,6 +4,7 @@ import { combinedVisualizers, type CombinedVisualizerType } from './visuals/comb
 
 export function CombinedVisualizerPanel({
   type,
+  label = combinedVisualizers[type].label,
   canvasRef,
   children,
   expanded,
@@ -14,6 +15,7 @@ export function CombinedVisualizerPanel({
   cycle,
 }: {
   type: CombinedVisualizerType;
+  label?: string;
   children?: React.ReactNode;
   canvasRef: RefObject<HTMLCanvasElement | null>;
   expanded: boolean;
@@ -23,7 +25,6 @@ export function CombinedVisualizerPanel({
   playback: () => void;
   cycle: (step: number) => void;
 }) {
-  const scene = combinedVisualizers[type];
   const [hidden, setHidden] = useState(false);
   const panel = useRef<HTMLElement>(null);
   const timer = useRef<number>(0);
@@ -67,7 +68,7 @@ export function CombinedVisualizerPanel({
         ref={canvasRef}
         role="button"
         tabIndex={0}
-        aria-label={scene.label + (expanded ? ': restore compact view' : ': expand to full height')}
+        aria-label={label + (expanded ? ': restore compact view' : ': expand to full height')}
         aria-pressed={expanded}
         onClick={toggle}
         onKeyDown={(e) => {
@@ -83,7 +84,7 @@ export function CombinedVisualizerPanel({
           <button onClick={() => cycle(-1)} aria-label="Previous scene">
             ‹
           </button>
-          <span>{scene.label}</span>
+          <span>{label}</span>
           <button onClick={() => cycle(1)} aria-label="Next scene">
             ›
           </button>

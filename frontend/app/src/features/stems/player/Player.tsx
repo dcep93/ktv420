@@ -17,6 +17,7 @@ import { drawSpectrogram, resetSpectrogram } from './visuals/spectrogram';
 import { drawStereoBloom } from './visuals/stereoBloom';
 import { MixTools } from './MixTools';
 import { isCombinedVisualizer, drawCombinedVisualizer, resetCombinedVisualizer } from './visuals/combinedVisualizers';
+import { registeredChoreo } from './visuals/choreo/registry';
 import { getLogarithmicVolumeGain } from './mixerGain';
 import { connectStemEffects } from './stemGraph';
 import { playbackBudget, prepareStem } from './prepareStem';
@@ -63,7 +64,7 @@ import {
   type Track,
   type VisualizerType,
 } from "./types";
-import { visualizerOptions, supportsVisualizer } from "./visualizerOptions";
+import { visualizerOptions, supportsVisualizer, visualizerForSong, visualizerGroupsFor } from "./visualizerOptions";
 import { PitchTimelineClient } from './visuals/pitchTimelineClient';
 import { drawVisualizer, resetVisualizerState } from "./visualizers";
 import { ribbonSeekTime } from "./visuals/ribbonTimeline";
@@ -86,7 +87,7 @@ export default function Player({
   record, sceneTravel, replaying = false, keyboardPlayback = true, onControls, initialSettings, onSettingsChange,
   combinedVisualizerExpanded, onCombinedVisualizerExpandedChange,
   masterVolume = 1, tempoSupported = true, onPlaybackError,
-  title,
+  title, artist,
   trackMetadata, lyrics, onSaveLyrics,
   unavailableMessage,
   hasPreviousTrack = false,
@@ -145,9 +146,17 @@ export default function Player({
   const [amplitudeMaximums, setAmplitudeMaximums] = useState<
     Record<string, number>
   >({});
-  const [visualizerType, setVisualizerType] = useState<VisualizerType>(
+  const [requestedVisualizer, setRequestedVisualizer] = useState<VisualizerType>(
     (initialSettings?.visualizer as VisualizerType) ?? visualizerOptions[0].value
   );
+  const trackTitle = title || (typeof trackMetadata?.trackName === 'string' ? trackMetadata.trackName : undefined);
+  const trackArtist = artist || (typeof trackMetadata?.trackArtist === 'string' ? trackMetadata.trackArtist : undefined);
+  const choreo = useMemo(() => registeredChoreo(record.md5, trackTitle, trackArtist), [record.md5, trackTitle, trackArtist]);
+  const captureOffset = captureStartSeconds(trackMetadata);
+  const visualizerType = visualizerForSong(requestedVisualizer, choreo);
+  const groups = useMemo(() => visualizerGroupsFor(choreo), [choreo]);
+  const availableVisualizers = useMemo(() => groups.flatMap(group => group.options), [groups]);
+  const visualizerLabel = availableVisualizers.find(option => option.value === visualizerType)?.label;
   const [trackMuteStates, setTrackMuteStates] = useState<
     Record<string, boolean>
   >({});
@@ -596,7 +605,7 @@ export default function Player({
     tempoRef.current = inherited.tempo ?? 1; pitchRef.current = inherited.pitch ?? 0;
     setTempo(tempoRef.current); setPitch(pitchRef.current);
     setSpotlightState(inherited.spotlight as SpotlightState | null);
-    setVisualizerType(inherited.visualizer as VisualizerType);
+    setRequestedVisualizer(inherited.visualizer as VisualizerType);
     setTrackMuteStates(initialMuteStates);
     setTrackDeafenStates(initialDeafenStates);
     setAmplitudeEnvelopes({});
@@ -837,7 +846,7 @@ export default function Player({
     const taps = new Map<string, StereoTap>();
     const canvases = visualCanvases();
     const vocal = tracks.find(t => stemRole(t.name, t.isInput) === 'vocals');
-    if (visualizerType === 'karaoke') sceneTravel?.clear();
+    if (visualizerType === 'karaoke' || visualizerType === 'choreo') sceneTravel?.clear();
     const visible = new Set(canvases.filter(canvasVisible));
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {
@@ -884,7 +893,8 @@ export default function Player({
         const canvas = combinedCanvas.current;
         if (!canvas || !canDraw(canvas)) return;
         if (!sceneImageReady(visualizerType)) { settleUntil = now + 1500; return; }
-        const sceneTime = sceneTravel
+        // Scores follow the original recording, never the playlist travel clock.
+        const sceneTime = visualizerType === 'choreo' ? playbackTime + captureOffset : sceneTravel
           ? sceneTravel.frame(visualizerType, canvas, playbackTime, isPlaying, now, tempoRef.current)
           : playbackTime;
         if(sceneTime===null){settleUntil=now+1500;return;}
@@ -897,9 +907,10 @@ export default function Player({
           if (!branch) return [];
           const recoverBass = (visualizerType === 'ink-tank' || visualizerType === 'stem-orbit') &&
             stemRole(track.name, track.isInput) === 'bass';
-          const stereoRms = recoverBass ? stereoEnvelopeAt(amplitudeEnvelopes[track.id], playbackTime) : 0;
+          const stereoRms = recoverBass || visualizerType === 'choreo'
+            ? stereoEnvelopeAt(amplitudeEnvelopes[track.id], playbackTime) : 0;
           return [{name: track.name, input: track.isInput, analyser: branch.analyser, audible: branch.enabled, stereoRms}];
-        }), sceneTime, isPlaying, plateArtwork.current);
+        }), sceneTime, isPlaying, plateArtwork.current, choreo?.score);
         return;
       }
       for (const track of tracks) {
@@ -920,7 +931,7 @@ export default function Player({
       if (drawAnimationFrameRef.current !== null) cancelAnimationFrame(drawAnimationFrameRef.current);
       observer.disconnect(); document.removeEventListener("visibilitychange", visibilityChanged); taps.forEach(tap => tap.dispose());
     };
-  }, [amplitudeEnvelopes, amplitudeMaximums, currentPresentationTime, duration, isPlaying, tracks, visualizerType,sceneTravel, visualCanvases]);
+  }, [amplitudeEnvelopes, amplitudeMaximums, currentPresentationTime, duration, isPlaying, tracks, visualizerType, sceneTravel, visualCanvases, captureOffset, choreo]);
 
   useLayoutEffect(() => {
     playbackEnded.current = () => {
@@ -1191,17 +1202,17 @@ export default function Player({
       });
       if (isCombinedVisualizer(nextVisualizerType)) setSpotlightState(null);
       else if(combinedVisualizerExpanded)onCombinedVisualizerExpandedChange(false);
-      setVisualizerType(nextVisualizerType);
+      setRequestedVisualizer(nextVisualizerType);
     },
     [emitRecordingEvent, visualizerType,combinedVisualizerExpanded,onCombinedVisualizerExpandedChange]
   );
 
   const stepVisualizer = useCallback((step: number) => {
     const options = combinedVisualizerExpanded && isCombinedVisualizer(visualizerType)
-      ? visualizerOptions.filter(option=>isCombinedVisualizer(option.value)) : visualizerOptions;
+      ? availableVisualizers.filter(option=>isCombinedVisualizer(option.value)) : availableVisualizers;
     const index = options.findIndex(option=>option.value===visualizerType);
     selectVisualizerType(options[index<0 ? 0 : (index+step+options.length)%options.length].value);
-  }, [combinedVisualizerExpanded, selectVisualizerType, visualizerType]);
+  }, [combinedVisualizerExpanded, selectVisualizerType, visualizerType, availableVisualizers]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -1381,7 +1392,7 @@ export default function Player({
         effectSettingsRef.current=options;setEffectSettings(options);
         volumesRef.current=v; trackMuteStatesRef.current=m; trackDeafenStatesRef.current=d; effectTypesRef.current=e; effectValuesRef.current=x;
         setVolumes(v);setTrackMuteStates(m);setTrackDeafenStates(d);setEffectTypes(e);setEffectValues(x);
-        setVisualizerType(value.visualizer as VisualizerType);setSpotlightState(value.spotlight as SpotlightState | null);
+        setRequestedVisualizer(value.visualizer as VisualizerType);setSpotlightState(value.spotlight as SpotlightState | null);
         for (const track of tracks) {
           applyStemLevels(track.id);
           applyEffectValue(track.id,x[track.id],e[track.id]);
@@ -1686,14 +1697,15 @@ export default function Player({
       </div>
       {tracks.length ? (
         <>
-          <MixTools value={visualizerType} change={selectVisualizerType} disabled={replaying}
+          <MixTools value={visualizerType} groups={groups} label={visualizerLabel} change={selectVisualizerType} disabled={replaying}
             step={stepVisualizer} watch={isCombinedVisualizer(visualizerType) ? ()=>onCombinedVisualizerExpandedChange(true) : undefined}/>
           {isCombinedVisualizer(visualizerType) && <CombinedVisualizerPanel type={visualizerType} canvasRef={combinedCanvas}
+            label={visualizerLabel}
             expanded={combinedVisualizerExpanded} onExpandedChange={onCombinedVisualizerExpandedChange}
             ready={areTracksReady} playing={isPlaying} playback={()=>void handlePlayPause()} cycle={stepVisualizer}>
             {visualizerType === 'karaoke' ? <Karaoke
               lyrics={lyrics} title={playerTitle} currentTime={currentTime} tempo={tempo}
-              captureOffset={captureStartSeconds(trackMetadata)}
+              captureOffset={captureOffset}
               onSave={replaying ? undefined : onSaveLyrics} seek={seekVisual}
               timeCanvas={vocalTime} pitchCanvas={vocalPitch} onRibbonSeek={handleCanvasSeek}
             /> : null}

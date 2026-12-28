@@ -1,23 +1,26 @@
 import { useState } from 'react';
 import { VisualizerPicker } from './VisualizerPicker';
 import type { VisualizerType } from './types';
-import { visualizerOptions } from './visualizerOptions';
+import type { visualizerGroups } from './visualizerOptions';
 
 export function MixTools({
   value,
+  groups,
+  label = 'Visuals',
   change,
   step,
   watch,
   disabled,
 }: {
   value: VisualizerType;
+  groups: typeof visualizerGroups;
+  label?: string;
   change: (value: VisualizerType) => void;
   step: (direction: number) => void;
   watch?: () => void;
   disabled: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const name = visualizerOptions.find((o) => o.value === value)?.label ?? 'Visuals';
   return (
     <div className="mix-tools">
       <div className="scene-nav">
@@ -31,7 +34,7 @@ export function MixTools({
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          {name} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+          {label} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
         </button>
         <button type="button" disabled={disabled} onClick={() => step(1)} aria-label="Next visualizer">
           ›
@@ -45,6 +48,7 @@ export function MixTools({
       {open && (
         <VisualizerPicker
           value={value}
+          groups={groups}
           onChange={(next) => {
             change(next);
             setOpen(false);
