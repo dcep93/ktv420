@@ -12,12 +12,17 @@ export function createVisualBranch(fader: GainNode, latencySeconds: number) {
   sink.gain.value = 0;
   input.connect(fader);
   input.connect(delay).connect(gate).connect(analyser).connect(sink).connect(context.destination);
+  let disposed = false;
   return {
     input, analyser,
     get enabled() { return gate.gain.value > 0; },
     set enabled(value: boolean) { gate.gain.value = value ? 1 : 0; },
     dispose() {
-      input.disconnect(); delay.disconnect(); gate.disconnect(); analyser.disconnect(); sink.disconnect();
+      if (disposed) return;
+      disposed = true;
+      input.disconnect(); delay.disconnect(); gate.disconnect();
+      // Stereo Bloom owns a separate output and may unmount after the player.
+      analyser.disconnect(sink); sink.disconnect();
     },
   };
 }
@@ -67,7 +72,16 @@ export function createStereoTap(source: AudioNode): StereoTap {
   const sink = context.createGain(); sink.gain.value = 0;
   source.connect(splitter); splitter.connect(left, 0); splitter.connect(right, 1);
   left.connect(sink); right.connect(sink); sink.connect(context.destination);
-  return { left, right, dispose() { source.disconnect(splitter); splitter.disconnect(); left.disconnect(); right.disconnect(); sink.disconnect(); } };
+  let disposed = false;
+  return {
+    left, right,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      source.disconnect(splitter);
+      splitter.disconnect(); left.disconnect(); right.disconnect(); sink.disconnect();
+    },
+  };
 }
 
 // A fixed reference per decoded stem preserves source dynamics.

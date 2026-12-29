@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { drawVisualizer } from '../stems/player/visualizers';
 import { canvasResolution } from '../stems/player/visuals/canvas';
-import { analysisBytes, frequencyBin, signalRms, stereoPoint } from '../stems/player/visuals/analysis';
+import { analysisBytes, createStereoTap, createVisualBranch, frequencyBin, signalRms, stereoPoint } from '../stems/player/visuals/analysis';
 import { weatherRole } from '../stems/player/visuals/stemWeather';
 import { visualizerGroups, visualizerOptions } from '../stems/player/visualizerOptions';
 test('Retina canvases sharpen small panels and bound large panel memory', () => {
@@ -17,6 +17,36 @@ test('stereo geometry distinguishes centered, side-only and one-sided audio', ()
   assert.deepEqual(stereoPoint(.5,0), {side:.25,mid:.25});
   assert.equal(signalRms(new Float32Array([.5,-.5])),.5);
 });
+test('Stereo Bloom and the player can unmount in either order without disconnecting each other', () => {
+  for (const playerFirst of [true, false]) {
+    const nodes: Set<unknown>[] = [];
+    function createNode() {
+      const outputs = new Set<unknown>();
+      nodes.push(outputs);
+      return {
+        context, gain: { value: 1 }, delayTime: { value: 0 },
+        connect(target: unknown) { outputs.add(target); return target; },
+        disconnect(target?: unknown) {
+          if (target === undefined) outputs.clear();
+          else if (!outputs.delete(target)) throw new DOMException('Destination is not connected', 'InvalidAccessError');
+        },
+      };
+    }
+    const context = {
+      createGain: createNode, createDelay: createNode, createAnalyser: createNode,
+      createChannelSplitter: createNode, destination: {},
+    };
+    const branch = createVisualBranch(createNode() as unknown as GainNode, .006);
+    const tap = createStereoTap(branch.analyser);
+    const [first, second] = playerFirst ? [branch, tap] : [tap, branch];
+    first.dispose();
+    second.dispose();
+    assert.ok(nodes.every(outputs => outputs.size === 0));
+    first.dispose();
+    second.dispose();
+  }
+});
+
 test('analysis buffers reuse storage per analyser and sample window', () => {
   const node={} as AnalyserNode, other={} as AnalyserNode;
   assert.equal(analysisBytes(node,1024),analysisBytes(node,1024));
