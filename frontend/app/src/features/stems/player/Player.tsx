@@ -2,6 +2,7 @@ import { stemRole } from './visuals/stemScene';
 import { calibrateVisuals, createVisualBranch, stereoEnvelopeAt } from './visuals/analysis';
 import { capturedMusic, fallbackMusic, type SongMusic } from './effects/music';
 import { minModulationDuration } from './effects/songAnalysis';
+import { melodyForStem } from './effects/leadClient';
 import { musicForBuffers } from './effects/musicClient';
 import { useMediaPlayback } from '../../local/useMediaPlayback';
 import { useSpacePlayback } from '../../local/useSpacePlayback';
@@ -44,7 +45,7 @@ import {
   applyAudioEffect, setStemGain, transposedTonic,
   audioEffectOptions,
   type AudioEffectType,
-  createEffectNodes, prepareAudioEffects, disposeAudioEffects, defaultEffectSettings, type EffectSettings, isAudioEffect,
+  createEffectNodes, isHarmonizer, prepareAudioEffects, disposeAudioEffects, defaultEffectSettings, type EffectSettings, isAudioEffect,
   type EffectNodes,
   getDefaultEffectValue,
 } from "./audioEffects";
@@ -166,6 +167,7 @@ export default function Player({
   >({});
   const [trackLockStates, setTrackLockStates] = useState<Record<string, boolean>>({});
   const trackLockStatesRef = useRef<Record<string, boolean>>({});
+  const [leadStatus, setLeadStatus] = useState<Record<string, string>>({});
   const [effectValues, setEffectValues] = useState<Record<string, number>>({});
   const [effectTypes, setEffectTypes] = useState<
     Record<string, AudioEffectType>
@@ -418,6 +420,7 @@ export default function Player({
         effectValuesRef.current[trackId] ??
         getDefaultEffectValue(effectType);
 
+      if (effectType === 'lead-harmonizer') void effectNodes.prepareLead?.().catch(() => {});
       applyAudioEffect({
         context,
         nodes: effectNodes,
@@ -523,13 +526,21 @@ export default function Player({
     return () => onRegisterRecordingFlush?.(null);
   }, [flushDebouncedRecordingEvents, onRegisterRecordingFlush]);
 
-  const snapshot = useCallback((): MixerSnapshot => ({
+  const snapshot = useCallback((preferences = false): MixerSnapshot => ({
     tempo: tempoRef.current, pitch: pitchRef.current, music: musicRef.current,
     visualizer: visualizerType,
-    stems: tracks.map(track => ({name:track.name,input:track.isInput,volume:volumesRef.current[track.id] ?? 1,
-      locked:trackLockStatesRef.current[track.id] ?? false,
-      mute:trackMuteStatesRef.current[track.id] ?? false,deafen:trackDeafenStatesRef.current[track.id] ?? false,
-      effect:effectTypesRef.current[track.id] ?? 'wah',value:effectValuesRef.current[track.id] ?? getDefaultEffectValue('wah'),effectSettings:{...(effectSettingsRef.current[track.id] ?? defaultEffectSettings)}})),
+    stems: tracks.map(track => {
+      const effect = effectTypesRef.current[track.id] ?? 'wah';
+      // Record the dry interval during a cold scan, but remember the user's slider.
+      const pending = !preferences && effect === 'lead-harmonizer' && !effectNodesRef.current[track.id]?.leadReady;
+      return {
+        name: track.name, input: track.isInput, volume: volumesRef.current[track.id] ?? 1,
+        locked: trackLockStatesRef.current[track.id] ?? false,
+        mute: trackMuteStatesRef.current[track.id] ?? false, deafen: trackDeafenStatesRef.current[track.id] ?? false,
+        effect, value: pending ? .5 : effectValuesRef.current[track.id] ?? getDefaultEffectValue(effect),
+        effectSettings: {...(effectSettingsRef.current[track.id] ?? defaultEffectSettings)},
+      };
+    }),
     spotlight: spotlightState,
   }), [tracks,visualizerType,spotlightState]);
   const snapshotRef = useRef(snapshot);
@@ -663,6 +674,7 @@ export default function Player({
 
   useEffect(() => {
     let isCancelled = false;
+    const analysis = new AbortController();
     const pitchClient = new PitchTimelineClient(() => { visualRevision.current++; });
     pitchTimelines.current = pitchClient;
     const context = ensureAudioContext();
@@ -684,6 +696,25 @@ export default function Player({
         const gain = context.createGain();
         const effectNodes = createEffectNodes(context,true);
         effectNodes.node.onprocessorerror = () => playbackErrorRef.current?.('Audio effects stopped. Reload the player to retry.');
+        let preparing: Promise<void> | undefined;
+        const status = (message: string) => {
+          if (!isCancelled) setLeadStatus(old => ({...old, [track.id]: message}));
+        };
+        effectNodes.prepareLead = () => {
+          if (preparing) return preparing;
+          status('Finding melody…');
+          preparing = melodyForStem(record.md5, track.blob, audioBuffer, analysis.signal).then(map => {
+            if (isCancelled) return;
+            effectNodes.node.port.postMessage(map, [map.buffer]);
+            effectNodes.leadReady = true;
+            status('');
+          }).catch(error => {
+            preparing = undefined;
+            status('Melody unavailable. Reselect to retry.');
+            throw error;
+          });
+          return preparing;
+        };
         const visuals = createVisualBranch(gain, masterAudio.current!.latencySeconds);
         connectStemEffects(gain, effectNodes, masterAudio.current!.input);
 
@@ -777,6 +808,7 @@ export default function Player({
 
     return () => {
       isCancelled = true;
+      analysis.abort();
       pitchClient.dispose();
       if (pitchTimelines.current === pitchClient) pitchTimelines.current = null;
     };
@@ -1281,7 +1313,9 @@ export default function Player({
   ) => {
     enableEditedEffect(trackId);
     cancelDebouncedRecordingEvent(`effect-value:${trackId}`);
-    const defaultValue = getDefaultEffectValue(effectType);
+    const previous = effectTypesRef.current[trackId];
+    const defaultValue = isHarmonizer(previous) && isHarmonizer(effectType)
+      ? effectValuesRef.current[trackId] ?? .5 : getDefaultEffectValue(effectType);
     effectValuesRef.current[trackId] = defaultValue;
     setEffectValues((previous) => ({ ...previous, [trackId]: defaultValue }));
     effectTypesRef.current[trackId]=effectType;
@@ -1373,16 +1407,21 @@ export default function Player({
 
   useEffect(() => {
     if (isRecording && areTracksReady) onRecordingEventRef.current?.({type:'mixer_snapshot',trackTimeSeconds:currentPlaybackTime(),payload:{snapshot:snapshot()}});
-  }, [isRecording,areTracksReady,tempo,pitch,volumes,trackMuteStates,trackDeafenStates,trackLockStates,effectValues,effectTypes,effectSettings,visualizerType,spotlightState,snapshot,currentPlaybackTime]);
+  }, [isRecording,areTracksReady,leadStatus,tempo,pitch,volumes,trackMuteStates,trackDeafenStates,trackLockStates,effectValues,effectTypes,effectSettings,visualizerType,spotlightState,snapshot,currentPlaybackTime]);
 
   useLayoutEffect(() => {
-    if (areTracksReady && !replaying) onSettingsChange?.(snapshot());
+    if (areTracksReady && !replaying) onSettingsChange?.(snapshot(true));
   }, [areTracksReady, replaying, onSettingsChange, snapshot, tempo, pitch, volumes, trackMuteStates, trackDeafenStates, trackLockStates, effectValues, effectTypes, effectSettings]);
 
   useEffect(() => {
     const controller:MixerControl={
       trackId:record.md5,ready:areTracksReady,position:currentPlaybackTime,snapshot,playing:()=>isPlaying,
       togglePlayback:handlePlayPause,
+      prepareLeads: async names => {
+        for (const track of tracks) {
+          if (names.has(track.name)) await effectNodesRef.current[track.id]?.prepareLead?.();
+        }
+      },
       play:async () => { stopAllSources(); await schedulePlayback(startOffsetRef.current); },
       pause:pausePlayback,
       seek:async position => {
@@ -1742,6 +1781,7 @@ export default function Player({
                   getDefaultEffectValue(effectTypes[track.id] ?? "wah")
                 }
                 effectOptions={audioEffectOptions}
+                leadStatus={leadStatus[track.id]}
                 effectSettings={effectSettings[track.id] ?? defaultEffectSettings}
                 onVolumeChange={handleVolumeChange}
                 onVolumeReset={handleVolumeReset}

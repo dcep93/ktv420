@@ -41,6 +41,10 @@ The mixer retains independent tempo/pitch, effects, linked faders, mute, spotlig
 
 Each effect has a single percentage slider. Zero bypasses the effect. Double-click a slider to reset it. Separation estimates tempo from up to 36 seconds of drums. Harmonizer adds a sixth below on the left or a third above on the right. At ±50% the original and harmony have equal weight. At ±100% only the harmony plays. It works best on a single melody and follows sustained key changes detected in the bass and accompaniment. The harmony voice uses the same Signalsmith Stretch engine as the pitch slider, with vocal formant compensation. Its live processing adds about 60 ms to the harmony voice at 44.1 or 48 kHz. Older tracks use a local analysis cache. The demo includes the measured values.
 
+For layered vocals, select **Vocals → Effect → Lead Harmonizer**. Try +50% for the original stem with a third above, or +100% to hear the harmony alone. Switch back to **Harmonizer** at the same slider position to compare. The original mode shifts the entire stem. Lead Harmonizer tracks the dominant melody and reinforces its harmonics only in the added voice. Voices close in pitch or sharing overtones can still bleed through, and a louder backing singer can take the lead.
+
+On first selection the stem plays unchanged while a background worker finds the melody. The browser caches a pitch map locally (about 24 KB per minute) and removes it with the song. Lead isolation uses 17 ms of the existing harmony lookahead, keeping the same total delay. Replay and MP3 export prepare the map before rendering the song.
+
 Visualizer intensity follows each source stem before the volume slider and effects. Moving the slider to zero leaves the visuals active. Use Mute to hide a stem’s contribution to a scene.
 
 Choose a scene and click **Watch** for a full window. The arrows change scenes, Space toggles playback and Escape returns to the mixer. Beach, Aquarium, Highway, GTA 6, GTA 6 Zoom, Night City and Stem Weather use WebGL2 where available, with Canvas fallback. For a local timing and context-recovery check, open `/cinema-preview.html` on the Vite development server.

@@ -1,3 +1,5 @@
+import { LeadFilter, leadFrames } from './leadFilter';
+import { shiftBlock } from './harmonyTiming';
 import { PitchEstimator } from '../visuals/pitchAnalysis';
 import { VoiceShift } from './voiceShift';
 
@@ -18,6 +20,7 @@ function upperThird(note: number, scale: number[], previous: number) {
 // Track the repetition rate of the sung waveform. A changing vowel can
 // make a high overtone much louder than the note the singer is holding.
 export class Harmonizer {
+  private lead?: LeadFilter;
   private pitch = new PitchEstimator();
   private shift: VoiceShift;
   private rate: number;
@@ -42,12 +45,15 @@ export class Harmonizer {
   left = 0;
   right = 0;
 
-  constructor(rate: number) {
+  constructor(rate: number, melody?: Float32Array) {
     this.rate = rate;
-    this.shift = new VoiceShift(rate);
-    this.latency = this.shift.latency;
-    this.historyL = new Float32Array(this.latency);
-    this.historyR = new Float32Array(this.latency);
+    // Spend part of the existing lookahead on isolation, keeping both modes aligned.
+    const delay = melody ? leadFrames(rate) : 0;
+    if (melody) this.lead = new LeadFilter(rate, melody);
+    this.shift = new VoiceShift(rate, shiftBlock(rate) - delay);
+    this.latency = this.shift.latency + delay;
+    this.historyL = new Float32Array(this.shift.latency);
+    this.historyR = new Float32Array(this.shift.latency);
     this.frame = new Float32Array(Math.round(rate * .04));
     this.hop = this.countdown = Math.round(rate * .008);
     this.glide = 1 - Math.exp(-1 / (.009 * rate));
@@ -66,8 +72,11 @@ export class Harmonizer {
     // Share one decision for both channels, including out-of-phase vocals.
     const source = l >= r ? this.historyL : this.historyR;
     for (let i = 0; i < size; i++) this.frame[i] = source[(start + i) % this.latency];
-    const hz = this.pitch.estimate(this.frame, this.rate, true);
-    if (!hz || hz < 65 || hz > 1100) {
+    this.follow(this.pitch.estimate(this.frame, this.rate, true), tonic, isMinor);
+  }
+
+  private follow(hz: number | null, tonic: number, isMinor: boolean) {
+    if (!hz || (!this.lead && (hz < 65 || hz > 1100))) {
       this.confirmations = 0;
       return;
     }
@@ -83,15 +92,21 @@ export class Harmonizer {
     this.baseHz = this.baseHz ? this.baseHz + .25 * (hz - this.baseHz) : hz;
   }
 
-  tick(l: number, r: number, direction: number, tonic = 0, isMinor = false) {
+  tick(l: number, r: number, direction: number, tonic = 0, isMinor = false, time = 0, tempo = 1, pitchRatio = 1) {
+    if (this.lead) {
+      this.lead.tick(l, r, time - this.lead.delay / this.rate * tempo, pitchRatio);
+      l = this.lead.left;
+      r = this.lead.right;
+    }
     const i = this.cursor;
     const power = this.historyL[i] ** 2 + this.historyR[i] ** 2;
     this.historyL[i] = l;
     this.historyR[i] = r;
-    this.cursor = (i + 1) % this.latency;
+    this.cursor = (i + 1) % this.shift.latency;
     if (--this.countdown === 0) {
       this.countdown = this.hop;
-      this.detect(tonic, isMinor);
+      if (this.lead) this.follow(this.lead.hz, tonic, isMinor);
+      else this.detect(tonic, isMinor);
     }
     const target = (this.interval || 4) - (direction < 0 ? 12 : 0);
     if (!this.semitones || Math.sign(target) !== Math.sign(this.semitones)) this.semitones = target;
@@ -112,6 +127,7 @@ export class Harmonizer {
   reset() {
     this.historyL.fill(0);
     this.historyR.fill(0);
+    this.lead?.reset();
     this.shift.reset();
     this.countdown = this.hop;
     this.cursor = this.baseHz = this.lastNote = this.semitones = 0;

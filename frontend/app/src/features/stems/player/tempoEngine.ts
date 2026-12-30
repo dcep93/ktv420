@@ -94,8 +94,8 @@ export class TempoEngine {
   private get inputs() { return this.ahead ? this.harmony!.inputs : this.destinations; }
   get position() { return this.running ? this.positionAt(this.context.currentTime) : this.pausedAt; }
   positionAt(contextTime: number) { return Math.min(this.duration, this.clock.positionAt(contextTime - this.ahead)); }
-  private sync(position: number, rate: number, when: number) {
-    this.effects.forEach(nodes => syncAudioEffects(nodes, position, rate, when, this.pitch));
+  private sync(position: number, rate: number, when: number, sourceWhen = when) {
+    this.effects.forEach(nodes => syncAudioEffects(nodes, position, rate, when, this.pitch, sourceWhen));
   }
   // During ordinary native playback let the old sources finish the lead-in
   // while the new path fills. No extra song buffers or second stretcher.
@@ -134,7 +134,7 @@ export class TempoEngine {
     const next = Math.min(this.duration, this.clock.positionAt(switchAt));
     this.clock.advanceRenderTime(this.ahead);
     this.harmony!.gate(1, switchAt);
-    this.sync(next, this.tempo, switchAt);
+    this.sync(next, this.tempo, switchAt, when);
     this.startNative(next, when);
   }
   private syncReader(reader: HarmonyReader) {
@@ -154,7 +154,7 @@ export class TempoEngine {
     this.route(this.offlineHarmony || this.effects.some(nodes => nodes.needsHarmony));
     const when = this.context.currentTime + .02;
     if (this.ahead) this.harmony!.gate(1, when + this.ahead);
-    this.sync(position, this.tempo, when + this.ahead);
+    this.sync(position, this.tempo, when + this.ahead, when);
     this.scheduledStart = when;
     this.clock.start(position, this.tempo, when); this.running=true;
     this.completion.schedule(this.clock.endTime(this.duration) + this.ahead + this.outputDelaySeconds);
@@ -171,7 +171,7 @@ export class TempoEngine {
     // A control change during the 20 ms lead-in must retain the scheduled start.
     const when = Math.max(this.context.currentTime, this.scheduledStart);
     this.completion.schedule(this.clock.endTime(this.duration) + this.ahead + this.outputDelaySeconds);
-    this.sync(position, tempo, when + this.ahead);
+    this.sync(position, tempo, when + this.ahead, when);
     this.readers.forEach(reader => this.syncReader(reader));
     if (this.neutral) {
       const update = this.node.schedule({ active:false }); this.gate(0,this.context.currentTime);

@@ -252,6 +252,7 @@ export function deleteTracks(ids: string[]): Promise<void> {
   return transaction(['tracks', 'audio', 'settings', 'receipts'], 'readwrite', (tx) => {
     for (const id of new Set(ids)) {
       tx.objectStore('settings').put(Date.now(), `deleted/${id}`);
+      tx.objectStore('settings').delete(IDBKeyRange.bound(['lead-v1',id], ['lead-v1',id,[]]));
       tx.objectStore('tracks').delete(id);
       const request = tx.objectStore('audio').index('trackId').openKeyCursor(IDBKeyRange.only(id));
       request.onsuccess = () => {

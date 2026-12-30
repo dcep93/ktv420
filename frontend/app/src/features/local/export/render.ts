@@ -1,6 +1,7 @@
+import { melodyForStem } from '../../stems/player/effects/leadClient';
 import { harmonyFrames } from '../../stems/player/effects/harmonyTiming';
 import { TempoEngine } from '../../stems/player/tempoEngine';
-import { applyAudioEffect, setStemGain, createEffectNodes, prepareAudioEffects, type AudioEffectType } from '../../stems/player/audioEffects';
+import { isHarmonizer, applyAudioEffect, setStemGain, createEffectNodes, prepareAudioEffects, type AudioEffectType } from '../../stems/player/audioEffects';
 import { connectStemEffects, disposeStemEffects } from '../../stems/player/stemGraph';
 import { getLogarithmicVolumeGain } from '../../stems/player/mixerGain';
 import { createMasterAudio, masterLatencyFrames } from '../../stems/player/masterAudio';
@@ -15,7 +16,7 @@ export async function renderSection(section: ExportSection, source: RenderSource
   // Render one continuous lead-in for sections that use harmony. Transport
   // changes feed the early input, while faders and mix changes follow it.
   const ahead = section.events.some(event => event.snapshot?.stems.some(stem =>
-    stem.effect === 'harmonizer' && !stem.effectSettings?.bypass && stem.value !== .5))
+    isHarmonizer(stem.effect) && !stem.effectSettings?.bypass && stem.value !== .5))
     ? harmonyFrames(EXPORT_RATE) : 0;
   const latencyFrames = masterLatencyFrames(EXPORT_RATE) + ahead;
   // Both the padded native render and the exact-length result coexist while trimming.
@@ -79,6 +80,11 @@ export async function renderSection(section: ExportSection, source: RenderSource
       const input=context.createGain(),effects=createEffectNodes(context,!!ahead);
       stems.push({input,effects});
       connectStemEffects(input,effects,master.input);
+      if (section.events.some(event => event.snapshot?.stems.some(stem =>
+        stem.name === snapshot.stems[i].name && stem.effect === 'lead-harmonizer'))) {
+        const map = await melodyForStem(source.record.md5, files[i]!.blob, buffers[i], signal);
+        effects.node.port.postMessage(map, [map.buffer]);
+      }
     }
     engine = await TempoEngine.create(context,buffers,stems.map(stem=>stem.input),message=>rejectProcessor(new Error(message)));
     engine.bindEffects(stems.map(stem=>stem.effects),!!ahead);

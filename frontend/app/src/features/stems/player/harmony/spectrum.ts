@@ -13,9 +13,9 @@ export class HarmonicSpectrum {
   private imaginary: Float32Array;
   private power: Float64Array;
   private window: Float32Array;
-  constructor(sampleRate: number) {
+  constructor(sampleRate: number, size = frameSizeFor(sampleRate)) {
     this.sampleRate = sampleRate;
-    this.size = frameSizeFor(sampleRate);
+    this.size = size;
     this.input = new Float32Array(this.size); this.real = new Float32Array(this.size);
     this.imaginary = new Float32Array(this.size); this.power = new Float64Array(this.size / 2);
     this.window = getHannWindow(this.size);

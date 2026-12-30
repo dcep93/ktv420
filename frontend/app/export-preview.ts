@@ -1,3 +1,4 @@
+import { melodyForStem } from './src/features/stems/player/effects/leadClient';
 import { createHarmonyRouting } from './src/features/stems/player/harmonyRouting';
 import { harmonyFrames } from './src/features/stems/player/effects/harmonyTiming';
 import { createMasterAudio, masterLatencyFrames } from './src/features/stems/player/masterAudio';
@@ -5,7 +6,7 @@ import { renderSection, type RenderSource } from './src/features/local/export/re
 import { exportReplay } from './src/features/local/export/exportReplay';
 import { compileExport, EXPORT_RATE as rate } from './src/features/local/export/timeline';
 import { encodeFloat32Wav } from './src/features/local/audio/wav';
-import { applyAudioEffect, setStemGain, createEffectNodes, audioEffectOptions, prepareAudioEffects, syncAudioEffects } from './src/features/stems/player/audioEffects';
+import { isHarmonizer, applyAudioEffect, setStemGain, createEffectNodes, audioEffectOptions, prepareAudioEffects, syncAudioEffects } from './src/features/stems/player/audioEffects';
 import { connectStemEffects, disposeStemEffects } from './src/features/stems/player/stemGraph';
 import { getLogarithmicVolumeGain } from './src/features/stems/player/mixerGain';
 import type { MixerSnapshot, PerformanceRecording } from './src/features/local/recording';
@@ -49,7 +50,7 @@ document.querySelector('#correctness')!.addEventListener('click',async()=>{
   for(const effect of audioEffectOptions) {
    const snapshot=structuredClone(data.snapshot);snapshot.stems[0].effect=effect.value;snapshot.stems[0].value=.72;snapshot.stems[0].volume=.9;
    const output=await renderSection(compileExport(mix(snapshot,1.5)).sections[0],data.source,signal,()=>{});
-   const ahead=effect.value==='harmonizer'?harmonyFrames(rate):0;
+   const ahead=isHarmonizer(effect.value)?harmonyFrames(rate):0;
    const delay=masterLatencyFrames(rate)+ahead;
    const reference=new OfflineAudioContext(2,Math.round(1.5*rate)+delay,rate);
    const master=createMasterAudio(reference);master.output.connect(reference.destination);
@@ -59,8 +60,12 @@ document.querySelector('#correctness')!.addEventListener('click',async()=>{
    applyAudioEffect({context:reference,nodes,effect:effect.value,value:.72});
    const routing=ahead?createHarmonyRouting(reference,[input],[nodes]):undefined;
    routing?.gate(1,.02+ahead/rate);
-   syncAudioEffects(nodes,0,1,.02+ahead/rate);
+   syncAudioEffects(nodes,0,1,.02+ahead/rate,0,.02);
    const native=reference.createBufferSource();native.buffer=await reference.decodeAudioData(await data.source.record.files[0].blob.arrayBuffer());native.connect(routing?.inputs[0]??input);native.start(.02);
+   if (effect.value === 'lead-harmonizer') {
+     const map = await melodyForStem(data.source.record.md5, data.source.record.files[0].blob, native.buffer, signal);
+     nodes.node.port.postMessage(map, [map.buffer]);
+   }
    const baseline=await reference.startRendering();let error=0,maxAt=0;
    for(let c=0;c<2;c++){const a=output.getChannelData(c),b=baseline.getChannelData(c).subarray(delay);for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>error){error=Math.abs(a[i]-b[i]);maxAt=i/rate;}}
    routing?.dispose();disposeStemEffects(input,nodes);master.dispose();assert(error<1e-6,`${effect.label}: export matches the live effect graph (${error.toExponential(1)} at ${maxAt}, rms ${rms(output.getChannelData(0),.2,1.2)}/${rms(baseline.getChannelData(0).subarray(delay),.2,1.2)})`);
@@ -72,11 +77,23 @@ document.querySelector('#correctness')!.addEventListener('click',async()=>{
   changing.events.splice(2,0,{at:2,type:'mix',trackId:id,position:2,snapshot:shifted});
   const changed=await renderSection(compileExport(changing).sections[0],data.source,signal,()=>{});
   assert(Math.abs(frequency(changed.getChannelData(0),.5,1.5)-220)<2 && Math.abs(frequency(changed.getChannelData(0),2.5,3.5)-440)<2,'Mid-song pitch and tempo automation take effect at the scheduled time');
-  const markers=source(),samples=Float32Array.from({length:8*rate},(_,i)=>.04*Math.sin(2*Math.PI*(i<4*rate?220:660)*i/rate));
+  const markers=source(),samples=Float32Array.from({length:8*rate},(_,i)=>.04*Math.sin(2*Math.PI*(i<4*rate?220:587.33)*i/rate));
   markers.source.record.files[0].blob=new Blob([encodeFloat32Wav({left:samples,right:samples,sampleRate:rate})]);
   const seeking=mix(markers.snapshot,4);seeking.events.splice(2,0,{at:1,type:'seek',trackId:id,position:5},{at:2,type:'seek',trackId:id,position:0});
   const sought=await renderSection(compileExport(seeking).sections[0],markers.source,signal,()=>{});
-  assert(Math.abs(frequency(sought.getChannelData(0),1.3,1.8)-660)<2 && Math.abs(frequency(sought.getChannelData(0),2.3,2.8)-220)<2,'Forward and backward seeks select the recorded source positions');
+  assert(Math.abs(frequency(sought.getChannelData(0),1.3,1.8)-587.33)<2 && Math.abs(frequency(sought.getChannelData(0),2.3,2.8)-220)<2,'Forward and backward seeks select the recorded source positions');
+  const lead = structuredClone(markers.snapshot);
+  lead.stems[0].effect='lead-harmonizer'; lead.stems[0].value=1;
+  lead.tempo=1.25; lead.pitch=2;
+  const automation=mix(lead,3);
+  automation.events.splice(2,0,{at:1,type:'seek',trackId:id,position:5},{at:2,type:'seek',trackId:id,position:0});
+  const melody=await renderSection(compileExport(automation).sections[0],markers.source,signal,()=>{});
+  for (const [start,hz] of [[.4,220],[1.4,587.33],[2.4,220]]) {
+    const channel=melody.getChannelData(0);
+    const actual=frequency(channel,start,start+.4);
+    assert(Math.abs(actual-hz*2**(5/12))<5 && rms(channel,start,start+.4)>.01,
+      `Lead harmony at ${start}s follows seeks, tempo and transposition (${actual} Hz)`);
+  }
   const fade=mix(data.snapshot,3),quiet=structuredClone(data.snapshot);quiet.stems[0].volume=.5;
   fade.events.splice(2,0,{at:1,type:'mix',trackId:id,position:1,snapshot:quiet});
   const faded=await renderSection(compileExport(fade).sections[0],data.source,signal,()=>{});

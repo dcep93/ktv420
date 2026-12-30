@@ -1,6 +1,6 @@
 import SignalsmithStretch, { type StretchNode } from 'signalsmith-stretch';
 import { harmonyFrames } from './effects/harmonyTiming';
-import { scheduleHarmony, type EffectNodes } from './audioEffects';
+import { scheduleHarmony, syncLeadClock, type EffectNodes } from './audioEffects';
 import { disposeWorkletNode } from './workletLifetime';
 
 let nextId = 0;
@@ -46,6 +46,7 @@ export class HarmonyReader {
       // lead untouched until that window and the harmony shifter are full.
       this.effects.node.parameters.get('harmonyGate')!.setValueAtTime(1, when + this.outputLatency + this.seconds);
     }
+    syncLeadClock(this.effects, input, rate, when, semitones);
     scheduleHarmony(this.effects, input, rate, when + this.seconds);
     return scheduled;
   }

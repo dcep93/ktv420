@@ -1,10 +1,12 @@
 import { keyAtTime, musicalParameters, transposedTonic, type SongMusic, type KeyChange } from './effects/music';
 import processorUrl from './effects/processor.ts?worker&url';
-import { defaultEffectSettings, effectIds, type AudioEffectType, type EffectSettings } from './effects/catalog';
+import { isHarmonizer, defaultEffectSettings, effectIds, type AudioEffectType, type EffectSettings } from './effects/catalog';
 import { disposeWorkletNode } from './workletLifetime';
 export * from './effects/catalog';
 export type EffectNodes = {
   node: AudioWorkletNode;
+  prepareLead?: () => Promise<void>;
+  leadReady?: boolean;
   harmony?: KeyChange[];
   harmonySelected?: boolean;
   needsHarmony?: boolean;
@@ -39,7 +41,7 @@ export function setStemGain(gain:GainNode,nodes:EffectNodes,value:number,now:num
 export { transposedTonic } from './effects/music';
 export function applyAudioEffect({context,nodes,effect,value,settings=defaultEffectSettings,tempo=1,music,pitch=0,when=context.currentTime}:{when?:number;context:BaseAudioContext;nodes:EffectNodes;effect:AudioEffectType;value:number;settings?:EffectSettings;tempo?:number;music?:SongMusic;pitch?:number}){
   const now=when;
-  nodes.harmonySelected=effect==='harmonizer' && !settings.bypass;
+  nodes.harmonySelected=isHarmonizer(effect) && !settings.bypass;
   nodes.needsHarmony=nodes.harmonySelected && value!==.5;
   parameter(nodes,'effect',Math.max(0,effectIds.indexOf(effect)),now);
   parameter(nodes,'amount',value,now);parameter(nodes,'bypass',settings.bypass?1:0,now);
@@ -47,7 +49,7 @@ export function applyAudioEffect({context,nodes,effect,value,settings=defaultEff
   const musical = musicalParameters(effect, music, pitch, settings);
   parameter(nodes, 'bpm', musical.bpm, now);
   parameter(nodes, 'beats', musical.beats, now);
-  const harmony = effect === 'harmonizer' ? music?.keyChanges : undefined;
+  const harmony = isHarmonizer(effect) ? music?.keyChanges : undefined;
   if (harmony?.length) {
     if (nodes.harmony === harmony && nodes.pitch === pitch) return;
     nodes.harmony = harmony;
@@ -61,7 +63,7 @@ export function applyAudioEffect({context,nodes,effect,value,settings=defaultEff
       nodes.node.parameters.get('minor')!.cancelScheduledValues(now);
       nodes.harmony = undefined;
     }
-    const keyTime = effect === 'harmonizer' ? Math.max(context.currentTime, now - (nodes.lookahead ?? 0)) : now;
+    const keyTime = isHarmonizer(effect) ? Math.max(context.currentTime, now - (nodes.lookahead ?? 0)) : now;
     parameter(nodes, 'tonic', musical.tonic, keyTime);
     parameter(nodes, 'minor', musical.minor, keyTime);
   }
@@ -85,8 +87,19 @@ export function scheduleHarmony(nodes: EffectNodes, position: number, rate: numb
     if (key.time > position) set(key, when + (key.time - position) / rate);
   }
 }
+// The pitch map uses the source clock at the early input. It can be ahead
+// of fader automation, including when a separate harmony reader is active.
+export function syncLeadClock(nodes: EffectNodes, position: number, rate: number, when: number, pitch = 0) {
+  for (const [name,value] of [['leadRate',rate],['leadOffset',position-when*rate],['leadPitch',2**(pitch/12)]] as const) {
+    const param = nodes.node.parameters.get(name)!;
+    param.cancelScheduledValues(when);
+    param.setValueAtTime(value,when);
+  }
+}
+
 /** Same song position produces the same modulation phase during live/replay/export. */
-export function syncAudioEffects(nodes:EffectNodes,position:number,rate:number,when:number,pitch=nodes.pitch){
+export function syncAudioEffects(nodes:EffectNodes,position:number,rate:number,when:number,pitch=nodes.pitch,sourceWhen=when){
+  syncLeadClock(nodes,position,rate,sourceWhen,pitch);
   nodes.clock = { position, rate, when };
   nodes.pitch = pitch;
   scheduleHarmony(nodes, position, rate, when);

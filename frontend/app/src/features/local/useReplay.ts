@@ -49,6 +49,16 @@ export function useReplay(options: Options) {
             controller()?.pause();current.audio=false;current.track=event.trackId;setStatus('preparing');
             latest.current.select(event.trackId);
             await actions.current.wait(current,() => controller()?.trackId===`spotify-${event.trackId}` && controller()?.ready===true,'Could not load the required stems.',30000);
+            // Prepare even a mid-song change before the performance clock starts.
+            const leads = new Set<string>();
+            for (let i = current.cursor - 1; i < current.recording.events.length; i++) {
+              const step = current.recording.events[i];
+              if (step !== event && step.type === 'track') break;
+              for (const stem of step.snapshot?.stems ?? []) {
+                if (stem.effect === 'lead-harmonizer') leads.add(stem.name);
+              }
+            }
+            if (leads.size) await controller()!.prepareLeads?.(leads);
             await applySnapshot(current,event.snapshot!);
             await controller()!.seek(Math.max(0,event.position-latest.current.offset(event.trackId)));
             checkRunning(current); setStatus('playing');

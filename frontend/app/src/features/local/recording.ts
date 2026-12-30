@@ -94,6 +94,7 @@ export function dueEvents(events: PerformanceEvent[], cursor: number, seconds: n
 }
 
 export type MixerControl = {
+  prepareLeads?: (names: Set<string>) => Promise<void>;
   togglePlayback?: () => Promise<void>;
   playing?: () => boolean;
   trackId: string; ready: boolean; position: () => number; snapshot: () => MixerSnapshot;

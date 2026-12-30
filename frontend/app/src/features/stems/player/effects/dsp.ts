@@ -4,7 +4,7 @@ import { StereoRoom } from './ambience';
 import { Modulation } from './modulation';
 import { OctaveLayer } from './octave';
 import { SampleDelay as Delay, ReverseGrains, Freeze, Stutter } from './timeEffects';
-import { effectIds, getDefaultEffectValue, type AudioEffectType } from './catalog';
+import { isHarmonizer, effectIds, getDefaultEffectValue, type AudioEffectType } from './catalog';
 const TAU=Math.PI*2;
 const vowelBands=[[800,1150,2900],[400,1700,2600],[300,2200,3000],[500,800,2800],[350,650,2700]];
 const vowelQ=[5,7,9];
@@ -54,7 +54,7 @@ class Filter {
   }
   reset(){this.z1=this.z2=0;}
 }
-export type EffectControl = { effect:number; amount:number; bypass:number; bpm:number; beats:number; tempo:number; tonic?:number; minor?:number; paused?:boolean; sourceGain?:number };
+export type EffectControl = { effect:number; amount:number; bypass:number; bpm:number; beats:number; tempo:number; tonic?:number; minor?:number; paused?:boolean; sourceGain?:number; leadTime?: number; pitchRatio?:number };
 /** Bounded, allocation-free sample loop shared by the worklet and signal tests. */
 export class StereoEffects {
   readonly rate:number;
@@ -63,6 +63,7 @@ export class StereoEffects {
   private room:StereoRoom;
   private filterLevel:FilterLevel;
   private harmony:Harmonizer;
+  private lead?:Harmonizer;
   private harmonyMix = NaN;
   private harmonyWarmup = 0;
   private harmonyDirection = 0;
@@ -165,7 +166,12 @@ export class StereoEffects {
     this.repeatBass[c]+=this.bassCoefficient*(this.repeatLow[c]-this.repeatBass[c]);
     return Math.tanh(this.repeatLow[c]-.82*this.repeatBass[c]);
   }
+  setMelody(map: Float32Array) {
+    this.lead = new Harmonizer(this.rate, map);
+    if (this.effect === 'lead-harmonizer') this.harmonyWarmup = this.lead.latency;
+  }
   resetHarmony(){
+    this.lead?.reset();
     this.harmony.reset();
     this.harmonyMix=NaN;
     this.harmonyWarmup=0;
@@ -178,16 +184,16 @@ export class StereoEffects {
     if(!this.initialized){this.initialized=true;this.effect=this.requested;this.filterLevel.select(this.effect);this.amount=target;this.bypass=control.bypass?1:0;}
     // Fade through the dry signal before replacing any delay/filter state.
     if(this.requested!==this.effect){
-      const fromNeutral = this.effect==='wah' && Math.abs(this.amount-.5)<1e-7 && this.requested==='harmonizer';
+      const fromNeutral = this.effect==='wah' && Math.abs(this.amount-.5)<1e-7 && isHarmonizer(this.requested);
       this.gate=fromNeutral?0:Math.max(0,this.gate-1/(this.rate*.02));
       if(this.gate===0){
         this.effect=this.requested;this.reset();this.amount=target;
-        if(this.effect==='harmonizer')this.harmonyWarmup=this.harmony.latency;
+        if(isHarmonizer(this.effect))this.harmonyWarmup=this.harmony.latency;
       }
     }
     else this.gate=Math.min(1,this.gate+1/(this.rate*.02));
     // Don't apply the new harmony slider to the outgoing filter.
-    if(this.requested===this.effect || this.requested!=='harmonizer')
+    if(this.requested===this.effect || !isHarmonizer(this.requested))
       this.amount+=(target-this.amount)*this.smoothing;
     this.bypass+=((control.bypass?1:0)-this.bypass)*this.smoothing;
     const level=Math.max(Math.abs(l),Math.abs(r));this.envelope+=(level-this.envelope)*(level>this.envelope?this.attack:this.release);
@@ -195,15 +201,17 @@ export class StereoEffects {
     const v=this.amount,kind=this.effect,bipolar=getDefaultEffectValue(kind)===.5;
     let strength=bipolar?Math.abs(v-.5)*2:v;
     let outL=l,outR=r;
-    if(kind==='harmonizer'){
-      const layer=this.harmony;
+    if(isHarmonizer(kind)){
+      const layer=kind==='lead-harmonizer' ? this.lead : this.harmony;
+      // Keep the dry path playing while the worker builds the first pitch map.
+      if (!layer) { this.left=l; this.right=r; return; }
       // Let the old voice play at unity while this stem fills its own
       // window, even when another stem already has lookahead running.
       const value=this.requested===kind?target:v;
       const direction=value===.5 ? this.harmonyDirection || 1 : value<.5 ? -1 : 1;
       if(this.harmonyDirection && direction!==this.harmonyDirection)this.harmonyWarmup=layer.latency;
       this.harmonyDirection=direction;
-      layer.tick(earlyL,earlyR,direction,control.tonic,!!control.minor);
+      layer.tick(earlyL,earlyR,direction,control.tonic,!!control.minor,control.leadTime ?? time,control.tempo,control.pitchRatio);
       const ready=harmonyReady && !this.harmonyWarmup;
       if(this.harmonyWarmup)this.harmonyWarmup--;
       // A pre-rolled start has no preceding dry signal to fade. For a live

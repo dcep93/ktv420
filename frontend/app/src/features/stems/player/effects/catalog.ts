@@ -1,5 +1,6 @@
-export const effectIds = ['wah','bass-boost','bright','warm','telephone','lofi','submerge','delay-pedal','chorus','reverb','envelope-filter','flange','phaser','tilt-eq','band-emphasis','saturation','formant-filter','dj-filter','tone','octave','reverse-echo','shimmer-reverb','underwater','bitcrusher','harmonizer','distortion','tape','rotary','freeze','ring-mod','stutter'] as const;
+export const effectIds = ['wah','bass-boost','bright','warm','telephone','lofi','submerge','delay-pedal','chorus','reverb','envelope-filter','flange','phaser','tilt-eq','band-emphasis','saturation','formant-filter','dj-filter','tone','octave','reverse-echo','shimmer-reverb','underwater','bitcrusher','harmonizer','distortion','tape','rotary','freeze','ring-mod','stutter','lead-harmonizer'] as const;
 export type AudioEffectType = typeof effectIds[number];
+export const isHarmonizer = (effect: string) => effect === 'harmonizer' || effect === 'lead-harmonizer';
 export type EffectSettings = { bypass: boolean; bpm: number; beats: number };
 export const defaultEffectSettings: EffectSettings = {bypass:false,bpm:120,beats:.5};
 const beatOptions = [.25,.5,1,2] as const;
@@ -25,6 +26,7 @@ export const audioEffectOptions: AudioEffectOption[] = [
   {group:'Color',value:'bitcrusher',label:'Bitcrusher',description:'Reduce resolution and sample rate for a crunchy digital texture.'},
   {group:'Pitch',value:'octave',label:'Octave',description:'Blend an octave below on the left or above on the right.'},
   {group:'Pitch',value:'harmonizer',label:'Harmonizer',description:'Turn left for a sixth below or right for a third above. At ±50% both voices are equal. At ±100% you hear only the harmony.'},
+  {group:'Pitch',value:'lead-harmonizer',label:'Lead Harmonizer',description:'Follow the dominant melody and reduce backing voices in the harmony. Turn left for a sixth below or right for a third above. At ±100% hear only the harmony.'},
   {group:'Pitch',value:'ring-mod',label:'Ring Mod',description:'Add metallic sidebands tuned to the song’s root note.'},
   {group:'Motion',value:'chorus',label:'Chorus',description:'Layer two drifting stereo doubles.'},
   {group:'Motion',value:'flange',label:'Flanger',description:'Sweep from a short metallic comb into a roaring jet.'},
@@ -41,7 +43,7 @@ const legacyLabels: Partial<Record<AudioEffectType,string>> = {'bass-boost':'Bas
 export function getEffectOption(value: AudioEffectType): AudioEffectOption {
   return audioEffectOptions.find(option=>option.value===value) ?? {value,label:legacyLabels[value] ?? value,description:'Saved effect from an earlier recording, using the improved processor.'};
 }
-const bipolar = new Set<AudioEffectType>(['wah','bass-boost','bright','lofi','tilt-eq','band-emphasis','dj-filter','tone','octave','harmonizer']);
+const bipolar = new Set<AudioEffectType>(['wah','bass-boost','bright','lofi','tilt-eq','band-emphasis','dj-filter','tone','octave','harmonizer','lead-harmonizer']);
 export const getDefaultEffectValue = (effect: AudioEffectType) => bipolar.has(effect) ? .5 : 0;
 // Portable recordings keep their original normalized 0…1 coordinate.
 export function effectPercent(effect: AudioEffectType, value: number) {

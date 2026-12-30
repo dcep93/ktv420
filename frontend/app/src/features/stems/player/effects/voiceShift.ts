@@ -41,16 +41,19 @@ export class VoiceShift {
   private outputR: Float32Array;
   private index = 0;
   private rate: number;
+  private transposeLimit: number;
   readonly latency: number;
   left = 0;
   right = 0;
 
-  constructor(rate: number) {
+  constructor(rate: number, block = shiftBlock(rate)) {
     this.rate = rate;
+    // The shorter lead window needs the same relative high-band rolloff at
+    // low sample rates as at 44.1 kHz to keep transients centered.
+    this.transposeLimit = 8000 / (block < shiftBlock(rate) ? Math.max(44100, rate) : rate);
     const engine = this.engine;
     // Shorter than the buffered player's 120 ms preset. Eight overlapping
     // windows keep the live voice close to the dry attack during bends.
-    const block = shiftBlock(rate);
     engine.configure(2, block, Math.round(block / 8), 0);
     engine.reset();
     this.latency = engine.inputLatency() + engine.outputLatency() + quantum;
@@ -71,7 +74,7 @@ export class VoiceShift {
     if (++this.index < quantum) return;
     this.index = 0;
     const engine = this.engine;
-    engine.setTransposeSemitones(semitones, 8000 / this.rate);
+    engine.setTransposeSemitones(semitones, this.transposeLimit);
     engine.setFormantSemitones(0, 1);
     // Keep the envelope broader than a low fundamental. Otherwise the
     // correction can erase individual partials on low notes or stacked voices.
