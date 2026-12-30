@@ -1,4 +1,4 @@
-import paperWings from './paper-wings.json';
+import outOfTheWoods from './out-of-the-woods.json';
 import { compileScore, type ChoreoScore } from './score';
 
 export type RegisteredChoreo = {
@@ -14,9 +14,9 @@ const registry = [
     ids: ['demo-v1'],
     title: 'Out Of The Woods',
     artist: 'Taylor Swift',
-    label: 'Paper Wings',
-    hint: 'A paper crane ballet in four stems',
-    data: paperWings,
+    label: 'Afterglow',
+    hint: 'A four-stem dance crew',
+    data: outOfTheWoods,
   },
 ];
 

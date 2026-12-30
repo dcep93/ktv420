@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { VisualizerPicker } from './VisualizerPicker';
+import type { ChoreoSkinControl } from './useChoreoSkin';
 import type { VisualizerType } from './types';
 import type { visualizerGroups } from './visualizerOptions';
 
 export function MixTools({
   value,
   groups,
+  choreoSkin,
   label = 'Visuals',
   change,
   step,
@@ -14,6 +16,7 @@ export function MixTools({
 }: {
   value: VisualizerType;
   groups: typeof visualizerGroups;
+  choreoSkin: ChoreoSkinControl;
   label?: string;
   change: (value: VisualizerType) => void;
   step: (direction: number) => void;
@@ -49,6 +52,7 @@ export function MixTools({
         <VisualizerPicker
           value={value}
           groups={groups}
+          choreoSkin={choreoSkin}
           onChange={(next) => {
             change(next);
             setOpen(false);

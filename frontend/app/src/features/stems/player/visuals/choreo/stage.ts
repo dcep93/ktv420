@@ -201,7 +201,7 @@ export function stage(ctx: Context, w: number, cue: Cue, levels: Levels) {
   const { figure: { set, light }, camera, time } = cue;
   const p = palettes[light];
   const pan = 290 * sin(camera[0] * radians) + 61 * sin(time * .33);
-  const floor = 763 - camera[1] * 1.45;
+  const floor = 680 - camera[1] * 3.2;
   const formal = set === 'gallery' || set === 'bloom' || set === 'fan' || set === 'eclipse';
   const x = w * .5 + (formal ? 0 : clamp(w / 1000) * (pan * .78 - 146));
   const y = formal ? 461 : floor - 366 + 36 * sin(time * .3);
@@ -219,7 +219,6 @@ export function stage(ctx: Context, w: number, cue: Cue, levels: Levels) {
   water(ctx, w, floor, x, p, time, levels);
   if (set === 'gallery') gallery(ctx, w, p, time, floor, pan, levels);
   ctx.globalAlpha = 1;
-  return floor;
 }
 
 export function atmosphere(ctx: Context, w: number, cue: Cue, levels: Levels) {

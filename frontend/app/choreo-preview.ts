@@ -1,6 +1,8 @@
-import data from './src/features/stems/player/visuals/choreo/paper-wings.json';
+import { drawPortrait } from './src/features/stems/player/visuals/choreo/costumes';
+import data from './src/features/stems/player/visuals/choreo/out-of-the-woods.json';
 import { compileScore, cueAt } from './src/features/stems/player/visuals/choreo/score';
 import { paintChoreo } from './src/features/stems/player/visuals/choreo/render';
+import { defaultSkin, skins, type SkinId } from './src/features/stems/player/visuals/choreo/skins';
 
 const score = compileScore(data);
 const { figures, duration } = score;
@@ -17,6 +19,8 @@ const vocals = document.querySelector<HTMLInputElement>('#vocals')!;
 const drums = document.querySelector<HTMLInputElement>('#drums')!;
 const bass = document.querySelector<HTMLInputElement>('#bass')!;
 const other = document.querySelector<HTMLInputElement>('#other')!;
+const selector = document.querySelector('#skins')!;
+let skin: SkinId = defaultSkin;
 
 function timestamp(t: number) {
   const hundredths = Math.round(t * 100);
@@ -38,14 +42,21 @@ function levels(t: number, preview = false) {
 const still = document.createElement('canvas');
 still.width = 320;
 still.height = 180;
+const nearby = new Set<HTMLCanvasElement>();
+function paintThumbnail(canvas: HTMLCanvasElement) {
+  if (canvas.dataset.skin === skin) return;
+  const t = Number(canvas.dataset.time);
+  paintChoreo(still, score, t, levels(t), skin);
+  canvas.getContext('2d')!.drawImage(still, 0, 0);
+  canvas.dataset.skin = skin;
+}
 const thumbnails = new IntersectionObserver(entries => {
   for (const entry of entries) {
-    if (!entry.isIntersecting) continue;
     const canvas = entry.target as HTMLCanvasElement;
-    const t = Number(canvas.dataset.time);
-    paintChoreo(still, score, t, levels(t));
-    canvas.getContext('2d')!.drawImage(still, 0, 0);
-    thumbnails.unobserve(canvas);
+    if (entry.isIntersecting) {
+      nearby.add(canvas);
+      paintThumbnail(canvas);
+    } else nearby.delete(canvas);
   }
 }, { rootMargin: '180px' });
 
@@ -64,7 +75,8 @@ const shots = figures.map((figure, index) => {
   button.append(thumb, caption, figure.name);
   button.onclick = () => {
     seek(figure.start);
-    stage.scrollIntoView({ block: 'nearest' });
+    if (sheet.scrollHeight === sheet.clientHeight) window.scrollTo(0, 0);
+    else stage.scrollIntoView({ block: 'nearest' });
   };
   sheet.append(button);
   return button;
@@ -72,8 +84,38 @@ const shots = figures.map((figure, index) => {
 
 let time = 0, current = -1, playing = false, origin = 0, frame = 0, save = 0;
 
+// Keep #21 links working and optionally share a specific look with #21/vesper.
+function savePosition() {
+  clearTimeout(save);
+  save = window.setTimeout(() => {
+    const suffix = skin === defaultSkin ? '' : '/' + skin;
+    history.replaceState(null, '', '#' + (current + 1) + suffix);
+  }, 200);
+}
+
+const choices = skins.map(({ id, label, colors }) => {
+  const option = document.createElement('label');
+  const input = document.createElement('input');
+  input.type = 'radio';
+  input.name = 'skin';
+  input.value = id;
+  input.onchange = () => {
+    skin = id;
+    draw();
+    nearby.forEach(paintThumbnail);
+    savePosition();
+  };
+  const portrait = document.createElement('canvas');
+  portrait.width = portrait.height = 96;
+  portrait.style.background = `linear-gradient(135deg, ${colors[0]}66, ${colors[1]}33)`;
+  drawPortrait(portrait, id);
+  option.append(input, portrait, label);
+  selector.append(option);
+  return input;
+});
+
 function draw() {
-  paintChoreo(stage, score, time, levels(time, true));
+  paintChoreo(stage, score, time, levels(time, true), skin);
   scrub.value = String(time);
   clock.textContent = timestamp(time) + ' / ' + timestamp(duration);
   const { figure } = cueAt(score, time);
@@ -85,9 +127,7 @@ function draw() {
   number.textContent = '№ ' + (current + 1) + ' / ' + figures.length;
   prev.disabled = current === 0;
   next.disabled = current === figures.length - 1;
-  // Return to the same figure when Vite reloads after editing the score.
-  clearTimeout(save);
-  save = window.setTimeout(() => history.replaceState(null, '', '#' + (current + 1)), 200);
+  savePosition();
   if (sheet.scrollHeight > sheet.clientHeight) {
     const frame = sheet.getBoundingClientRect(), item = shots[current].getBoundingClientRect();
     if (item.top < frame.top) sheet.scrollTop += item.top - frame.top - 5;
@@ -124,7 +164,15 @@ scrub.max = String(duration);
 scrub.oninput = () => seek(scrub.valueAsNumber);
 for (const input of [vocals, drums, bass, other]) input.onchange = draw;
 
-seek(figures[Number(location.hash.slice(1)) - 1]?.start ?? 0);
+function openPosition() {
+  const [position, requested] = location.hash.slice(1).split('/');
+  skin = skins.find(item => item.id === requested)?.id ?? defaultSkin;
+  for (const input of choices) input.checked = input.value === skin;
+  seek(figures[Number(position) - 1]?.start ?? 0);
+  nearby.forEach(paintThumbnail);
+}
+window.addEventListener('hashchange', openPosition);
+openPosition();
 new ResizeObserver(() => {
   const scale = Math.min(devicePixelRatio, 1920 / stage.clientWidth);
   stage.width = Math.round(stage.clientWidth * scale);

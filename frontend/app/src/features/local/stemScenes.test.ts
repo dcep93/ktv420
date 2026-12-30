@@ -6,6 +6,7 @@ import { combinedVisualizers, isCombinedVisualizer } from '../stems/player/visua
 import { supportsVisualizer, visualizerOptions } from '../stems/player/visualizerOptions';
 import { drawChoreo, paintChoreo, resetChoreo } from '../stems/player/visuals/choreo/render';
 import { registeredChoreo } from '../stems/player/visuals/choreo/registry';
+import { skins, type SkinId } from '../stems/player/visuals/choreo/skins';
 import { validSnapshot } from './recording';
 
 function voice(name: string, amplitude = .2): StemVoice {
@@ -384,33 +385,50 @@ test('Scuba keeps the moray in the wreck opening when the viewport changes shape
   }
 });
 
-
-test('Paper Wings renders every figure on portrait, mixer and Watch canvases', () => {
+test('Afterglow renders every figure on portrait, mixer and Watch canvases without WebGL', () => {
   const { score } = registeredChoreo('demo-v1')!;
   for (const [width, height] of [[390, 844], [1280, 210], [1920, 1080]]) {
     const s = surface(width, height);
-    for (const f of score.figures) {
+    for (const [index, f] of score.figures.entries()) {
       s.reset();
-      paintChoreo(s.canvas, score, f.start + f.duration / 2, { drums: 1, bass: .5, vocals: .8, other: .7 });
+      const skin = skins[index % skins.length].id;
+      paintChoreo(s.canvas, score, f.start + f.duration / 2, { drums: 1, bass: .5, vocals: .8, other: .7 }, skin);
       const { depth, operations, marks } = s.read();
       assert.equal(depth, 0, f.name);
-      assert.ok(operations < 12000 && marks > 100, f.name);
+      // Canvas draws each visible mesh face. The busiest seven-person shot
+      // takes about 33k operations on the wide mixer, with all skins under 34k.
+      assert.ok(operations < 42000 && marks > 500, `${f.name} (${skin}, ${width}px) drew ${marks} marks in ${operations} operations`);
     }
   }
 });
 
-test('paused Choreo recovers vocal silk immediately after unmuting a stereo envelope', () => {
+test('paused Choreo can switch skins, mute and restore the same projected pose without advancing', () => {
   const { score } = registeredChoreo('demo-v1')!;
-  const s = surface(720, 405);
+  const ctx = surface(720, 405).canvas.getContext('2d')!;
+  let coordinates: number[] = [];
+  // Counted marks alone would miss a changed hand or head position.
+  const recorder = new Proxy(ctx, {
+    get(target, key) {
+      if (key === 'moveTo' || key === 'lineTo') return (x: number, y: number) => coordinates.push(x, y);
+      return Reflect.get(target, key);
+    },
+  });
+  const canvas = { width: 720, height: 405, getContext: () => recorder } as unknown as HTMLCanvasElement;
   const vocal = { ...voice('vocals.mp3', 0), stereoRms: .12 };
-  const draw = (audible: boolean) => {
-    s.reset();
-    drawChoreo(s.canvas, score, [{ ...vocal, audible }], 70.8, false);
-    return s.read().marks;
+  const draw = (skin: SkinId, audible = true) => {
+    coordinates = [];
+    drawChoreo(canvas, score, [{ ...vocal, audible }], 70.8, false, skin);
+    return coordinates;
   };
-  const before = draw(true);
-  assert.ok(draw(false) < before);
-  assert.equal(draw(true), before);
-  resetChoreo(s.canvas);
-  assert.equal(draw(true), before);
+  const poses = skins.map(({ id }) => draw(id));
+  for (const [index, { id }] of skins.entries()) {
+    const before = poses[index];
+    assert.ok(before.length > 0);
+    for (const other of poses.slice(0, index)) assert.notDeepEqual(before, other, id);
+    assert.deepEqual(draw(id), before, id);
+    assert.notDeepEqual(draw(id, false), before, id);
+    assert.deepEqual(draw(id), before, id);
+    resetChoreo(canvas);
+    assert.deepEqual(draw(id), before, id);
+  }
 });

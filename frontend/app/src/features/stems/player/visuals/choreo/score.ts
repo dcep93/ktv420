@@ -1,10 +1,14 @@
 // A figure names a shot and the pose the lead will reach at its end.
 // A cut moves the camera instantly. The dancers always continue from the previous pose.
-const moves = [
-  'glide', 'rise', 'sweep', 'dive', 'bow', 'flutter', 'leap', 'wheel', 'spin', 'roll',
-  'loop', 'slalom', 'hover', 'fold', 'unfurl', 'skip', 'sway', 'suspend',
+export const moves = [
+  'step', 'bounce', 'shuffle', 'running-man', 'skate', 'kick', 'heel-toe', 'cross-step',
+  'knee-pop', 'lunge', 'squat', 'slide', 'twist', 'jump', 'spin', 'stomp', 'rock', 'freeze',
 ] as const;
-const formations = ['solo', 'duet', 'echo', 'line', 'chevron', 'carousel', 'spiral', 'crown', 'cascade', 'cross'] as const;
+export const arms = [
+  'pump', 'swing', 'hit', 'wave', 'point', 'windmill', 'cross', 'robot', 'roll', 'clap',
+  'reach', 'frame', 'pull', 'punch', 'snap', 'sweep', 'salute', 'lock',
+] as const;
+const formations = ['solo', 'duet', 'trio', 'line', 'chevron', 'arc', 'stagger', 'circle', 'split', 'cascade'] as const;
 const sets = ['lake', 'grove', 'gallery', 'fan', 'storm', 'eclipse', 'bloom'] as const;
 const lights = ['dawn', 'jade', 'indigo', 'ember', 'lacquer', 'ice', 'plum', 'gold'] as const;
 
@@ -16,7 +20,10 @@ export type Figure = {
   duration: number;
   action: {
     move: typeof moves[number];
-    to: Vector;
+    arms: typeof arms[number];
+    to: [number, number];
+    cycles: number;
+    mirror: boolean;
     yaw: number;
     size: number;
   };
@@ -27,7 +34,7 @@ export type Figure = {
   set: typeof sets[number];
   light: typeof lights[number];
 };
-export type ChoreoScore = { duration: number; wingPeriod: number; figures: Figure[] };
+export type ChoreoScore = { duration: number; figures: Figure[] };
 
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('expected an object');
@@ -47,7 +54,7 @@ function vector(value: unknown, limits: Vector): Vector {
 }
 
 export function compileScore(data: unknown): ChoreoScore {
-  const { figures, wingPeriod = 1.3 } = object(data);
+  const { figures } = object(data);
   if (!Array.isArray(figures) || !figures.length) throw Error('Choreo requires a nonempty figures array');
   let duration = 0;
   const timeline = figures.map((value, index): Figure => {
@@ -56,6 +63,8 @@ export function compileScore(data: unknown): ChoreoScore {
       const a = object(f.action);
       if (typeof f.name !== 'string' || !f.name.trim()) throw Error('missing name');
       const response = f.response === undefined ? {} : object(f.response);
+      if (!Array.isArray(a.to) || a.to.length !== 2) throw Error('expected [x, z] on the dance floor');
+      if (a.mirror !== undefined && typeof a.mirror !== 'boolean') throw Error('expected a boolean mirror');
       const camera = vector(f.camera, [360, 85, 50]);
       if (camera[2] < 5) throw Error('camera distance must be at least 5');
       if (f.cut !== undefined && typeof f.cut !== 'boolean') throw Error('expected a boolean cut');
@@ -66,8 +75,10 @@ export function compileScore(data: unknown): ChoreoScore {
       return {
         name: f.name, start, duration: seconds,
         action: {
-          move: option(a.move, moves), to: vector(a.to, [6, 4, 4]),
-          yaw: number(a.yaw, -360, 360), size: number(a.size ?? 1, -2, 2),
+          move: option(a.move, moves), arms: option(a.arms, arms),
+          to: [number(a.to[0], -6, 6), number(a.to[1], -4, 4)],
+          cycles: number(a.cycles, .125, 8), mirror: a.mirror === true,
+          yaw: number(a.yaw, -360, 360), size: number(a.size ?? 1, .25, 1.5),
         },
         response: {
           vocals: number(response.vocals ?? 1, 0, 3), drums: number(response.drums ?? 1, 0, 3),
@@ -80,7 +91,7 @@ export function compileScore(data: unknown): ChoreoScore {
       throw Error(`Choreo figure ${index + 1}: ${error instanceof Error ? error.message : error}`);
     }
   });
-  return { duration, wingPeriod: number(wingPeriod, .2, 60), figures: timeline };
+  return { duration, figures: timeline };
 }
 
 export const mix = (a: number, b: number, u: number) => a + (b - a) * u;
@@ -101,6 +112,6 @@ export function cueAt(score: ChoreoScore, time: number) {
   const figure = figures[low], previous = figures[Math.max(0, low - 1)];
   const u = clamp((time - figure.start) / figure.duration);
   const camera = figure.camera.map((v, i) => mix(previous.camera[i], v, figure.cut ? 1 : smooth(u))) as Vector;
-  return { figure, previous, camera, time, u, phase: time * tau / score.wingPeriod };
+  return { figure, previous, camera, time, u };
 }
 export type Cue = ReturnType<typeof cueAt>;

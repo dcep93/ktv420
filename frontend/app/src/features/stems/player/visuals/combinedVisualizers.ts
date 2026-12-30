@@ -1,6 +1,7 @@
 import { drawKaleidoscope, resetKaleidoscope } from './kaleidoscope';
 import { drawCinema, isCinema, resetCinema } from './cinema/render';
 import { drawChoreo, resetChoreo } from './choreo/render';
+import type { SkinId } from './choreo/skins';
 import type { ChoreoScore } from './choreo/score';
 import type { PlateArtwork } from './plateArtwork';
 import { drawArtScene, resetArtScene } from './artScenes';
@@ -37,10 +38,10 @@ export type CombinedVisualizerType = keyof typeof combinedVisualizers;
 export function isCombinedVisualizer(type: VisualizerType): type is CombinedVisualizerType {
   return Object.hasOwn(combinedVisualizers, type);
 }
-export function drawCombinedVisualizer(type: CombinedVisualizerType, canvas: HTMLCanvasElement, voices: StemVoice[], time: number, playing: boolean, artwork?: PlateArtwork, score?: ChoreoScore) {
+export function drawCombinedVisualizer(type: CombinedVisualizerType, canvas: HTMLCanvasElement, voices: StemVoice[], time: number, playing: boolean, artwork?: PlateArtwork, score?: ChoreoScore, skin?: SkinId) {
   if (type === 'karaoke') return; // Lyrics and the two vocal canvases are rendered by the player.
   if (type === 'choreo') {
-    if (score) drawChoreo(canvas, score, voices, time, playing);
+    if (score) drawChoreo(canvas, score, voices, time, playing, skin);
     return;
   }
   if (isCinema(type) && drawCinema(type, canvas, voices, time, playing)) return;

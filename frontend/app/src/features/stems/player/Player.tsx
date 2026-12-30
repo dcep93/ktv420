@@ -19,6 +19,7 @@ import { drawSpectrogram, resetSpectrogram } from './visuals/spectrogram';
 import { drawStereoBloom } from './visuals/stereoBloom';
 import { MixTools } from './MixTools';
 import { isCombinedVisualizer, drawCombinedVisualizer, resetCombinedVisualizer } from './visuals/combinedVisualizers';
+import { useChoreoSkin } from './useChoreoSkin';
 import { registeredChoreo } from './visuals/choreo/registry';
 import { getLogarithmicVolumeGain } from './mixerGain';
 import { connectStemEffects } from './stemGraph';
@@ -154,11 +155,15 @@ export default function Player({
   const trackTitle = title || (typeof trackMetadata?.trackName === 'string' ? trackMetadata.trackName : undefined);
   const trackArtist = artist || (typeof trackMetadata?.trackArtist === 'string' ? trackMetadata.trackArtist : undefined);
   const choreo = useMemo(() => registeredChoreo(record.md5, trackTitle, trackArtist), [record.md5, trackTitle, trackArtist]);
+  const choreoSkin = useChoreoSkin();
+  const skinId = choreoSkin.current.id;
   const captureOffset = captureStartSeconds(trackMetadata);
   const visualizerType = visualizerForSong(requestedVisualizer, choreo);
   const groups = useMemo(() => visualizerGroupsFor(choreo), [choreo]);
   const availableVisualizers = useMemo(() => groups.flatMap(group => group.options), [groups]);
-  const visualizerLabel = availableVisualizers.find(option => option.value === visualizerType)?.label;
+  const visualizerLabel = visualizerType === 'choreo' && choreo
+    ? `${choreo.label} · ${choreoSkin.current.label}`
+    : availableVisualizers.find(option => option.value === visualizerType)?.label;
   const [trackMuteStates, setTrackMuteStates] = useState<
     Record<string, boolean>
   >({});
@@ -943,7 +948,7 @@ export default function Player({
           const stereoRms = recoverBass || visualizerType === 'choreo'
             ? stereoEnvelopeAt(amplitudeEnvelopes[track.id], playbackTime) : 0;
           return [{name: track.name, input: track.isInput, analyser: branch.analyser, audible: branch.enabled, stereoRms}];
-        }), sceneTime, isPlaying, plateArtwork.current, choreo?.score);
+        }), sceneTime, isPlaying, plateArtwork.current, choreo?.score, skinId);
         return;
       }
       for (const track of tracks) {
@@ -964,7 +969,7 @@ export default function Player({
       if (drawAnimationFrameRef.current !== null) cancelAnimationFrame(drawAnimationFrameRef.current);
       observer.disconnect(); document.removeEventListener("visibilitychange", visibilityChanged); taps.forEach(tap => tap.dispose());
     };
-  }, [amplitudeEnvelopes, amplitudeMaximums, currentPresentationTime, duration, isPlaying, tracks, visualizerType, sceneTravel, visualCanvases, captureOffset, choreo]);
+  }, [amplitudeEnvelopes, amplitudeMaximums, currentPresentationTime, duration, isPlaying, tracks, visualizerType, sceneTravel, visualCanvases, captureOffset, choreo, skinId]);
 
   useLayoutEffect(() => {
     playbackEnded.current = () => {
@@ -1752,10 +1757,10 @@ export default function Player({
       </div>
       {tracks.length ? (
         <>
-          <MixTools value={visualizerType} groups={groups} label={visualizerLabel} change={selectVisualizerType} disabled={replaying}
+          <MixTools value={visualizerType} groups={groups} choreoSkin={choreoSkin} label={visualizerLabel} change={selectVisualizerType} disabled={replaying}
             step={stepVisualizer} watch={isCombinedVisualizer(visualizerType) ? ()=>onCombinedVisualizerExpandedChange(true) : undefined}/>
           {isCombinedVisualizer(visualizerType) && <CombinedVisualizerPanel type={visualizerType} canvasRef={combinedCanvas}
-            label={visualizerLabel}
+            label={visualizerLabel} choreoSkin={choreoSkin}
             expanded={combinedVisualizerExpanded} onExpandedChange={onCombinedVisualizerExpandedChange}
             ready={areTracksReady} playing={isPlaying} playback={()=>void handlePlayPause()} cycle={stepVisualizer}>
             {visualizerType === 'karaoke' ? <Karaoke

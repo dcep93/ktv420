@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Paper Wings · ktv420 storyboard</title>
+  <title>Afterglow · ktv420 storyboard</title>
   <style>
     :root { color-scheme: dark; --pink: #ff86b7; --muted: #aba7b4; accent-color: var(--pink); }
     * { box-sizing: border-box; }
@@ -14,7 +14,15 @@
     h1, h2 { margin: 0; font-size: clamp(16px, 1.6vw, 22px); letter-spacing: -.02em; }
     small, time, .stems { color: var(--muted); font-size: 13px; }
     time, #number, #clock, .shot span { font-variant-numeric: tabular-nums; white-space: nowrap; }
-    header small, #clock { margin-left: auto; }
+    #skins, #clock { margin-left: auto; }
+    #skins { display: flex; align-items: center; gap: 6px; }
+    #skins small { margin-right: 3px; }
+    #skins label { position: relative; gap: 7px; padding: 8px 11px; border-radius: 8px; border: 1px solid #403c4a; font-size: 13px; font-weight: 600; }
+    #skins label:hover { background: #302d39; }
+    #skins label:has(:checked) { border-color: var(--pink); background: #442738; color: #ffafd3; }
+    #skins label:has(:focus-visible) { outline: 2px solid white; outline-offset: 2px; }
+    #skins input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+    #skins canvas { width: 32px; height: 32px; border-radius: 4px; box-shadow: inset 0 0 0 1px #ffffff40; }
     main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(342px, 32vw, 560px); gap: clamp(16px, 2.5vw, 40px); }
     section { min-width: 0; }
     canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #09080d; border-radius: 6px; }
@@ -46,15 +54,25 @@
       #sheet { height: auto; padding: 5px; }
       #stage { max-height: 45dvh; }
       .row, header { flex-wrap: wrap; gap: 6px 10px; }
+      header > small { margin-left: auto; }
+      #skins { order: 1; width: 100%; margin-top: 4px; }
+      #skins label { flex: 1; justify-content: center; min-height: 42px; padding: 6px; }
       #clock { font-size: 12px; }
+    }
+    @media (max-width: 470px) {
+      #skins label { flex-direction: column; gap: 4px; padding: 6px 2px; }
     }
   </style>
 </head>
 <body>
-  <header><strong>ktv420</strong><h1>Paper Wings</h1><span>Out Of The Woods</span><small>Silent storyboard</small></header>
+  <header>
+    <strong>ktv420</strong><h1>Afterglow</h1><span>Out Of The Woods</span>
+    <div id="skins" role="radiogroup" aria-label="Skin"><small>Skin</small></div>
+    <small>Silent storyboard</small>
+  </header>
   <main>
     <section aria-label="Preview">
-      <canvas id="stage" width="1280" height="720" aria-label="Paper Wings animation"></canvas>
+      <canvas id="stage" width="1280" height="720" aria-label="Afterglow dance animation"></canvas>
       <div class="row"><span id="number"></span><h2></h2><span id="clock"></span></div>
       <input id="scrub" aria-label="Position in seconds" type="range" min="0" step=".01">
       <div class="transport">

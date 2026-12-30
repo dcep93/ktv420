@@ -1,6 +1,7 @@
 import { clamp, cueAt, type ChoreoScore, type Levels } from './score';
 import { ensemble, lead } from './motion';
-import { dancers, lens } from './crane';
+import { drawCrew } from './crew';
+import { defaultSkin, type SkinId } from './skins';
 import { atmosphere, stage } from './stage';
 import { createMusicalMotion, musicalPulse, updateMusicalMotion, type MusicalMotion } from '../musicalMotion';
 import type { StemVoice } from '../stemScene';
@@ -11,7 +12,7 @@ export function resetChoreo(canvas: HTMLCanvasElement) {
   states.delete(canvas);
 }
 
-export function drawChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, voices: readonly StemVoice[], time: number, playing: boolean) {
+export function drawChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, voices: readonly StemVoice[], time: number, playing: boolean, skin: SkinId = defaultSkin) {
   const enabled = voices.reduce((mask, voice) => mask * 2 + Number(voice.audible), 1);
   let cached = states.get(canvas);
   // Re-sample the stored stereo envelopes on paused mute/unmute as well as on
@@ -27,10 +28,10 @@ export function drawChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, voices
     ...state.levels,
     vocals: state.vocalLight,
     drums: Math.max(state.levels.drums, musicalPulse(state, 'drums')),
-  });
+  }, skin);
 }
 
-export function paintChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, time: number, input: Levels) {
+export function paintChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, time: number, input: Levels, skin: SkinId = defaultSkin) {
   const ctx = canvas.getContext('2d');
   if (!ctx || !canvas.width || !canvas.height) return;
   const cue = cueAt(score, time);
@@ -47,8 +48,8 @@ export function paintChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, time:
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   ctx.shadowBlur = 0;
-  const floor = stage(ctx, w, cue, levels);
-  dancers(ctx, ensemble(cue, hero, levels), lens(cue, hero, w, h), cue, levels, floor);
+  stage(ctx, w, cue, levels);
+  drawCrew(ctx, ensemble(cue, hero, levels), cue, levels, skin, w, h);
   atmosphere(ctx, w, cue, levels);
   ctx.restore();
 }

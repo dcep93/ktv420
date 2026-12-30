@@ -51,9 +51,9 @@ Choose a scene and click **Watch** for a full window. The arrows change scenes, 
 
 ## Choreo
 
-Open [Out Of The Woods](https://ktv420.web.app/demo), open the visualizer picker, and choose **Choreo → Paper Wings** below Scenes. Click **Watch** for the full window. The picker only shows Choreo on registered songs. The same piece also appears for a library track titled Out Of The Woods by Taylor Swift.
+Open [Out Of The Woods](https://ktv420.web.app/demo) and choose a skin under **Choreo** below Scenes in the visualizer picker. **Nova**, **Vesper**, **Blaze** and **Echo** all perform *Afterglow*, the same 100-figure dance. In **Watch**, click the skin name between the arrows to cycle through looks without restarting the dance. The mixer remembers your choice on this device.
 
-The 100 figures in [paper-wings.json](frontend/app/src/features/stems/player/visuals/choreo/paper-wings.json) control an origami ballet. Vocals lift the lead crane and draw its silk streamer. Bass lights the sky and water, drums strike ripples and stage lights, and Other moves the supporting flock and drifting paper. See [Editing Choreo](docs/choreo.md) for the storyboard, figure controls, timing and song registration.
+Choreo appears only for registered songs, including library tracks titled Out Of The Woods by Taylor Swift. One [song JSON](frontend/app/src/features/stems/player/visuals/choreo/out-of-the-woods.json) controls footwork, arm gestures, crew formations and camera moves. The renderer applies the selected skin to the shared poses. See [Editing Choreo](docs/choreo.md) to preview figures, change moves or register a song.
 
 ## Karaoke
 
@@ -81,7 +81,7 @@ This stages `dist/extension-candidate`, `dist/ktv420-extension.zip` and `site/pl
 
 `npm run dev` serves the website on port 5174. Localhost storage is independent of production. Top-level website pages can receive pending captures from the extension. Spotify controls are available only through the packaged overlay frame, bound to its enclosing Spotify tab. The hosted origin must be exactly `https://ktv420.web.app`; the production relay is intentionally unavailable on localhost. Development harnesses are excluded from the published build:
 
-- `/choreo-preview.html` shows a silent, seekable storyboard of every Paper Wings figure with simulated stem levels.
+- `/choreo-preview.html` shows a silent storyboard of every Afterglow figure with simulated stem levels. Switch skins on a paused frame to compare looks.
 - `/standalone-preview.html`: real browser ZIP/folder import/export and synthetic player fixtures, without an extension.
 - `/benchmark.html`: explicit WebGPU/WASM model verification with cold and warm timings.
 - `/capture-precision-preview.html`: real audio block/boundary checks with synthetic signals; it does not impersonate Spotify.

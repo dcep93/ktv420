@@ -1,3 +1,6 @@
+import { SkinPortrait } from './VisualizerPicker';
+import type { ChoreoSkinControl } from './useChoreoSkin';
+import { skins } from './visuals/choreo/skins';
 import { isCinema } from './visuals/cinema/render';
 import { useEffect, useState, useRef, type RefObject } from 'react';
 import { combinedVisualizers, type CombinedVisualizerType } from './visuals/combinedVisualizers';
@@ -5,6 +8,7 @@ import { combinedVisualizers, type CombinedVisualizerType } from './visuals/comb
 export function CombinedVisualizerPanel({
   type,
   label = combinedVisualizers[type].label,
+  choreoSkin,
   canvasRef,
   children,
   expanded,
@@ -16,6 +20,7 @@ export function CombinedVisualizerPanel({
 }: {
   type: CombinedVisualizerType;
   label?: string;
+  choreoSkin: ChoreoSkinControl;
   children?: React.ReactNode;
   canvasRef: RefObject<HTMLCanvasElement | null>;
   expanded: boolean;
@@ -84,7 +89,19 @@ export function CombinedVisualizerPanel({
           <button onClick={() => cycle(-1)} aria-label="Previous scene">
             ‹
           </button>
-          <span>{label}</span>
+          {type === 'choreo' ? (
+            <button type="button" className="watch-skin" title="Change skin"
+              aria-label={`Change skin, currently ${choreoSkin.current.label}`}
+              onClick={() => {
+                const index = skins.findIndex(skin => skin.id === choreoSkin.current.id);
+                choreoSkin.choose(skins[(index + 1) % skins.length].id);
+                show();
+              }}>
+              <SkinPortrait skin={choreoSkin.current} />
+              <span>{choreoSkin.current.label}</span>
+              <span aria-hidden="true">↻</span>
+            </button>
+          ) : <span>{label}</span>}
           <button onClick={() => cycle(1)} aria-label="Next scene">
             ›
           </button>
