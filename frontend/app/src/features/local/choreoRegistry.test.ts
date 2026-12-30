@@ -39,7 +39,8 @@ test('only eligible songs append Choreo after Scenes in the picker and Watch ord
       value: 'choreo', groups: available, onChange: () => {}, choreoSkin: { current, choose() {} },
     }),
   );
-  assert.ok(skins.length >= 3);
+  assert.ok(skins.length >= 6);
+  assert.equal(new Set(skins.map(skin => skin.setting)).size, skins.length);
   for (const current of skins) {
     const html = picker(groups, current);
     assert.match(html, /aria-label="Choreo"/);
@@ -47,6 +48,8 @@ test('only eligible songs append Choreo after Scenes in the picker and Watch ord
     assert.equal(html.match(/aria-pressed="true"/g)?.length, 1);
     for (const skin of skins) {
       assert.ok(html.includes(`aria-pressed="${skin === current}" aria-label="${skin.label} skin · Afterglow"`));
+      assert.ok(html.includes(`aria-description="${skin.setting}"`));
+      assert.ok(html.includes(`${skin.label}<small>${skin.setting}</small>`));
     }
     const watch = renderToStaticMarkup(React.createElement(CombinedVisualizerPanel, {
       type: 'choreo', canvasRef: { current: null }, expanded: true, ready: true, playing: false,

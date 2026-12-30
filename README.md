@@ -51,7 +51,7 @@ Choose a scene and click **Watch** for a full window. The arrows change scenes, 
 
 ## Choreo
 
-Open [Out Of The Woods](https://ktv420.web.app/demo) and choose a skin under **Choreo** below Scenes in the visualizer picker. **Nova**, **Vesper**, **Blaze** and **Echo** all perform *Afterglow*, the same 100-figure dance. In **Watch**, click the skin name between the arrows to cycle through looks without restarting the dance. The mixer remembers your choice on this device.
+Open [Out Of The Woods](https://ktv420.web.app/demo) and choose a skin under **Choreo** below Scenes in the visualizer picker. Each of the six skins changes the crew and the stage for *Afterglow*, the same 100-figure dance. Try **Midnight** in a moonlit cemetery or **NY ’26** on a New York basketball court. In **Watch**, click the skin name between the arrows to cycle through looks without restarting the dance. The mixer remembers your choice on this device.
 
 Choreo appears only for registered songs, including library tracks titled Out Of The Woods by Taylor Swift. One [song JSON](frontend/app/src/features/stems/player/visuals/choreo/out-of-the-woods.json) controls footwork, arm gestures, crew formations and camera moves. The renderer applies the selected skin to the shared poses. See [Editing Choreo](docs/choreo.md) to preview figures, change moves or register a song.
 

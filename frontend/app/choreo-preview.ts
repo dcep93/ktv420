@@ -93,12 +93,14 @@ function savePosition() {
   }, 200);
 }
 
-const choices = skins.map(({ id, label, colors }) => {
+const choices = skins.map(({ id, label, colors, setting }) => {
   const option = document.createElement('label');
   const input = document.createElement('input');
   input.type = 'radio';
   input.name = 'skin';
   input.value = id;
+  input.setAttribute('aria-label', label);
+  input.setAttribute('aria-description', setting);
   input.onchange = () => {
     skin = id;
     draw();
@@ -109,7 +111,11 @@ const choices = skins.map(({ id, label, colors }) => {
   portrait.width = portrait.height = 96;
   portrait.style.background = `linear-gradient(135deg, ${colors[0]}66, ${colors[1]}33)`;
   drawPortrait(portrait, id);
-  option.append(input, portrait, label);
+  const caption = document.createElement('span');
+  const scene = document.createElement('small');
+  scene.textContent = setting;
+  caption.append(label, scene);
+  option.append(input, portrait, caption);
   selector.append(option);
   return input;
 });

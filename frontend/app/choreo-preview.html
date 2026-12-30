@@ -9,20 +9,20 @@
     * { box-sizing: border-box; }
     body { margin: auto; padding: clamp(12px, 2vw, 32px); max-width: 1800px; background: #121117; color: #f9f6f8; font: 14px system-ui, sans-serif; }
     header, .row, .transport { display: flex; gap: 12px; align-items: center; }
-    header { margin-bottom: 18px; }
+    header { flex-wrap: wrap; margin-bottom: 18px; }
     header strong, #number { color: var(--pink); }
     h1, h2 { margin: 0; font-size: clamp(16px, 1.6vw, 22px); letter-spacing: -.02em; }
     small, time, .stems { color: var(--muted); font-size: 13px; }
     time, #number, #clock, .shot span { font-variant-numeric: tabular-nums; white-space: nowrap; }
-    #skins, #clock { margin-left: auto; }
-    #skins { display: flex; align-items: center; gap: 6px; }
-    #skins small { margin-right: 3px; }
-    #skins label { position: relative; gap: 7px; padding: 8px 11px; border-radius: 8px; border: 1px solid #403c4a; font-size: 13px; font-weight: 600; }
+    header > small, #clock { margin-left: auto; }
+    #skins { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: 100%; }
+    #skins small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; }
+    #skins label { position: relative; gap: 7px; padding: 7px 9px; border-radius: 8px; border: 1px solid #403c4a; font-size: 13px; font-weight: 600; }
     #skins label:hover { background: #302d39; }
     #skins label:has(:checked) { border-color: var(--pink); background: #442738; color: #ffafd3; }
     #skins label:has(:focus-visible) { outline: 2px solid white; outline-offset: 2px; }
     #skins input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-    #skins canvas { width: 32px; height: 32px; border-radius: 4px; box-shadow: inset 0 0 0 1px #ffffff40; }
+    #skins canvas { flex: none; width: 32px; height: 32px; border-radius: 4px; box-shadow: inset 0 0 0 1px #ffffff40; }
     main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(342px, 32vw, 560px); gap: clamp(16px, 2.5vw, 40px); }
     section { min-width: 0; }
     canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #09080d; border-radius: 6px; }
@@ -40,35 +40,40 @@
     .stems { display: flex; align-items: center; margin-left: auto; }
     label { display: flex; align-items: center; padding-block: 6px; gap: 4px; }
     label input { margin: 0; }
-    #sheet { overflow-anchor: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(146px, 100%), 1fr)); align-content: start; gap: 15px 12px; padding: 5px 12px 5px 5px; height: calc(100dvh - 120px); min-height: 300px; overflow-y: auto; }
+    #sheet { overflow-anchor: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(146px, 100%), 1fr)); align-content: start; gap: 15px 12px; padding: 5px 12px 5px 5px; min-height: 300px; overflow-y: auto; }
     .shot { background: transparent; padding: 0; text-align: left; font-size: 13px; }
     .shot span { display: flex; justify-content: space-between; margin: 6px 0 2px; color: var(--muted); }
     .shot[aria-current] canvas { outline: 2px solid var(--pink); outline-offset: 2px; }
     .shot[aria-current], .shot[aria-current] span { color: var(--pink); }
+    @media (min-width: 921px) {
+      body { display: grid; height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
+    }
+    @media (max-width: 1060px) {
+      #skins { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
     @media (max-width: 920px) {
       body { padding: 12px; }
       main { grid-template-columns: 1fr; }
       header { margin-bottom: 12px; }
       .stems { width: 100%; }
       .stems small { margin-right: auto; }
-      #sheet { height: auto; padding: 5px; }
+      #sheet { padding: 5px; }
       #stage { max-height: 45dvh; }
       .row, header { flex-wrap: wrap; gap: 6px 10px; }
-      header > small { margin-left: auto; }
-      #skins { order: 1; width: 100%; margin-top: 4px; }
-      #skins label { flex: 1; justify-content: center; min-height: 42px; padding: 6px; }
+      #skins label { padding: 5px 6px; }
       #clock { font-size: 12px; }
     }
-    @media (max-width: 470px) {
-      #skins label { flex-direction: column; gap: 4px; padding: 6px 2px; }
+    @media (max-width: 525px) {
+      #skins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #skins canvas { width: 28px; height: 28px; }
     }
   </style>
 </head>
 <body>
   <header>
     <strong>ktv420</strong><h1>Afterglow</h1><span>Out Of The Woods</span>
-    <div id="skins" role="radiogroup" aria-label="Skin"><small>Skin</small></div>
     <small>Silent storyboard</small>
+    <div id="skins" role="radiogroup" aria-label="Skin and stage"></div>
   </header>
   <main>
     <section aria-label="Preview">

@@ -10,7 +10,8 @@ export function camera(cue: Cue, origin: Vector, width: number, height: number) 
   const a = azimuth * radians, e = elevation * radians;
   const ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(e), se = Math.sin(e);
   const duet = mix(Number(cue.previous.cast === 'duet'), Number(cue.figure.cast === 'duet'), smooth(clamp(cue.u * 2)));
-  const focal = Math.min(1.64 * height, (2.55 - .59 * duet) * width);
+  // Allow room for extended arms even in tall Watch layouts.
+  const focal = Math.min(1.64 * height, (2.02 - .72 * duet) * width);
   const follow = width < height ? .94 : .62;
   const project: Projection = ([x, y, z]) => {
     x -= origin[0] * follow; y -= 1.97; z -= origin[2] * follow;

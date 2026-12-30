@@ -25,17 +25,17 @@ export function VisualizerPicker({ value, onChange, hidden = false, groups = vis
       const piece = group.options.find(option => option.value === 'choreo');
       return <div className="player-visualizer-group" role="group" aria-label={group.label} key={group.label}>
         <h3>{group.label}</h3>
-        {piece && <span className="choreo-caption">{piece.label} · Choose a skin</span>}
-        <div className="player-visualizer-grid">
+        {piece && <span className="choreo-caption">{piece.label} · Each skin changes the stage</span>}
+        <div className={piece && choreoSkin ? 'player-visualizer-grid choreo-skins' : 'player-visualizer-grid'}>
           {piece && choreoSkin ? skins.map(skin => {
             const selected = value === 'choreo' && choreoSkin.current.id === skin.id;
             return <button key={skin.id} type="button" onClick={() => {
               choreoSkin.choose(skin.id);
               onChange('choreo');
             }} style={getVisualizerButtonStyle(selected)} aria-pressed={selected}
-              aria-label={`${skin.label} skin · ${piece.label}`} title={piece.hint}>
+              aria-label={`${skin.label} skin · ${piece.label}`} aria-description={skin.setting} title={piece.hint}>
               <SkinPortrait skin={skin} />
-              {skin.label}
+              <span>{skin.label}<small>{skin.setting}</small></span>
             </button>;
           }) : group.options.map(option => <button key={option.value} type="button"
             onClick={() => onChange(option.value)} style={getVisualizerButtonStyle(value === option.value)}

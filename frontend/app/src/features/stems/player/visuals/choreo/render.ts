@@ -48,8 +48,8 @@ export function paintChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, time:
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   ctx.shadowBlur = 0;
-  stage(ctx, w, cue, levels);
+  stage(ctx, w, cue, levels, skin);
   drawCrew(ctx, ensemble(cue, hero, levels), cue, levels, skin, w, h);
-  atmosphere(ctx, w, cue, levels);
+  atmosphere(ctx, w, cue, levels, skin);
   ctx.restore();
 }

@@ -1,3 +1,7 @@
+import { circuit, grid } from './nightStages';
+import { arena } from './arena';
+import { midnight } from './midnight';
+import type { SkinId } from './skins';
 import { seed } from '../stemScene';
 import { clamp, mix, radians, tau, type Cue, type Levels, type Figure } from './score';
 
@@ -197,11 +201,50 @@ function rosette(ctx: Context, w: number, p: Palette, t: number, bloom: boolean,
   ctx.restore();
 }
 
-export function stage(ctx: Context, w: number, cue: Cue, levels: Levels) {
-  const { figure: { set, light }, camera, time } = cue;
+function lanterns(ctx: Context, w: number, cue: Cue, levels: Levels, floor: number, pan: number) {
+  const { time, figure: { set, light } } = cue;
+  const ember = set === 'fan' || set === 'bloom';
+  const tint = palettes[light];
+  const p = { zenith: '#140c35', sky: ember ? '#981970' : '#52207c', haze: tint.haze, ink: '#160f38',
+    ridge: '#642a71', sun: '#fff2cb', glow: '#ffb2ea' };
+  const sky = ctx.createLinearGradient(0,0,0,floor);
+  sky.addColorStop(0,p.zenith); sky.addColorStop(.68,p.sky); sky.addColorStop(1,p.haze);
+  ctx.fillStyle = sky; ctx.fillRect(0,0,w,1000);
+  const x = w * .5 + Math.min(w * .19, 329) + .35 * pan;
+  moon(ctx,p,x,247,Math.min(112,w * .17),cue,levels);
+  mountains(ctx,w,floor,p,pan);
+  grove(ctx,w,floor,p,pan,set === 'storm');
+  water(ctx,w,floor,x,p,time,levels);
+  const gap = Math.max(157,w / 21), offset = pan * .27;
+  // A garland curving over the camera, with floating lights beyond it.
+  for (let layer = 0; layer < 2; layer++) {
+    const hanging = layer === 1;
+    const at = (u: number) => 58 + 54 * cos((u - offset) / gap * .64 + time * .18);
+    if (hanging) {
+      ctx.beginPath();
+      for (let u = 0; u < w + 33; u += 32) ctx.lineTo(u,at(u));
+      stroke(ctx,'#140d2c',1,5);
+    }
+    for (let i = -2; i * gap < w + gap; i++) {
+      const u = gap * (i + .5) + offset;
+      const y = hanging ? at(u) : floor - (seed(i + 42) * 930 + time * (26 + 30 * seed(i))) % 930;
+      const r = (hanging ? 29 : 14) * (1 + .21 * levels.bass);
+      ctx.save(); ctx.translate(u,y); ctx.rotate(.148 * sin(i + time * 1.4));
+      const color = i % 2 ? '#ff4790' : '#ff9a55';
+      wash(ctx,0,r,r * 3.5,color,.32 + .47 * levels.drums);
+      oval(ctx,0,1.25 * r,r,r * 1.22); fill(ctx,color);
+      oval(ctx,0,1.25 * r,.58 * r,r * 1.04); fill(ctx,'#fff1af',.69 + .3 * levels.vocals);
+      ctx.fillStyle = '#25133c'; ctx.globalAlpha = 1;
+      for (const k of [0,2.3]) ctx.fillRect(-r * .43,k * r,r * .86,r * .21);
+      ctx.fillStyle = '#ffc6aa'; ctx.fillRect(-2,r * 2.51,4,r * .87);
+      ctx.restore();
+    }
+  }
+}
+
+function mountainLake(ctx: Context, w: number, cue: Cue, levels: Levels, floor: number, pan: number) {
+  const { figure: { set, light }, time } = cue;
   const p = palettes[light];
-  const pan = 290 * sin(camera[0] * radians) + 61 * sin(time * .33);
-  const floor = 680 - camera[1] * 3.2;
   const formal = set === 'gallery' || set === 'bloom' || set === 'fan' || set === 'eclipse';
   const x = w * .5 + (formal ? 0 : clamp(w / 1000) * (pan * .78 - 146));
   const y = formal ? 461 : floor - 366 + 36 * sin(time * .3);
@@ -221,9 +264,22 @@ export function stage(ctx: Context, w: number, cue: Cue, levels: Levels) {
   ctx.globalAlpha = 1;
 }
 
-export function atmosphere(ctx: Context, w: number, cue: Cue, levels: Levels) {
+// Register every costume's stage here. The song supplies the same cues to each.
+const backgrounds: Record<SkinId, typeof mountainLake> = {
+  nova: mountainLake, vesper: lanterns, blaze: circuit, echo: grid, midnight, ny26: arena,
+};
+
+export function stage(ctx: Context, w: number, cue: Cue, levels: Levels, skin: SkinId) {
+  const pan = 290 * sin(cue.camera[0] * radians) + 61 * sin(cue.time * .33);
+  const floor = 680 - cue.camera[1] * 3.2 - 126 * clamp((930 - w) / 500);
+  backgrounds[skin](ctx, w, cue, levels, floor, pan);
+}
+
+export function atmosphere(ctx: Context, w: number, cue: Cue, levels: Levels, skin: SkinId) {
   const { figure: { set, light }, time } = cue, p = palettes[light];
-  const storm = set === 'storm', count = Math.min(440, Math.ceil(w * (storm ? .22 : .09)));
+  const glow = skin === 'vesper' ? '#ffaddb' : skin === 'echo' ? '#91fff1' : p.glow;
+  const court = skin === 'ny26';
+  const storm = set === 'storm' && !court, count = Math.min(440, Math.ceil(w * (storm ? .22 : .09)));
   const t = time * (storm ? 4 : 1);
   for (let i = 0; i < count; i++) {
     const depth = seed(i + 125);
@@ -231,19 +287,27 @@ export function atmosphere(ctx: Context, w: number, cue: Cue, levels: Levels) {
     const y = (seed(i + 17) * 1100 + t * (19 + 53 * depth)) % 1100 - 50;
     const size = (1 + 5 * depth ** 3) * (1 + levels.other * 1.3);
     const glint = .5 + .5 * sin(t * 2 + i * 31);
-    if (storm) {
+    if (court) {
+      ctx.fillStyle = ['#f58426', '#4d9dff', '#fff8ea'][i % 3];
+      ctx.globalAlpha = (.3 + .7 * glint) * (set === 'fan' || set === 'bloom' ? 1 : .45);
+      ctx.fillRect(x, y, size * 2, size * Math.cos(i + time * 4));
+    } else if (skin === 'blaze' || skin === 'echo') {
+      ctx.fillStyle = skin === 'blaze' ? '#ffdc98' : '#a5fc77';
+      ctx.globalAlpha = glint * (.12 + .5 * levels.drums);
+      ctx.fillRect(x, y, skin === 'blaze' ? size * 10 : size, size * .65);
+    } else if (storm) {
       ctx.beginPath();
       ctx.moveTo(x, y); ctx.lineTo(x - size * 5, y - size * 4);
-      stroke(ctx, p.glow, .13 + glint * .37, 1.6);
+      stroke(ctx, glow, .13 + glint * .37, 1.6);
     } else if (i % 5 === 0) {
       ctx.save();
       ctx.translate(x, y); ctx.rotate(i + t * 1.41);
       ctx.beginPath();
       ctx.moveTo(-size * 1.7, 0); ctx.lineTo(0, -size * .73); ctx.lineTo(size * 1.8, 0); ctx.lineTo(0, size * .43);
-      fill(ctx, i % 2 ? p.glow : '#ff6543', .43 + .53 * glint);
+      fill(ctx, i % 2 ? glow : '#ff6543', .43 + .53 * glint);
       ctx.restore();
     } else {
-      ctx.fillStyle = p.glow;
+      ctx.fillStyle = glow;
       ctx.globalAlpha = glint * (.52 + .48 * levels.other);
       ctx.fillRect(x, y, size, size);
       if (i % 11 === 0) {
