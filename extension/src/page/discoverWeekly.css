@@ -1,0 +1,25 @@
+h1[data-ktv420-weekly] {
+  cursor: pointer;
+  text-decoration: underline 0.04em #ff7bc3;
+  text-underline-offset: 0.09em;
+}
+h1[data-ktv420-weekly]:is(:hover, :focus-visible) {
+  text-decoration-thickness: 0.07em;
+}
+.ktv420-weekly-notice {
+  position: fixed;
+  z-index: 2147483646;
+  bottom: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 18px;
+  background: #100c09;
+  color: white;
+  border: 1px solid #ff7bc3;
+  border-radius: 10px;
+  font: 600 15px/1.4 system-ui, sans-serif;
+}
+.ktv420-weekly-notice a {
+  color: #ff7bc3;
+  text-decoration: underline;
+}

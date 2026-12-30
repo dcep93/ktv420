@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ktv420",
-  "version": "7.7.1",
+  "version": "7.8.0",
   "minimum_chrome_version": "121",
   "description": "Spotify capture for ktv420. Import, separate, mix and visualize music locally at ktv420.web.app.",
   "icons": {
@@ -33,6 +33,19 @@
         "src/content/boot.js"
       ],
       "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://open.spotify.com/*"
+      ],
+      "js": [
+        "src/page/discoverWeekly.js"
+      ],
+      "css": [
+        "src/page/discoverWeekly.css"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
