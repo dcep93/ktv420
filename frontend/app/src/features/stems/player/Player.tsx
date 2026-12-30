@@ -3,6 +3,7 @@ import { calibrateVisuals, createVisualBranch, stereoEnvelopeAt } from './visual
 import { capturedMusic, fallbackMusic, type SongMusic } from './effects/music';
 import { minModulationDuration } from './effects/songAnalysis';
 import { musicForBuffers } from './effects/musicClient';
+import { useMediaPlayback } from '../../local/useMediaPlayback';
 import { useSpacePlayback } from '../../local/useSpacePlayback';
 import { loadPlateArtwork, type PlateArtwork } from './visuals/plateArtwork';
 import { Karaoke } from './Karaoke';
@@ -84,7 +85,7 @@ type SpotlightState = {
 };
 
 export default function Player({
-  record, sceneTravel, replaying = false, keyboardPlayback = true, onControls, initialSettings, onSettingsChange,
+  record, sceneTravel, replaying = false, keyboardPlayback = true, mediaPlayback = true, onControls, initialSettings, onSettingsChange,
   combinedVisualizerExpanded, onCombinedVisualizerExpandedChange,
   masterVolume = 1, tempoSupported = true, onPlaybackError,
   title, artist,
@@ -1336,6 +1337,27 @@ export default function Player({
 
   const areTracksReady =
     engineReady && tracks.length > 0 && readyTrackIds.length === tracks.length;
+  const previousTrack = () => {
+    flushDebouncedRecordingEvents();
+    onPreviousTrack?.();
+  };
+  const nextTrack = () => {
+    flushDebouncedRecordingEvents();
+    onNextTrack?.();
+  };
+  useMediaPlayback({
+    enabled: mediaPlayback && areTracksReady && !replaying,
+    title: playerTitle, artist, playing: isPlaying, duration, position: currentTime, tempo,
+    toggle: () => void handlePlayPause().catch(error => setTransportError(String(error))),
+    previous: hasPreviousTrack && onPreviousTrack ? previousTrack : undefined,
+    next: hasNextTrack && onNextTrack ? nextTrack : undefined,
+    seek: seconds => {
+      const target = Math.max(0, Math.min(duration, seconds));
+      void commitSeek(target).catch(error => setTransportError(String(error)));
+      emitRecordingEvent("seek_commit", { targetSeconds: roundTrackTime(target), source: "media" }, target);
+    },
+  });
+
   useEffect(() => {
     const update = () => {
       const context = audioCtxRef.current, gain = masterGain.current;
@@ -1530,10 +1552,7 @@ export default function Player({
             <button
               type="button"
               className="player-transport-button"
-              onClick={() => {
-                flushDebouncedRecordingEvents();
-                onPreviousTrack?.();
-              }}
+              onClick={previousTrack}
               disabled={!hasPreviousTrack}
               aria-label="Previous track"
               style={{
@@ -1572,10 +1591,7 @@ export default function Player({
             <button
               type="button"
               className="player-transport-button"
-              onClick={() => {
-                flushDebouncedRecordingEvents();
-                onNextTrack?.();
-              }}
+              onClick={nextTrack}
               disabled={!hasNextTrack}
               aria-label="Next track"
               style={{

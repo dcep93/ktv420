@@ -102,6 +102,7 @@ export type PlayerProps = {
   onSettingsChange?: (settings: MixerSnapshot) => void;
   replaying?: boolean;
   keyboardPlayback?: boolean;
+  mediaPlayback?: boolean;
   onControls?: (control: MixerControl | null) => void;
   masterVolume?: number;
   tempoSupported?: boolean;
