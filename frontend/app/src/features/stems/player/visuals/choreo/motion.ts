@@ -1,5 +1,6 @@
 import { clamp, mix, smooth, tau, type Cue, type Figure, type Levels } from './score';
 import { flightAt } from './flight';
+import { lasersAt } from './lasers';
 
 export type Articulation = { attack?: number; phrase?: number; vocalsEnabled?: boolean };
 
@@ -65,7 +66,6 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const footlights = (shutterPulse(cue.time, figure.footlights) ?? 0) * voiceHit;
   const overhead = (shutterPulse(cue.time, figure.overhead) ?? 0) * voiceHit;
   const handoff = figure.overhead?.[0];
-  const fan = handoff === undefined ? 1 : smooth(clamp((handoff - cue.time) / .18));
   const flight = flightAt(cue.flight, cue.time, gain('vocals'), gain('vocals', 1) > 0 && (live?.vocalsEnabled ?? levels.vocals > 0));
   const bar = Math.exp(-4 * (beat - 4 * Math.floor(beat / 4)));
   const strike = written === undefined
@@ -73,7 +73,11 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
     : written * clamp(drums * 6) * mix(1, .14, still);
   const step = Math.floor(beat * 4);
   const power = mix(previous.power, figure.power, fade);
-  const rig = mix(previous.rig, figure.rig, fade);
+  const lasers = lasersAt(cue.laserBeat, strike, other);
+  // Douse the broad cones and voice fan before the first laser draws in.
+  const house = 1 - (lasers?.amount ?? 0);
+  const fan = house * (handoff === undefined ? 1 : smooth(clamp((handoff - cue.time) / .18)));
+  const rig = mix(previous.rig, figure.rig, fade) * house;
   const reach = mix(previous.reach, figure.reach, fade);
   const changing = (previous.pattern === 'drift') !== (figure.pattern === 'drift');
   const regularReach = changing ? (previous.pattern === 'drift' ? figure : previous).reach : reach;
@@ -87,7 +91,7 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const bells = figure.bells && other > 0
     ? { bank: figure.bells.bank, age: beat - figure.bells.beat } : undefined;
   return { cue, power, rig, reach, regularReach, pairReach, wings, wash, pan, phase, breath, pulse, pulsed, step, strike, footlights,
-    vocals, phrase, bass, other, climax, still, drift, bells, flight, overhead, fan };
+    vocals, phrase, bass, other, climax, still, drift, bells, flight, overhead, fan, lasers };
 }
 export type Lighting = ReturnType<typeof lighting>;
 

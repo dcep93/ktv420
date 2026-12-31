@@ -1,8 +1,7 @@
-import { proscenium } from './src/features/stems/player/visuals/sceneImage';
 import data from './src/features/stems/player/visuals/choreo/out-of-the-woods.json';
 import { compileScore, cueAt } from './src/features/stems/player/visuals/choreo/score';
 import { paintChoreo } from './src/features/stems/player/visuals/choreo/render';
-import { defaultSkin, drawSwatch, skins, type SkinId } from './src/features/stems/player/visuals/choreo/skins';
+import { defaultSkin, skins, venueArt, venueThumbnail, type SkinId } from './src/features/stems/player/visuals/choreo/skins';
 
 const score = compileScore(data);
 const { figures, duration } = score;
@@ -86,7 +85,7 @@ still.width = 320;
 still.height = 180;
 const nearby = new Set<HTMLCanvasElement>();
 function paintThumbnail(canvas: HTMLCanvasElement) {
-  if (canvas.dataset.skin === skin) return;
+  if (canvas.dataset.skin === skin || !venueArt(skin).prepare()) return;
   const t = Number(canvas.dataset.time);
   paintChoreo(still, score, t, levels(t), skin, { vocalsEnabled: true });
   canvas.getContext('2d')!.drawImage(still, 0, 0);
@@ -141,29 +140,32 @@ function savePosition() {
   }, 200);
 }
 
-const choices = skins.map(({ id, label, colors, setting }) => {
+function refreshVenue(id: SkinId) {
+  if (id !== skin) return;
+  if (!venueArt(id).prepare()) {
+    requestAnimationFrame(() => refreshVenue(id));
+    return;
+  }
+  draw();
+  nearby.forEach(paintThumbnail);
+}
+
+const choices = skins.map(({ id, label }) => {
   const option = document.createElement('label');
   const input = document.createElement('input');
   input.type = 'radio';
   input.name = 'skin';
   input.value = id;
   input.setAttribute('aria-label', label);
-  input.setAttribute('aria-description', setting);
   input.onchange = () => {
     skin = id;
-    draw();
-    nearby.forEach(paintThumbnail);
+    refreshVenue(id);
     savePosition();
   };
-  const portrait = document.createElement('canvas');
-  portrait.width = portrait.height = 96;
-  portrait.style.background = `linear-gradient(135deg, ${colors[0]}66, ${colors[1]}33)`;
-  drawSwatch(portrait, id);
-  const caption = document.createElement('span');
-  const scene = document.createElement('small');
-  scene.textContent = setting;
-  caption.append(label, scene);
-  option.append(input, portrait, caption);
+  const portrait = new Image();
+  portrait.src = venueThumbnail(id);
+  portrait.alt = '';
+  option.append(input, portrait, label);
   selector.append(option);
   return input;
 });
@@ -298,20 +300,10 @@ function openPosition() {
   skin = skins.find(item => item.id === requested)?.id ?? defaultSkin;
   for (const input of choices) input.checked = input.value === skin;
   seek(figures[Number(position) - 1]?.start ?? 0);
-  nearby.forEach(paintThumbnail);
+  refreshVenue(skin);
 }
 window.addEventListener('hashchange', openPosition);
 openPosition();
-if (!proscenium.prepare()) {
-  function refreshFox() {
-    if (!proscenium.prepare()) return void requestAnimationFrame(refreshFox);
-    if (skin === 'blaze') {
-      draw();
-      nearby.forEach(canvas => { delete canvas.dataset.skin; paintThumbnail(canvas); });
-    }
-  }
-  requestAnimationFrame(refreshFox);
-}
 new ResizeObserver(() => {
   const scale = Math.min(devicePixelRatio, 1920 / stage.clientWidth);
   stage.width = Math.round(stage.clientWidth * scale);

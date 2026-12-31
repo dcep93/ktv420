@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CombinedVisualizerPanel } from '../stems/player/CombinedVisualizerPanel';
 import { readChoreoSkin } from '../stems/player/useChoreoSkin';
-import { skins, defaultSkin } from '../stems/player/visuals/choreo/skins';
+import { skins, defaultSkin, venueArt, venueThumbnail } from '../stems/player/visuals/choreo/skins';
 import { VisualizerPicker } from '../stems/player/VisualizerPicker';
 import { supportsVisualizer, visualizerForSong, visualizerGroupsFor } from '../stems/player/visualizerOptions';
 import { registeredChoreo } from '../stems/player/visuals/choreo/registry';
@@ -39,17 +40,19 @@ test('only eligible songs append Choreo after Scenes in the picker and Watch ord
       value: 'choreo', groups: available, onChange: () => {}, choreoSkin: { current, choose() {} },
     }),
   );
-  assert.ok(skins.length >= 6);
-  assert.equal(new Set(skins.map(skin => skin.setting)).size, skins.length);
+  assert.equal(skins.length, 12);
+  assert.equal(new Set(skins.map(skin => skin.id)).size, skins.length);
+  assert.equal(new Set(skins.map(skin => skin.label)).size, skins.length);
   for (const current of skins) {
     const html = picker(groups, current);
     assert.match(html, /aria-label="Choreo"/);
+    assert.doesNotMatch(html, /Afterglow|Choose a venue|aria-description=|<small>/);
     assert.equal(html.match(/class="skin-portrait"/g)?.length, skins.length);
     assert.equal(html.match(/aria-pressed="true"/g)?.length, 1);
     for (const skin of skins) {
-      assert.ok(html.includes(`aria-pressed="${skin === current}" aria-label="${skin.label} skin · Afterglow"`));
-      assert.ok(html.includes(`aria-description="${skin.setting}"`));
-      assert.ok(html.includes(`${skin.label}<small>${skin.setting}</small>`));
+      assert.ok(html.includes(`aria-pressed="${skin === current}" aria-label="${skin.label}"`));
+      assert.ok(html.includes(`/venues/thumbs/${skin.id}.webp`));
+      assert.ok(html.includes(`<span>${skin.label}</span>`));
     }
     const watch = renderToStaticMarkup(React.createElement(CombinedVisualizerPanel, {
       type: 'choreo', canvasRef: { current: null }, expanded: true, ready: true, playing: false,
@@ -58,6 +61,22 @@ test('only eligible songs append Choreo after Scenes in the picker and Watch ord
     assert.ok(watch.includes(`aria-label="Change skin, currently ${current.label}"`));
   }
   assert.doesNotMatch(picker(visualizerGroupsFor(), skins[0]), /Choreo|Afterglow|skin-portrait/);
+});
+
+test('venues ship matching previews and separate artwork for portrait Watch', () => {
+  for (const { id } of skins) {
+    const preview = new URL(venueThumbnail(id));
+    const landscape = venueArt(id, 16 / 9), portrait = venueArt(id, 390 / 844);
+    const files = [preview];
+    if (id === 'blaze') {
+      assert.equal(landscape, portrait);
+      files.push(new URL('../../fox-proscenium.webp', preview));
+    } else {
+      assert.notEqual(landscape, portrait);
+      files.push(new URL(`../${id}.webp`, preview), new URL(`../portrait/${id}.webp`, preview));
+    }
+    for (const file of files) assert.equal(readFileSync(file).toString('ascii', 8, 12), 'WEBP', file.href);
+  }
 });
 
 test('inherited and replayed Choreo can only select an available score', () => {

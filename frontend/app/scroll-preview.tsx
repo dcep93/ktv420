@@ -64,7 +64,7 @@ export function ScrollPreview() {
       <PlayerViewport hidden={false} contentKey={loading ? null : records[index].md5}>
         {!loading && <Player key={records[index].md5} record={records[index]} title={`Song ${index + 1}`} initialSettings={settings}
           combinedVisualizerExpanded={expanded} onCombinedVisualizerExpandedChange={setExpanded} masterVolume={0}
-          onControls={onControls} hasNextTrack={index < 2} onTrackEnd={next} autoPlayOnReady={index > 0 && busy} />}
+          onControls={onControls} hasNextTrack={index < 2} onTrackEnd={index < 2 ? next : undefined} autoPlayOnReady={index > 0 && busy} />}
       </PlayerViewport>
     </div>
     <pre id="report" style={{ position: 'fixed', bottom: 0, right: 12, padding: 12, background: '#151015', pointerEvents: 'none', zIndex: 20 }}>{report}</pre>

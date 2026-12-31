@@ -500,6 +500,45 @@ test('each flight adds a higher truss and the earlier beams rise again before th
   }
 });
 
+test('the bridge hands the room to two truss lasers, a gold solo and a final crossing', () => {
+  const at = (beat: number) => lighting(cueAt(piece, piece.downbeat + beat * piece.beat), full);
+  const fans = (beat: number) => at(beat).lasers!.fans;
+  assert.equal(lighting(cueAt(score, .2), full).lasers, undefined);
+  assert.throws(() => compileScore({ ...data, laserBridge: -1 }));
+  assert.throws(() => compileScore({ ...data, laserBridge: 224 }));
+  assert.equal(at(222).lasers, undefined);
+  assert.deepEqual(fans(224).map(f => f.bank), [-2]);
+  const crossing = fans(228);
+  assert.deepEqual(crossing.map(f => f.bank), [-2, 2]);
+  assert.ok(crossing[0].aim > .2 && crossing[1].aim < -.15);
+  assert.ok(fans(232).every(f => Math.abs(f.aim - fixture(at(232), f.bank, 0).x) < .001));
+  assert.deepEqual(fans(245).map(f => f.bank), [0]);
+  assert.equal(fans(256).length, 3);
+  assert.ok(fans(267).every(f => f.width < .001 && f.level > .5));
+  assert.equal(fans(268).length, 0);
+  assert.equal(at(269).lasers, undefined);
+  assert.ok(vocalHead(at(269), 0).strength > 0);
+  for (let beat = 224; beat < 268; beat += .125) {
+    const state = at(beat);
+    assert.equal(state.rig, 0);
+    assert.equal(vocalHead(state, 0).strength, 0);
+    for (const fan of state.lasers!.fans) {
+      assert.ok(Math.abs(fan.aim) + fan.width <= .5);
+      assert.ok(fan.level <= 1 && fan.level > 0);
+      assert.match(fan.tint, /^#[a-f0-9]{6}$/);
+    }
+  }
+});
+
+test('bridge drum catches alternate sides without changing the laser paths on playback or seek', () => {
+  const at = (beat: number, drums = 1) => lighting(cueAt(piece, piece.downbeat + beat * piece.beat),
+    { ...full, drums }).lasers!.fans;
+  const even = at(228), odd = at(229);
+  assert.ok(even[0].accent > even[1].accent && odd[1].accent > odd[0].accent);
+  assert.deepEqual(at(228, 0), even.map(fan => ({ ...fan, accent: 0 })));
+  assert.deepEqual(at(228), even);
+});
+
 test('successive choruses widen, with a contraction before the only full-stage release', () => {
   const count = (t: number) => {
     const s = lighting(cueAt(piece, t), full);

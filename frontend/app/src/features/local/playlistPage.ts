@@ -1,6 +1,14 @@
 import type { Collection } from './savedCollections';
 import type { SpotifyTrack } from './usePlaylist';
 export type PlaylistDetail = Collection & { tracks: SpotifyTrack[] };
+
+/** The player itself rewinds a lone track. Preserve row identity for repeated songs. */
+export function afterTrackEnd<T>(playable: readonly T[], index: number) {
+  if (playable.length < 2 || index < 0 || index >= playable.length) return null;
+  const autoPlay = index + 1 < playable.length;
+  return { track: playable[autoPlay ? index + 1 : 0], autoPlay };
+}
+
 export function playlistPath(id: string | null): string | null {
   const match = /^(album|playlist)\.([A-Za-z0-9]{22})$/.exec(id || '');
   return match ? `${match[1]}/${match[2]}` : null;

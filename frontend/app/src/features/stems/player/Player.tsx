@@ -13,6 +13,7 @@ import { CombinedVisualizerPanel } from './CombinedVisualizerPanel';
 import { settingsForTracks } from './mixerSettings';
 import { changeStemVolume, toggleStemFlag } from './stemVolumeControl';
 import { preloadSceneImages, sceneImageReady } from './visuals/sceneImage';
+import { venueArt } from './visuals/choreo/skins';
 import { resizeVisualizer, canvasVisible } from './visuals/canvas';
 import { createStereoTap, type StereoTap } from './visuals/analysis';
 import { drawSpectrogram, resetSpectrogram } from './visuals/spectrogram';
@@ -159,7 +160,7 @@ export default function Player({
   const groups = useMemo(() => visualizerGroupsFor(choreo), [choreo]);
   const availableVisualizers = useMemo(() => groups.flatMap(group => group.options), [groups]);
   const visualizerLabel = visualizerType === 'choreo' && choreo
-    ? `${choreo.label} · ${choreoSkin.current.label}`
+    ? choreoSkin.current.label
     : availableVisualizers.find(option => option.value === visualizerType)?.label;
   const [trackMuteStates, setTrackMuteStates] = useState<
     Record<string, boolean>
@@ -916,6 +917,11 @@ export default function Player({
           resizeVisualizer(canvas);
           combinedNeedsResize.current = false;
         }
+        // Keep the lights moving over the last backdrop while the new one
+        // decodes. A paused frame also needs to repaint when the plate arrives.
+        if (visualizerType === 'choreo' && !venueArt(skinId, canvas.width / canvas.height).prepare()) {
+          settleUntil = now + 1500;
+        }
         drawCombinedVisualizer(visualizerType, canvas, tracks.flatMap(track => {
           const branch = analysisBranchesRef.current[track.id];
           if (!branch) return [];
@@ -947,19 +953,31 @@ export default function Player({
     };
   }, [amplitudeEnvelopes, amplitudeMaximums, currentPresentationTime, duration, isPlaying, tracks, visualizerType, sceneTravel, visualCanvases, captureOffset, choreo, skinId, lyricsVisible, vocal]);
 
+  const resetSeekVisuals = useCallback(() => {
+    visualCanvases().forEach(canvas => { resetVisualizerState(canvas); resetSpectrogram(canvas); });
+    sceneTravel?.clear();
+    if (combinedCanvas.current) resetCombinedVisualizer(combinedCanvas.current);
+    visualRevision.current++;
+  }, [sceneTravel, visualCanvases]);
+
   useLayoutEffect(() => {
     playbackEnded.current = () => {
       if (hasHandledPlaybackEndRef.current) return;
       hasHandledPlaybackEndRef.current = true;
       stopAllSources();
-      const position = hasNextTrack && onTrackEnd ? 0 : duration;
+      // A recorded performance needs its terminal timestamp. Normal playback
+      // cues the start, preserving scene travel only for a continuing playlist.
+      const preserveEnd = isRecording || replaying;
+      const position = preserveEnd ? duration : 0;
       startOffsetRef.current = position;
       setCurrentTime(position);
       setIsPlaying(false);
-      if (hasNextTrack && onTrackEnd) onTrackEnd();
+      if (preserveEnd) return;
+      if (!hasNextTrack || !onTrackEnd) resetSeekVisuals();
+      onTrackEnd?.();
     };
     return () => { playbackEnded.current = () => {}; };
-  }, [duration, hasNextTrack, onTrackEnd, stopAllSources]);
+  }, [duration, hasNextTrack, isRecording, onTrackEnd, replaying, resetSeekVisuals, stopAllSources]);
 
   useEffect(() => {
     const updateTime = () => {
@@ -1056,10 +1074,7 @@ export default function Player({
 
   const commitSeek = useCallback(
     async (targetTime: number) => {
-      visualCanvases().forEach(canvas => { resetVisualizerState(canvas); resetSpectrogram(canvas); });
-      sceneTravel?.clear();
-      if (combinedCanvas.current) resetCombinedVisualizer(combinedCanvas.current);
-      visualRevision.current++;
+      resetSeekVisuals();
       const clampedTime = Math.max(0, Math.min(targetTime, duration || 0));
 
       if (isPlaying) {
@@ -1071,7 +1086,7 @@ export default function Player({
         setCurrentTime(clampedTime);
       }
     },
-    [duration, isPlaying, schedulePlayback, stopAllSources, sceneTravel, visualCanvases]
+    [duration, isPlaying, schedulePlayback, stopAllSources, resetSeekVisuals]
   );
 
   const handleSeekChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1398,10 +1413,7 @@ export default function Player({
       play:async () => { stopAllSources(); await schedulePlayback(startOffsetRef.current); },
       pause:pausePlayback,
       seek:async position => {
-        visualCanvases().forEach(canvas => { resetVisualizerState(canvas); resetSpectrogram(canvas); });
-        sceneTravel?.clear();
-        if (combinedCanvas.current) resetCombinedVisualizer(combinedCanvas.current);
-        visualRevision.current++;
+        resetSeekVisuals();
         const resume = isPlaying;
         stopAllSources();
         startOffsetRef.current = Math.max(0,Math.min(duration,position));
@@ -1434,7 +1446,7 @@ export default function Player({
       },
     };
     onControls?.(controller);
-  }, [onControls,sceneTravel,visualCanvases,handlePlayPause,applyTempoPitch,record.md5,areTracksReady,currentPlaybackTime,snapshot,stopAllSources,schedulePlayback,pausePlayback,isPlaying,duration,tracks,applyEffectValue,applyStemLevels]);
+  }, [onControls,resetSeekVisuals,handlePlayPause,applyTempoPitch,record.md5,areTracksReady,currentPlaybackTime,snapshot,stopAllSources,schedulePlayback,pausePlayback,isPlaying,duration,tracks,applyEffectValue,applyStemLevels]);
 
   const recordingButtonDisabled = isRecording
     ? !onStopRecording

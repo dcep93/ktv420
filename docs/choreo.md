@@ -24,11 +24,14 @@ The [silent storyboard](http://localhost:5174/choreo-preview.html) uses simulate
 | [1:50 · Lagoon](http://localhost:5174/choreo-preview.html#46/echo) | The outermost upper-left truss throws a warm beam down across the stage toward house right. It rises on syllables and falls between them. The next truss adds a parallel blue beam at 1:54.04. Mute Vocals to see the underlying lights. |
 | [1:56 · Lagoon](http://localhost:5174/choreo-preview.html#48/echo) | Each successive lift brings in another truss from the left, building from one beam to two to three. Earlier beams echo each new lift. All three fade out by 1:58.70, just before the drums bring back the five opening glints at 1:58.956. |
 | [2:00 · Lagoon](http://localhost:5174/choreo-preview.html#51/echo) | The second chorus lights all seven bars and brings in the lower side lights. |
+| [2:26 · Abyss](http://localhost:5174/choreo-preview.html#64/abyss) | The wide beams fade. A mint laser opens from the left truss and the right answers in cyan. The two fans weave and separate, narrow to a gold thread at 2:40, then bloom into three colors before the blackout. |
 | [2:55 · Vesper](http://localhost:5174/choreo-preview.html#76/vesper) | The ceiling settles into a low, nearly dark line. The center fan has the stage to itself. |
 | [3:31 · Garden](http://localhost:5174/choreo-preview.html#91/ny26) | The stage contracts to the center before the full rig opens at 3:34. The extra bank of crossing beams reaches full power at 3:36.782. |
 | [3:49 · Midnight](http://localhost:5174/choreo-preview.html#99/midnight) | The band lights cut out. Only the singing keeps the remaining beams alive. |
 
 ## Shape the rig
+
+The optional `laserBridge` is the beat where the laser solo takes over. The [laser cues](../frontend/app/src/features/stems/player/visuals/choreo/lasers.ts) use beats relative to that entrance. Each row aims the left, right and center projectors and sets the half-width and intensity of each fan. An intensity of zero lets the fixture move in the dark. The drums alternate accents between sides.
 
 The [lighting score](../frontend/app/src/features/stems/player/visuals/choreo/out-of-the-woods.json) uses the current source position so the truss shape and fades survive a seek, a pause or a tempo change.
 
@@ -68,4 +71,6 @@ Try removing `hit` at cue 21 to fade from violet to gold. Raise `reach` to 0.4 t
 
 To register a song, add a JSON score and an entry in [registry.ts](../frontend/app/src/features/stems/player/visuals/choreo/registry.ts). The first matching recording ID or normalized title and artist pair wins. Unregistered tracks hide Choreo and fall back to Highway if they inherit it.
 
-For a new venue, add its ID, label, setting and accent colors to [skins.ts](../frontend/app/src/features/stems/player/visuals/choreo/skins.ts). Keep scenery in [stage.ts](../frontend/app/src/features/stems/player/visuals/choreo/stage.ts), fixture motion in [motion.ts](../frontend/app/src/features/stems/player/visuals/choreo/motion.ts) and light rendering in [lights.ts](../frontend/app/src/features/stems/player/visuals/choreo/lights.ts). The backdrop is cached per canvas, size and skin. Run `npm test` to check score validation, seeking, stem response and rendering across viewport shapes.
+For a new venue, add its ID, name and accent colors to [skins.ts](../frontend/app/src/features/stems/player/visuals/choreo/skins.ts). In [venues](../frontend/app/src/assets/venues), save a landscape WebP named after the ID, a tall version in `portrait/` and a 192 × 96 preview in `thumbs/`. Keep the floor about 79% down the frame and leave open space in the center for the rig. Fox Theatre reuses the existing Rock Show proscenium.
+
+[stage.ts](../frontend/app/src/features/stems/player/visuals/choreo/stage.ts) caches the static scenery per canvas, size and venue. Keep fixture motion in [motion.ts](../frontend/app/src/features/stems/player/visuals/choreo/motion.ts) and light rendering in [lights.ts](../frontend/app/src/features/stems/player/visuals/choreo/lights.ts). Run `npm test` to check score validation, seeking, stem response and rendering across viewport shapes.

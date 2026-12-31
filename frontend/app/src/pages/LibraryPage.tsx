@@ -2,6 +2,7 @@ import { saveLyrics } from '../features/local/lyricStorage';
 import { SceneTravel } from '../features/stems/player/visuals/sceneTravel';
 import { PlaylistTools } from './PlaylistTools';
 import { matchesStatus } from '../features/local/playlistFilter';
+import { afterTrackEnd } from '../features/local/playlistPage';
 import { recentTracks, rememberPosition } from '../features/local/recents';
 import { collectionLink } from '../features/local/savedCollections';
 import { separationStatus, separationProgressLabel } from '../features/local/separationStatus';
@@ -352,12 +353,15 @@ export default function LibraryPage() {
   const onPlaybackError = useCallback((message: string) => {
     sceneTravel.clear();setError(message);
   }, [sceneTravel]);
-  const navigateTrack = (offset: number) => {
-    const next = playbackTracks[selectedIndex + offset];
+  const navigateTrack = (next: typeof playbackTracks[number], play = true) => {
     if (!next || recording) return;
 
-    sceneTravel.bridge();
-    loadedRevision.current = ''; setRecord(null); setSelected(next.id); setSelectedRowIndex(next.rowIndex); setAutoPlay(true); syncTrackUrl(next.id, true, next.rowIndex);
+    if (play) sceneTravel.bridge();
+    loadedRevision.current = ''; setRecord(null); setSelected(next.id); setSelectedRowIndex(next.rowIndex); setAutoPlay(play); syncTrackUrl(next.id, true, next.rowIndex);
+  };
+  const onTrackEnd = () => {
+    const next = afterTrackEnd(playbackTracks, selectedIndex);
+    if (next) navigateTrack(next.track, next.autoPlay);
   };
   const allDisplayTracks: (Omit<LocalTrack, 'status'> & { status: LocalTrack['status'] | 'missing' })[] = spotify.tracks.map(item => tracks.find(track => track.id === `spotify-${item.trackId}`) || {
       id: `spotify-${item.trackId}`, title: item.trackName, artist: item.trackArtist, createdAt: 0,
@@ -588,11 +592,11 @@ export default function LibraryPage() {
         tempoSupported
         onPlaybackError={onPlaybackError}
         hasPreviousTrack={!recording && selectedIndex > 0} hasNextTrack={!recording && selectedIndex >= 0 && selectedIndex < playbackTracks.length - 1}
-        onPreviousTrack={() => navigateTrack(-1)} onNextTrack={() => navigateTrack(1)} onTrackEnd={() => navigateTrack(1)}
+        onPreviousTrack={() => navigateTrack(playbackTracks[selectedIndex - 1])} onNextTrack={() => navigateTrack(playbackTracks[selectedIndex + 1])} onTrackEnd={spotify.replay ? undefined : onTrackEnd}
         autoPlayOnReady={autoPlay} onAutoPlayOnReadyHandled={() => setAutoPlay(false)} trackMetadata={activeTrack.metadata} isRecording={recording}
         onStartRecording={startRecording} onStopRecording={stopRecording} onRecordingEvent={recordEvent} onRegisterRecordingFlush={callback => { flush.current = callback; }} /></div>
       {!spotify.replay && selectedIndex>=0 && selectedIndex+1<playbackTracks.length && <details className="iframe-player-exports queue"><summary>Up next · {playbackTracks[selectedIndex+1].title}</summary>
-        {playbackTracks.slice(selectedIndex+1).map((track,i)=><button key={track.rowIndex} disabled={recording||mp3Export.busy} onClick={()=>navigateTrack(i+1)}>{track.title} · {track.artist}</button>)}
+        {playbackTracks.slice(selectedIndex+1).map(track=><button key={track.rowIndex} disabled={recording||mp3Export.busy} onClick={()=>navigateTrack(track)}>{track.title} · {track.artist}</button>)}
       </details>}
       <details className="iframe-player-exports"><summary>Export audio</summary>{record.files.map(file => <button key={file.path}
         onClick={() => downloadBlob(file.blob, `${activeTrack.title}-${file.name}`)}>{file.name.replace(/\.(wav|mp3)$/i, '')}</button>)}</details>

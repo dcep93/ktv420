@@ -1,6 +1,7 @@
 {
   "bpm": 92,
   "downbeat": 0.26,
+  "laserBridge": 224,
   "relight": {"blackout": 8, "left": 11, "center": 9, "right": 13},
   "flight": {
     "pickup": 110.15,

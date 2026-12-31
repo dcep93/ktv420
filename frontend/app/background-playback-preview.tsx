@@ -23,7 +23,7 @@ export function Preview() {
     <output>Track {index+1} of 3 · {playing?'Playing':ready?'Paused':'Loading'}{index===2&&ready&&!playing?' · Final track reached':''}</output>
     <Player key={index} record={records[index]} title={`Fixture track ${index+1}`} masterVolume={0} tempoSupported
       initialSettings={settings} onControls={onControls} autoPlayOnReady={index>0} hasNextTrack={index<2}
-      onTrackEnd={()=>setIndex(value=>value+1)} combinedVisualizerExpanded={false} onCombinedVisualizerExpandedChange={()=>{}} />
+      onTrackEnd={index<2?()=>setIndex(value=>value+1):undefined} combinedVisualizerExpanded={false} onCombinedVisualizerExpandedChange={()=>{}} />
   </main>;
 }
 createRoot(document.getElementById('root')!).render(<Preview/>);

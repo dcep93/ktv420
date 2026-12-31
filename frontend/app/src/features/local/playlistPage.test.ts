@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { playlistPath, playlistIndex, localPlaylistLink, localCatalogLink, playlistViewUrl } from './playlistPage';
+import { afterTrackEnd, playlistPath, playlistIndex, localPlaylistLink, localCatalogLink, playlistViewUrl } from './playlistPage';
+
+test('playable rows advance automatically, then cue the first occurrence paused', () => {
+  const rows = [{ id: 'a', rowIndex: 1 }, { id: 'b', rowIndex: 4 }, { id: 'a', rowIndex: 7 }];
+  assert.deepEqual(afterTrackEnd(rows, 0), { track: rows[1], autoPlay: true });
+  assert.deepEqual(afterTrackEnd(rows, 1), { track: rows[2], autoPlay: true });
+  assert.deepEqual(afterTrackEnd(rows, 2), { track: rows[0], autoPlay: false });
+});
+test('single tracks rewind in place and missing selections never trigger navigation', () => {
+  assert.equal(afterTrackEnd(['only'], 0), null);
+  assert.equal(afterTrackEnd(['a', 'b'], -1), null);
+  assert.equal(afterTrackEnd([], -1), null);
+});
+
 test('standalone links validate collection kind and ID, preserving extension selection', () => {
   assert.equal(playlistPath('album.19cvoEE5d3pMkxLFL5TsAG'), 'album/19cvoEE5d3pMkxLFL5TsAG');
   assert.equal(playlistPath('playlist.4TrVrTU7ApdakGlWdRGxu3'), 'playlist/4TrVrTU7ApdakGlWdRGxu3');

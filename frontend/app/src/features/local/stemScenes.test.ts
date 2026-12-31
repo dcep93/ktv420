@@ -7,7 +7,7 @@ import { supportsVisualizer, visualizerForSong, visualizerOptions } from '../ste
 import { drawChoreo, paintChoreo, resetChoreo } from '../stems/player/visuals/choreo/render';
 import { registeredChoreo } from '../stems/player/visuals/choreo/registry';
 import { stage } from '../stems/player/visuals/choreo/stage';
-import { skins, type SkinId } from '../stems/player/visuals/choreo/skins';
+import { skins, venueArt, type SkinId } from '../stems/player/visuals/choreo/skins';
 import { validSnapshot } from './recording';
 
 function voice(name: string, amplitude = .2): StemVoice {
@@ -51,6 +51,7 @@ function surface(width: number, height: number) {
   let operations = 0, depth = 0, marks = 0;
   const context = new Proxy({}, {
     get(_target, key) {
+      if (key === 'canvas') return { width, height };
       if (key === 'createLinearGradient' || key === 'createRadialGradient') return (...args: number[]) => {
         args.forEach(value => assert.ok(Number.isFinite(value))); operations++;
         return { addColorStop() { operations++; } };
@@ -397,12 +398,20 @@ test('Scuba keeps the moray in the wreck opening when the viewport changes shape
   }
 });
 
-test('each venue has a distinct, repeatable backdrop independent of the performance', () => {
+test('each venue has a distinct, repeatable backdrop independent of the performance', t => {
+  const plates = skins.map(({ id }) => {
+    const plate = { naturalWidth: 1774, naturalHeight: 887 } as HTMLImageElement;
+    t.mock.method(venueArt(id), 'read', () => plate);
+    return plate;
+  });
   const s = surface(1600, 1000);
   const paths: number[] = [];
   const ctx = new Proxy(s.canvas.getContext('2d')!, {
     get(target, key) {
-      if (key === 'lineTo' || key === 'fillRect') return (...values: number[]) => paths.push(...values);
+      if (key === 'drawImage') return (plate: HTMLImageElement, ...values: number[]) => {
+        assert.ok(values.every(Number.isFinite));
+        paths.push(plates.indexOf(plate), ...values);
+      };
       return Reflect.get(target, key);
     },
   });
@@ -410,7 +419,7 @@ test('each venue has a distinct, repeatable backdrop independent of the performa
     paths.length = 0;
     stage(ctx, 1600, skin);
     assert.equal(s.read().depth, 0);
-    assert.ok(paths.length > 0);
+    assert.equal(paths[0], skins.findIndex(item => item.id === skin));
     return paths.slice();
   };
   const shots = skins.map(({ id }) => backdrop(id));
@@ -429,8 +438,9 @@ test('all Choreo skins render every figure on portrait, mixer and Watch canvases
       paintChoreo(s.canvas, score, f.start + f.duration / 2, { drums: 1, bass: .5, vocals: .8, other: .7 }, skin);
       const { depth, operations, marks } = s.read();
       assert.equal(depth, 0, f.name);
-      // Include the scenery and all seven moving banks in the Canvas fallback budget.
-      assert.ok(operations < 42000 && marks > 500, `${f.name} (${skin}, ${width}px) drew ${marks} marks in ${operations} operations`);
+      // The static scenery is now a single image. Count the fixtures in
+      // isolation so an empty performance cannot pass on scenery alone.
+      assert.ok(operations < 42000 && marks > 100, `${f.name} (${skin}, ${width}px) drew ${marks} marks in ${operations} operations`);
     }
   }
 });
@@ -457,7 +467,9 @@ test('paused Choreo can switch skins, mute and restore the same lighting cue wit
   for (const [index, { id }] of skins.entries()) {
     const before = poses[index];
     assert.ok(before.length > 0);
-    for (const other of poses.slice(0, index)) assert.notDeepEqual(before, other, id);
+    // Venues can share a rig layout. Pausing and changing venue must not
+    // advance that rig or leave the previous positioning in the cache.
+    draw(skins[(index + 1) % skins.length].id);
     assert.deepEqual(draw(id), before, id);
     assert.notDeepEqual(draw(id, false), before, id);
     assert.deepEqual(draw(id), before, id);

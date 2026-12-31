@@ -36,7 +36,7 @@ export type Figure = {
 };
 export type ChoreoScore = {
   duration: number; figures: Figure[]; beat: number; downbeat: number;
-  rig: ReturnType<typeof compileRig>; flight?: Flight;
+  rig: ReturnType<typeof compileRig>; flight?: Flight; laserBridge?: number;
 };
 
 function object(value: unknown): Record<string, unknown> {
@@ -76,7 +76,7 @@ function compileFlight(value: unknown, duration: number) {
 export type Flight = ReturnType<typeof compileFlight>;
 
 export function compileScore(data: unknown): ChoreoScore {
-  const { figures, bpm, downbeat, moves, lines, relight, flight } = object(data);
+  const { figures, bpm, downbeat, moves, lines, relight, flight, laserBridge } = object(data);
   if (!Array.isArray(figures) || !figures.length) throw Error('Choreo requires a nonempty figures array');
   const beat = 60 / number(bpm, 1, 500);
   const pickup = number(downbeat, 0, Infinity);
@@ -131,11 +131,16 @@ export function compileScore(data: unknown): ChoreoScore {
   return {
     duration, figures: timeline, beat, downbeat: number(pickup, 0, duration),
     rig: compileRig(moves, lines, relight),
+    laserBridge: laserBridge === undefined ? undefined : number(laserBridge, 0, (duration - pickup) / beat),
     flight: flight === undefined ? undefined : compileFlight(flight, duration),
   };
 }
 
 export const mix = (a: number, b: number, u: number) => a + (b - a) * u;
+export function mixColor(a: string, b: string, t: number) {
+  return '#' + [1, 3, 5].map(i => Math.round(mix(parseInt(a.slice(i, i + 2), 16),
+    parseInt(b.slice(i, i + 2), 16), t)).toString(16).padStart(2, '0')).join('');
+}
 export const clamp = (x: number) => Math.min(1, Math.max(0, x));
 export const smooth = (x: number) => x * x * (3 - 2 * x);
 export const tau = Math.PI * 2;
@@ -161,6 +166,7 @@ export function cueAt(score: ChoreoScore, time: number) {
   const split = lead ** 3 * (4 - 3 * lead);
   const cut = figure.hit && figure.pattern === 'split';
   const travel = cut ? 1 : smooth(clamp(u / (figure.hit ? .34 : .88)));
-  return { figure, previous, beat, u, fade, travel, split, time, flight: score.flight, rig: score.rig(beat, time) };
+  const laserBeat = score.laserBridge === undefined ? undefined : beat - score.laserBridge;
+  return { figure, previous, beat, u, fade, travel, split, time, flight: score.flight, laserBeat, rig: score.rig(beat, time) };
 }
 export type Cue = ReturnType<typeof cueAt>;

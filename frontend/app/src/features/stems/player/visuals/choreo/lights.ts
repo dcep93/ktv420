@@ -1,7 +1,8 @@
 import { beam, pool, stageHaze } from '../stageLight';
 import { seed } from '../stemScene';
 import { deckHead, fixture, fixtureGel, sideHead, vocalHead, type Lighting } from './motion';
-import { clamp, mix, palettes, smooth, tau } from './score';
+import { clamp, mix, mixColor, palettes, smooth, tau } from './score';
+import { paintLaser } from './lasers';
 import { floor, layout } from './stage';
 import { skins, type SkinId } from './skins';
 
@@ -95,9 +96,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   }
   const colors = next.map((color, i) => {
     if (old === next || fade === 1) return color;
-    const channels = [1, 3, 5].map(k => Math.round(mix(parseInt(old[i].slice(k, k + 2), 16),
-      parseInt(color.slice(k, k + 2), 16), fade)).toString(16).padStart(2, '0'));
-    return '#' + channels.join('');
+    return mixColor(old[i], color, fade);
   });
   const spread = Math.min(span * .076, 97);
   const wide = smooth(clamp((s.power - .25) / .54)) * rig * s.wings;
@@ -244,20 +243,32 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     const x = mid + span * center.x;
     const tilt = center.tilt * Math.min(1, 1700 / span);
     const gel = fixtureGel(s, b, 0);
+    const laser = s.lasers?.fans.find(fan => fan.bank === b);
     c.save();
     // Let the lenses and LED strip flash without blinking the steel and cables.
     let heldBar = b === 0 ? .56 * (1 - s.drift) * (1 - (s.flight?.amount ?? 0)) : Math.min(.46, center.strength * 1.6);
     if (s.bells?.bank === b) {
       heldBar = .32 * smooth(clamp(Math.min(s.bells.age - .5, 4 - s.bells.age) * 3));
     }
-    c.globalAlpha = mix(clamp(center.strip * 3 + center.strength), heldBar, s.still);
-    truss(c, x, center.y, span * .124, tilt, unit, colors[gel], center.strip);
+    const light = laser?.level ?? 0;
+    c.globalAlpha = Math.max(light, mix(clamp(center.strip * 3 + center.strength), heldBar, s.still));
+    truss(c, x, center.y, span * .124, tilt, unit, laser?.tint ?? colors[gel], center.strip + light * .13);
     c.restore();
     for (let i = -2; i <= 2; i++) {
       const head = i === 0 ? center : fixture(s, b, i);
       const dx = span * (head.x - center.x);
       const origin = x + dx * Math.cos(tilt);
       const top = head.y + dx * Math.sin(tilt) + unit * .022;
+      if (i === 0 && laser) {
+        const target = mid + span * laser.aim;
+        const scan = target + span * laser.width * laser.scan;
+        housing(c, origin, top, Math.atan2(origin - target, waterline - top), unit * .011);
+        paintLaser(c, laser, origin, top, target, waterline, span, bass);
+        lens(c, origin, top, unit * .009, laser.tint, light * (1 + .35 * laser.accent));
+        landing(scan, laser.tint, light * (.48 + .37 * laser.accent), spread * .61);
+        landing(target, laser.tint, light * .26, spread * .46);
+        continue;
+      }
       const end = mid + span * head.aim;
       const channel = i === 0 ? gel : fixtureGel(s, b, i);
       const tint = colors[channel];
