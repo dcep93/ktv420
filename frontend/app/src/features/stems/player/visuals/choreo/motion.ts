@@ -1,7 +1,7 @@
 import { clamp, mix, smooth, tau, type Cue, type Figure, type Levels } from './score';
 import { flightAt } from './flight';
 
-export type Articulation = { attack: number; phrase: number };
+export type Articulation = { attack?: number; phrase?: number; vocalsEnabled?: boolean };
 
 // Each entrance has a definite attack and takes one beat to finish opening.
 function fadeUp(age: number) {
@@ -48,18 +48,19 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const quarter = Math.exp(-12 * (beat - Math.floor(beat)));
   const eighth = Math.exp(-16 * (beat - Math.floor(beat * 2) / 2));
   const still = mix(heldPattern(previous.pattern), heldPattern(figure.pattern), travel);
+  const drift = mix(Number(previous.pattern === 'drift'), Number(figure.pattern === 'drift'), fade);
   // A soft pulse crests on the beat across the whole roof. Between beats
   // the winches and pans keep moving independently of drum transients.
   const pulsed = mix(Number(previous.pulse !== undefined), Number(figure.pulse !== undefined), fade);
-  const wave = .5 + .5 * Math.cos(phase * (figure.doubleTime ? 2 : 1));
-  const pulse = mix(previous.pulse ?? 0, figure.pulse ?? 0, fade) * wave ** 2 * clamp(drums * 6);
-  const attack = live ? gain('drums', live.attack) : drums ** 2;
+  const pulseAt = (f: Figure) => (f.pulse ?? 0) * (.5 + .5 * Math.cos(phase * (f.doubleTime ? 2 : 1))) ** 2;
+  const pulse = mix(pulseAt(previous), pulseAt(figure), fade) * clamp(drums * 6);
+  const attack = live?.attack === undefined ? drums ** 2 : gain('drums', live.attack);
   const reactive = clamp(Math.max(attack * 1.62, drums * (.16 + .91 * eighth + .55 * quarter)));
   // In a held passage only the start of a bar gets a soft pulse. Written
   // hits take over both triggers so a quieter attack cannot re-open them.
   const written = shutterPulse(cue.time, figure.shutters);
   const footlights = (shutterPulse(cue.time, figure.footlights) ?? 0) * clamp(gain('vocals') * 6);
-  const flight = flightAt(cue.flight, cue.time, gain('vocals'));
+  const flight = flightAt(cue.flight, cue.time, gain('vocals'), gain('vocals', 1) > 0 && (live?.vocalsEnabled ?? levels.vocals > 0));
   const bar = Math.exp(-4 * (beat - 4 * Math.floor(beat / 4)));
   const strike = written === undefined
     ? (1 - pulsed) * mix(reactive, Math.min(.16, .32 * drums * bar), still)
@@ -68,6 +69,9 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const power = mix(previous.power, figure.power, fade);
   const rig = mix(previous.rig, figure.rig, fade);
   const reach = mix(previous.reach, figure.reach, fade);
+  const changing = (previous.pattern === 'drift') !== (figure.pattern === 'drift');
+  const regularReach = changing ? (previous.pattern === 'drift' ? figure : previous).reach : reach;
+  const pairReach = changing ? (previous.pattern === 'drift' ? previous : figure).reach : reach;
   const wings = reveal(reach, .62, .34);
   const wash = reveal(reach, .22, .62);
   const pan = mix(previous.pan, figure.pan, travel);
@@ -76,15 +80,12 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   // stem silences the written figure, not a dip between successive attacks.
   const bells = figure.bells && other > 0
     ? { bank: figure.bells.bank, age: beat - figure.bells.beat } : undefined;
-  return { cue, power, rig, reach, wings, wash, pan, phase, breath, pulse, pulsed, step, strike, footlights,
-    vocals, phrase, bass, other, climax, still, bells, flight };
+  return { cue, power, rig, reach, regularReach, pairReach, wings, wash, pan, phase, breath, pulse, pulsed, step, strike, footlights,
+    vocals, phrase, bass, other, climax, still, drift, bells, flight };
 }
 export type Lighting = ReturnType<typeof lighting>;
 
 export function fixtureGel(s: Lighting, bank: number, lamp: number) {
-  const fan = s.flight?.fans.find(item => item.bank === bank);
-  if (fan) return fan.gel;
-  if (s.cue.figure.pattern === 'drift') return lamp ? 0 : bank < 0 ? 2 : 1;
   if (s.bells?.bank === bank) return 0;
   // On the vocal entrance, flank the pale center with matching lavender.
   if (bank === 0 && Math.abs(lamp) === 1 && s.cue.figure.color === 'lilac') return 1;
@@ -103,10 +104,11 @@ function pose(pattern: Figure['pattern'], b: number, i: number, s: Lighting) {
   switch (pattern) {
     case 'still': return { aim: x + i * (.009 * breath - .003), zoom: .64, level: 1 };
     case 'drift': {
-      // Two banks pass through one another over eight bars. Only their
-      // footprints move across the floor, leaving both origins on the rig.
-      const spacing = .18 - .82 * Math.sin(phase / 32);
-      return { aim: b * .135 * spacing + i * (.034 + .05 * breath), zoom: i ? .43 : .62, level: i ? .64 : 1 };
+      // The low pairs pass through one another. The outboard chimes
+      // keep their own pools well clear of the crossing.
+      const spacing = d === 2 ? .94 : .18 - .82 * Math.sin(phase / 32);
+      const offset = d === 2 ? .039 : .047 + .027 * breath;
+      return { aim: b * .135 * spacing + i * offset, zoom: i ? .49 : .65, level: i ? .8 : 1 };
     }
     case 'solitary': return { aim: x * .18 + .096 * sway, zoom: .56, level: d ? .05 : 1 };
     case 'duet': return { aim: side * (.15 + .13 * sway) + i * .052 * open,
@@ -140,20 +142,20 @@ export function fixture(s: Lighting, bank: number, lamp: number) {
   const note = mix(Math.abs(bank) <= 1 ? vocals : other, .35 * s.bass + .25 * other, s.pulsed) * (1 - still);
   const chase = .5 + .5 * Math.cos(phase / 4 - Math.abs(bank * 5 + lamp) * .81);
   const dimmer = mix(a.level, b.level, cue.fade);
-  const drift = cue.figure.pattern === 'drift';
-  // One pearl lamp, its blue partner, then the two pairs flanking them.
+  // Crossfade whole groups when leaving the chorus. Each pair keeps its
+  // original color channel so the gel can dissolve along with the light.
   const threshold = Math.abs(bank) !== 1 || Math.abs(lamp) > 1 ? Infinity :
-    lamp === 0 ? (bank < 0 ? -.06 : .12) : lamp === bank ? .205 : .27;
-  const entering = drift && cue.previous.reach <= threshold && cue.figure.reach >= threshold + .06;
-  const active = entering ? fadeUp(cue.elapsedBeats) : reveal(s.reach, drift ? threshold : roof[Math.abs(bank)][Math.abs(lamp)]);
+    lamp === 0 ? -.06 : lamp === bank ? .07 : .165;
+  const active = mix(reveal(s.regularReach, roof[Math.abs(bank)][Math.abs(lamp)]), reveal(s.pairReach, threshold), s.drift);
   const entry = bank === 0 && fades ? fades[lamp + 1] : undefined;
   const lampGain = entry !== undefined ? fadeUp(cue.beat - entry) :
     cue.figure.pattern === 'still' ? fadeUp(cue.beat) : 1;
   // The three inner heads of one neighboring bar enter from the inside
   // out at +0.5, +1 and +1.5 beats. Each dies away in the same order.
   const bellAge = s.bells?.bank === bank && Math.abs(lamp) <= 1
-    ? s.bells.age - (1 + .5 * bank * lamp) : undefined;
-  const bell = bellAge === undefined ? 0 : fadeUp(bellAge) * (1 - reveal(bellAge, 1, 1.45));
+    ? s.bells.age - (1 + .5 * Math.sign(bank) * lamp) : undefined;
+  const bell = bellAge === undefined ? 0 : fadeUp(bellAge) * (1 - reveal(bellAge, 1, 1.45)) *
+    (Math.abs(bank) === 2 ? .58 * reveal(bellAge, 0, .22) : 1);
   const solo = 1 - reveal(s.reach, .1, .22);
   const focus = (1 - still) * (1 - reveal(mix(cue.previous.reach, cue.figure.reach, cue.travel), .1, .22));
   const beatBank = Math.abs(Math.floor(step / 2)) % 4;
@@ -163,7 +165,7 @@ export function fixture(s: Lighting, bank: number, lamp: number) {
   const strip = (.19 + power * (.23 + .39 * dimmer + .24 * note) + accent) * (1 - solo * .9);
   // The accompaniment shapes B's footprint. When the bass enters, the
   // outer pair carries its sustain without steering or chasing the vocal.
-  const held = dimmer * (power + (lamp ? .4 : .85) * strike) + (lamp || drift ? .1 * s.bass : 0);
+  const held = dimmer * (power + (lamp ? .4 : .85) * strike) + mix(lamp ? .1 : 0, .045, s.drift) * s.bass;
   const swell = lamp === 0 ? still * (.16 * other + .25 * s.bass) : 0;
   const head = {
     x: bank * .135 + lamp * .024,
@@ -174,16 +176,14 @@ export function fixture(s: Lighting, bank: number, lamp: number) {
     strength: rig * (active * lampGain * (mix(beam, held, still) + s.pulse) + .38 * bell),
     strip: active * rig * (mix(strip, .025 * lampGain + .72 * strike, still) + .84 * s.pulse),
   };
+  if (cue.split) {
+    const target = pose('split', bank, lamp, s);
+    head.aim = mix(head.aim, target.aim, cue.split);
+    head.width = mix(head.width, target.zoom * (.74 + .38 * note + .22 * breath), cue.split);
+  }
   if (s.flight) {
-    const { fans, amount } = s.flight;
-    const fan = fans.find(item => item.bank === bank);
-    const level = fan && Math.abs(lamp) <= fan.radius ? fan.level * (1 - .17 * Math.abs(lamp)) : 0;
-    if (fan) {
-      head.aim = mix(head.aim, fan.aim + lamp * fan.spread, amount);
-      head.width = mix(head.width, lamp ? .38 : .57, amount);
-    }
-    head.strength = mix(head.strength, level, amount);
-    head.strip = mix(head.strip, .46 * level, amount);
+    head.strength *= 1 - s.flight.amount;
+    head.strip *= 1 - s.flight.amount;
   }
   return head;
 }
@@ -209,10 +209,15 @@ export function vocalHead(s: Lighting, index: number) {
 
 // Pairs of heads on vertical booms swivel in opposition to the roof.
 export function sideHead(s: Lighting, side: number, index: number) {
+  const y = 442 + 71 * index;
+  if (side === -1 && s.flight) {
+    const ribbon = s.flight.ribbons.find(r => r.index === index);
+    if (ribbon) return { x: -.519, y, aim: .54, top: y - ribbon.lift, strength: ribbon.level * s.flight.amount };
+  }
   const u = index / 4;
   const swing = Math.sin(s.phase / 16 - u * .79);
   return {
-    x: side * .519, y: 442 + 71 * index,
+    x: side * .519, y,
     aim: side * (.04 + .42 * swing - .19 * u) + .17 * s.pan,
     top: 65 + 295 * u + 94 * Math.cos(s.phase / 12 + u),
     strength: reveal(s.reach, .62 + .07 * (4 - index)) * s.rig *

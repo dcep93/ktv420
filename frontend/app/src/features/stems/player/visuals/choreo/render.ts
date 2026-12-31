@@ -4,7 +4,7 @@ import { lights } from './lights';
 import { defaultSkin, type SkinId } from './skins';
 import { backdrop } from './stage';
 import { createMusicalMotion, musicalPulse, updateMusicalMotion, type MusicalMotion } from '../musicalMotion';
-import type { StemVoice } from '../stemScene';
+import { stemRole, type StemVoice } from '../stemScene';
 
 const states = new WeakMap<HTMLCanvasElement, { motion: MusicalMotion; enabled: number }>();
 
@@ -29,10 +29,13 @@ export function drawChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, voices
   const drums = state.gestures.drums;
   const attack = drums.count && drums.lastHit === state.time
     ? drums.strengths[drums.count - 1] : musicalPulse(state, 'drums', 17);
+  // Keep the airborne gesture alive through the rests between words.
+  // Explicit mute/solo still returns the stage to the instrumental lights.
+  const vocalsEnabled = voices.some(v => v.audible && (v.input || stemRole(v.name, v.input) === 'vocals'));
   paintChoreo(canvas, score, time, {
     ...state.levels,
     vocals: state.vocalLight,
-  }, skin, { attack, phrase: state.levels.vocals });
+  }, skin, { attack, phrase: state.levels.vocals, vocalsEnabled });
 }
 
 export function paintChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, time: number, input: Levels, skin: SkinId = defaultSkin, live?: Articulation) {

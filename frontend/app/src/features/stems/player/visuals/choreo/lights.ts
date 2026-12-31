@@ -126,9 +126,11 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
 
   // Fixed side booms. The housings pivot, but their anchors never fly.
   for (const side of [-1, 1]) {
-    if (!s.wings) continue;
+    const flight = side === -1 ? s.flight : undefined;
+    const railLight = Math.max(s.wings, flight?.amount ?? 0);
+    if (!railLight) continue;
     c.save();
-    c.globalAlpha = s.wings;
+    c.globalAlpha = railLight;
     const rail = mid + side * span * .519;
     c.fillStyle = '#111122';
     c.fillRect(rail - .009 * unit, 409, .018 * unit, floor - 409);
@@ -138,9 +140,24 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     for (let i = 0; i < 5; i++) {
       const head = sideHead(s, side, i);
       const x = mid + head.x * span, target = mid + head.aim * span;
-      const channel = i % 3 === 0 ? 1 : 0;
-      shaft(x, head.y, target, head.top, spread * .62, channel, head.strength);
-      if (head.strength > .003) housing(c, x, head.y, Math.atan2(x - target, head.top - head.y), .013 * unit);
+      const channel = flight ? Math.floor(i / 2) : i % 3 === 0 ? 1 : 0;
+      const angle = Math.atan2(x - target, head.top - head.y);
+      if (flight) {
+        if (head.strength < .003) continue;
+        // A floor-projected cone would flatten as it passes through
+        // horizontal. Turn the whole optical axis with the side fixture.
+        const length = Math.hypot(target - x, head.top - head.y);
+        c.save();
+        c.translate(x, head.y);
+        c.rotate(angle);
+        const width = spread * (1.15 + (head.y - head.top) / 480);
+        beam(c, 0, 0, 0, length, width, colors[channel], head.strength, true);
+        beam(c, 0, 0, 0, length, spread * .26, colors[channel], head.strength * .67, true);
+        c.restore();
+      } else {
+        shaft(x, head.y, target, head.top, spread * .62, channel, head.strength);
+      }
+      if (head.strength > .003) housing(c, x, head.y, angle, .013 * unit);
       lens(c, x, head.y, .008 * unit, colors[channel], head.strength * 1.6);
     }
   }
@@ -245,11 +262,10 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     const gel = fixtureGel(s, b, 0);
     c.save();
     // Let the lenses and LED strip flash without blinking the steel and cables.
-    let heldBar = b === 0 && figure.pattern !== 'drift' && !s.flight ? .56 : Math.min(.46, center.strength * 1.6);
+    let heldBar = b === 0 ? .56 * (1 - s.drift) * (1 - (s.flight?.amount ?? 0)) : Math.min(.46, center.strength * 1.6);
     if (s.bells?.bank === b) {
       heldBar = .32 * smooth(clamp(Math.min(s.bells.age - .5, 4 - s.bells.age) * 3));
     }
-    if (s.flight) heldBar = mix(heldBar, clamp(center.strength * 1.75), s.flight.amount);
     c.globalAlpha = mix(clamp(center.strip * 3 + center.strength), heldBar, s.still);
     truss(c, x, center.y, span * .124, tilt, unit, colors[gel], center.strip);
     c.restore();

@@ -88,7 +88,7 @@ const nearby = new Set<HTMLCanvasElement>();
 function paintThumbnail(canvas: HTMLCanvasElement) {
   if (canvas.dataset.skin === skin) return;
   const t = Number(canvas.dataset.time);
-  paintChoreo(still, score, t, levels(t), skin);
+  paintChoreo(still, score, t, levels(t), skin, { vocalsEnabled: true });
   canvas.getContext('2d')!.drawImage(still, 0, 0);
   canvas.dataset.skin = skin;
 }
@@ -169,7 +169,7 @@ const choices = skins.map(({ id, label, colors, setting }) => {
 });
 
 function draw() {
-  paintChoreo(stage, score, time, levels(time, true), skin);
+  paintChoreo(stage, score, time, levels(time, true), skin, { vocalsEnabled: vocals.checked });
   scrub.value = String(time);
   clock.textContent = timestamp(time) + ' / ' + timestamp(duration);
   const { figure } = cueAt(score, time);

@@ -62,8 +62,8 @@ function compileFlight(value: unknown, duration: number) {
   }
   const start = mark(pickup);
   const words = gestures.map(row => {
-    if (!Array.isArray(row) || row.length !== 3) throw Error('Expected time, aim and spread');
-    return { time: mark(row[0]), aim: number(row[1], -.5, .5), spread: number(row[2], 0, .2) };
+    if (!Array.isArray(row) || row.length !== 3) throw Error('Expected time, resting height and lift');
+    return { time: mark(row[0]), rest: number(row[1], 0, 300), lift: number(row[2], 1, 300) };
   });
   if (!words.some(word => word.time === pair)) throw Error('Expected a paired gesture');
   const layers = lifts.map(row => {
@@ -113,7 +113,7 @@ export function compileScore(data: unknown): ChoreoScore {
         name: f.name, start, duration: seconds,
         pulse: f.pulse === undefined ? undefined : number(f.pulse, 0, 1), doubleTime: f.doubleTime === true,
         shutters: accents(f.shutters), footlights: accents(f.footlights),
-        bells: f.bells ? { bank: f.bells === 'left' ? -1 : 1, beat: firstBeat } : undefined,
+        bells: f.bells ? { bank: (f.bells === 'left' ? -1 : 1) * (f.pattern === 'drift' ? 2 : 1), beat: firstBeat } : undefined,
         pattern: f.pattern as Figure['pattern'], color: f.color as Figure['color'],
         rig: number(f.rig ?? 1, 0, 1),
         reach: number(f.reach ?? 1, 0, 1),
@@ -153,11 +153,13 @@ export function cueAt(score: ChoreoScore, time: number) {
   const beat = (time - score.downbeat) / score.beat;
   // A snap cue opens the shutters on the downbeat. The motors still have to travel.
   const fade = figure.hit ? 1 : smooth(clamp(u / .72));
-  // Cut directly between the folded and open beams. The trusses keep
-  // travelling on their own clock, even across a shutter change.
-  const cut = figure.hit && (figure.pattern === 'split' || figure.pattern === 'drift' || previous.pattern === 'drift');
+  // Move the already lit heads into the split during the last part of
+  // the fold. Save the extra lamps and the full accent for the landing.
+  const next = figures[low + 1];
+  const lead = next?.pattern === 'split' && next.hit ? clamp(1 - (next.start - time) / (.44 * score.beat)) : 0;
+  const split = lead ** 3 * (4 - 3 * lead);
+  const cut = figure.hit && figure.pattern === 'split';
   const travel = cut ? 1 : smooth(clamp(u / (figure.hit ? .34 : .88)));
-  const elapsedBeats = (time - figure.start) / score.beat;
-  return { figure, previous, beat, elapsedBeats, u, fade, travel, time, flight: score.flight, rig: score.rig(beat, time) };
+  return { figure, previous, beat, u, fade, travel, split, time, flight: score.flight, rig: score.rig(beat, time) };
 }
 export type Cue = ReturnType<typeof cueAt>;
