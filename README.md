@@ -52,7 +52,7 @@ Choose a scene and click **Watch** for a full window. The arrows change scenes, 
 
 ## Choreo
 
-Open [Out Of The Woods](https://ktv420.web.app/demo), choose **Choreo** under Scenes, pick a venue and enter **Watch**. *Afterglow* opens with a single blue downlight. After a beat in the dark, three lamps come up one by one and follow the instruments. Each chorus brings more of the stage into play until the entire rig opens in the final chorus.
+Open [Out Of The Woods](https://ktv420.web.app/demo), choose **Choreo** under Scenes, pick a venue and enter **Watch**. *Afterglow* starts in darkness. One blue downlight gives way to three. They snap to shades of violet on the first vocal downbeat. The first two bell phrases light the neighboring trusses, first left, then right. Each chorus brings more of the stage into play until the entire rig opens in the final chorus.
 
 The demo’s **Resonance Plate** uses the [original 2014 *1989* cover](https://music.apple.com/us/album/1989/1440935467). Library tracks use their own artwork.
 

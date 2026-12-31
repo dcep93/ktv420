@@ -4,6 +4,7 @@ import { compileRig } from './rig';
 export const patterns = ['still', 'solitary', 'duet', 'columns', 'fold', 'wings', 'weave', 'focus', 'sweep', 'crown', 'burst'] as const;
 export const palettes = {
   polar: ['#2952ff', '#03c9ff', '#8dfffc'],
+  lilac: ['#ffe6b4', '#a08bff', '#d9b3ff'],
   orchid: ['#5323ff', '#bc32ff', '#ff7aca'],
   ruby: ['#e50931', '#ff3b19', '#ffac58'],
   dusk: ['#5018d9', '#ff246b', '#ffb443'],
@@ -25,6 +26,7 @@ export type Figure = {
   pan: number;
   hit: boolean;
   shutters?: number[];
+  bells?: { bank: number; beat: number };
   response: Levels;
 };
 export type ChoreoScore = { duration: number; figures: Figure[]; beat: number; downbeat: number; rig: ReturnType<typeof compileRig> };
@@ -55,13 +57,16 @@ export function compileScore(data: unknown): ChoreoScore {
       const start = duration;
       const seconds = number(f.duration, .001, 3600);
       duration = Math.round((duration + seconds) * 1e6) / 1e6;
+      const firstBeat = Math.round((start - pickup) / beat);
+      if (f.bells !== undefined && f.bells !== 'left' && f.bells !== 'right') {
+        throw Error('expected left or right bell bank');
+      }
       // Counts start at one. Anchor them to the source grid, independent
       // of the millisecond rounding of each figure and the opening pickup.
       let shutters: number[] | undefined;
       if (f.shutters !== undefined) {
         const counts = f.shutters;
         if (!Array.isArray(counts)) throw Error('expected shutter counts');
-        const firstBeat = Math.round((start - pickup) / beat);
         shutters = counts.map((count, i) => {
           const time = pickup + (firstBeat + number(count, 1, Infinity) - 1) * beat;
           if ((i && count <= counts[i - 1]) || time < start - .001 || time >= duration - .001) {
@@ -72,6 +77,7 @@ export function compileScore(data: unknown): ChoreoScore {
       }
       return {
         name: f.name, start, duration: seconds, shutters,
+        bells: f.bells ? { bank: f.bells === 'left' ? -1 : 1, beat: firstBeat } : undefined,
         pattern: f.pattern as Figure['pattern'], color: f.color as Figure['color'],
         rig: number(f.rig ?? 1, 0, 1),
         reach: number(f.reach ?? 1, 0, 1),

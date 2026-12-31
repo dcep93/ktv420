@@ -1,6 +1,6 @@
 import { beam, pool, stageHaze } from '../stageLight';
 import { seed } from '../stemScene';
-import { deckHead, fixture, sideHead, vocalHead, type Lighting } from './motion';
+import { deckHead, fixture, fixtureGel, sideHead, vocalHead, type Lighting } from './motion';
 import { clamp, mix, palettes, smooth, tau } from './score';
 import { floor, layout } from './stage';
 import { skins, type SkinId } from './skins';
@@ -233,10 +233,14 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     const center = fixture(s, b, 0);
     const x = mid + span * center.x;
     const tilt = center.tilt * Math.min(1, 1700 / span);
-    const gel = Math.abs(b) === 3 ? 0 : b === 0 ? 2 : 1;
+    const gel = fixtureGel(s, b, 0);
     c.save();
     // Let the lenses and LED strip flash without blinking the steel and cables.
-    c.globalAlpha = mix(clamp(center.strip * 3 + center.strength), b === 0 ? .56 : 0, s.still);
+    let heldBar = b === 0 ? .56 : Math.min(.46, center.strength * 1.6);
+    if (s.bells?.bank === b) {
+      heldBar = .32 * smooth(clamp(Math.min(s.bells.age - .5, 4 - s.bells.age) * 3));
+    }
+    c.globalAlpha = mix(clamp(center.strip * 3 + center.strength), heldBar, s.still);
     truss(c, x, center.y, span * .124, tilt, unit, colors[gel], center.strip);
     c.restore();
     for (let i = -2; i <= 2; i++) {
@@ -245,7 +249,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
       const origin = x + dx * Math.cos(tilt);
       const top = head.y + dx * Math.sin(tilt) + unit * .022;
       const end = mid + span * head.aim;
-      const channel = i === 0 ? gel : (Math.abs(b) + Math.abs(i)) % 2 ? gel : Math.max(0, gel - 1);
+      const channel = i === 0 ? gel : fixtureGel(s, b, i);
       const tint = colors[channel];
       if (head.strength > .003) housing(c, origin, top, Math.atan2(origin - end, waterline - top), unit * .011);
       const level = head.strength * (1 - .23 * wide);

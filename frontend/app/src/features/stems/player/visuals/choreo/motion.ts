@@ -2,6 +2,11 @@ import { clamp, mix, smooth, tau, type Cue, type Figure, type Levels } from './s
 
 export type Articulation = { attack: number; phrase: number };
 
+// Each entrance has a definite attack and takes one beat to finish opening.
+function fadeUp(age: number) {
+  return age < -1e-9 ? 0 : .5 + .5 * smooth(clamp(age));
+}
+
 // A cue controls the footprint separately from its intensity. Shutters
 // open from the center out, after the music has modulated the dimmers.
 function reveal(reach: number, start: number, range = .06) {
@@ -56,9 +61,21 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const wash = reveal(reach, .22, .62);
   const pan = mix(previous.pan, figure.pan, travel);
   const climax = smooth(clamp((power - .87) / .13)) * reveal(reach, .92);
-  return { cue, power, rig, reach, wings, wash, pan, phase, breath, pulse, step, strike, vocals, phrase, bass, other, climax, still };
+  // Quiet middle notes still get a full entrance. Only muting the backing
+  // stem silences the written figure, not a dip between successive attacks.
+  const bells = figure.bells && other > 0
+    ? { bank: figure.bells.bank, age: beat - figure.bells.beat } : undefined;
+  return { cue, power, rig, reach, wings, wash, pan, phase, breath, pulse, step, strike, vocals, phrase, bass, other, climax, still, bells };
 }
 export type Lighting = ReturnType<typeof lighting>;
+
+export function fixtureGel(s: Lighting, bank: number, lamp: number) {
+  if (s.bells?.bank === bank) return 0;
+  // On the vocal entrance, flank the pale center with matching lavender.
+  if (bank === 0 && Math.abs(lamp) === 1 && s.cue.figure.color === 'lilac') return 1;
+  const gel = Math.abs(bank) === 3 ? 0 : bank === 0 ? 2 : 1;
+  return lamp === 0 || (Math.abs(bank) + Math.abs(lamp)) % 2 ? gel : Math.max(0, gel - 1);
+}
 
 // The beams can change formation inside a bar. The motors carrying them
 // follow the much longer moves in rig.ts, independent of every dimmer.
@@ -99,9 +116,13 @@ export function fixture(s: Lighting, bank: number, lamp: number) {
   const dimmer = mix(a.level, b.level, cue.fade);
   const active = reveal(s.reach, roof[Math.abs(bank)][Math.abs(lamp)]);
   const entry = bank === 0 && fades ? fades[lamp + 1] : undefined;
-  // Snap to half the programmed level on the count, then ease up for one beat.
-  const age = entry === undefined ? 1 : cue.beat - entry;
-  const lampGain = age < -1e-9 ? 0 : .5 + .5 * smooth(clamp(age));
+  const lampGain = entry !== undefined ? fadeUp(cue.beat - entry) :
+    cue.figure.pattern === 'still' ? fadeUp(cue.beat) : 1;
+  // The three inner heads of one neighboring bar enter from the inside
+  // out at +0.5, +1 and +1.5 beats. Each dies away in the same order.
+  const bellAge = s.bells?.bank === bank && Math.abs(lamp) <= 1
+    ? s.bells.age - (1 + .5 * bank * lamp) : undefined;
+  const bell = bellAge === undefined ? 0 : fadeUp(bellAge) * (1 - reveal(bellAge, 1, 1.45));
   const solo = 1 - reveal(s.reach, .1, .22);
   const focus = (1 - still) * (1 - reveal(mix(cue.previous.reach, cue.figure.reach, cue.travel), .1, .22));
   const beatBank = Math.abs(Math.floor(step / 2)) % 4;
@@ -118,8 +139,8 @@ export function fixture(s: Lighting, bank: number, lamp: number) {
     y: mix(start[0], end[0], motor),
     tilt: mix(start[1], end[1], motor) * Math.PI / 180,
     aim: mix(aim, lamp * .034 + .022 * Math.sin(phase / 16), focus),
-    width: mix(a.zoom, b.zoom, travel) * (.74 + .38 * note + .22 * breath + .45 * focus + swell),
-    strength: active * rig * lampGain * mix(beam, held, still),
+    width: bell ? .34 : mix(a.zoom, b.zoom, travel) * (.74 + .38 * note + .22 * breath + .45 * focus + swell),
+    strength: rig * (active * lampGain * mix(beam, held, still) + .38 * bell),
     strip: active * rig * mix(strip, .025 * lampGain + .72 * strike, still),
   };
 }

@@ -10,11 +10,12 @@ The [silent storyboard](http://localhost:5174/choreo-preview.html) uses simulate
 
 | Passage | What to look for |
 | --- | --- |
-| [Opening · Garden](http://localhost:5174/choreo-preview.html#1/ny26) | One cool downlight slowly changes width. The trusses stay level for 48 beats. |
+| [Opening · Garden](http://localhost:5174/choreo-preview.html#1/ny26) | All lights stay off until 0.26 seconds, when one cool downlight opens to half brightness and rises over a beat. The trusses stay level for 64 beats. |
 | [0:05 · Garden](http://localhost:5174/choreo-preview.html#3/ny26) | The strip glints as the downlight cuts out at 5.48 seconds. Center, left and right snap to half brightness at 6.13, 7.43 and 8.74 seconds. Each takes one beat to reach full brightness. |
 | [0:09 · Garden](http://localhost:5174/choreo-preview.html#4/ny26) | Five quiet accents leave a gap on count 3.75. The same figure returns at 0:30. Mute Drums to hear the rest of the band and see the beams hold. |
-| [0:10 · Fox Theatre](http://localhost:5174/choreo-preview.html#5/blaze) | Bass broadens the center beam and lifts the two outer lamps. The vocal fan stays dark until the trusses begin to move, then gradually returns before the first chorus. |
-| [0:52 · Garden](http://localhost:5174/choreo-preview.html#21/ny26) | Five bars form the first arch. The outer trusses, towers and bass fans stay dark. |
+| [0:10 · Fox Theatre](http://localhost:5174/choreo-preview.html#5/blaze) | On the first vocal downbeat the trio snaps to violet, lilac, violet. Bass broadens the center beam and lifts the outer pair. |
+| [0:31 · Garden](http://localhost:5174/choreo-preview.html#13/ny26) | Three warm lamps light from the inside out on the left truss. The right truss mirrors them at [0:37](http://localhost:5174/choreo-preview.html#15/ny26). The next two bell phrases leave the trio alone. |
+| [0:52 · Garden](http://localhost:5174/choreo-preview.html#21/ny26) | After a slow lift and a return to one dim beam, seven gold lights open across three bars. The vocal fan stays dark until the next cue. |
 | [2:00 · Lagoon](http://localhost:5174/choreo-preview.html#51/echo) | The second chorus lights all seven bars and brings in the lower side lights. |
 | [2:55 · Vesper](http://localhost:5174/choreo-preview.html#76/vesper) | The ceiling settles into a low, nearly dark line. The center fan has the stage to itself. |
 | [3:31 · Garden](http://localhost:5174/choreo-preview.html#91/ny26) | The stage contracts to the center before the full rig opens at 3:34. The extra bank of crossing beams reaches full power at 3:36.782. |
@@ -32,10 +33,10 @@ The [lighting score](../frontend/app/src/features/stems/player/visuals/choreo/ou
 ## Change a cue
 
 ```json
-{"name": "Sunburst", "duration": 2.609, "pattern": "wings", "color": "solar", "power": 0.57, "reach": 0.55, "hit": true}
+{"name": "First light in gold", "duration": 2.609, "pattern": "still", "color": "solar", "power": 0.28, "reach": 0.28, "hit": true, "shutters": []}
 ```
 
-Try changing `wings` to `weave` at cue 21. The amber beams now pass through each other. Remove `hit` to fade in the color and intensity. Neither change moves the trusses.
+Try removing `hit` at cue 21 to fade from violet to gold. Raise `reach` to 0.4 to light two more lamps on each neighboring truss. Neither change moves the trusses.
 
 | Field | Meaning |
 | --- | --- |
@@ -43,7 +44,8 @@ Try changing `wings` to `weave` at cue 21. The amber beams now pass through each
 | `figures` | Each cue needs a name and positive duration in source seconds. To preserve later cues, offset a duration change in the next cue. |
 | `pattern` | Choose `still` (held beams following the instruments), `solitary`, `duet` (paired banks), `columns`, `fold`, `wings`, `weave`, `focus`, `sweep`, `crown` or `burst`. |
 | `shutters` | Optional drum accents in beats counted from 1 within the cue. Cues 4 and 12 use `[3, 3.25, 4, 4.5, 4.75]`. Only these counts can flash, and the drum stem must be audible. Use `[]` for a rest or omit the field for the pattern’s usual drum response. |
-| `color` | Choose `polar`, `orchid`, `ruby`, `dusk`, `jade`, `solar`, `prism` or `dawn`. |
+| `bells` | Set to `left` or `right` to light three lamps on the adjacent truss with the Other stem. They enter 0.5, 1 and 1.5 beats after the cue’s downbeat. Each starts at half brightness, rises for a beat and fades away. Omit for no bell lights. |
+| `color` | Choose `polar`, `lilac`, `orchid`, `ruby`, `dusk`, `jade`, `solar`, `prism` or `dawn`. |
 | `power` | Intensity from 0 to 1. The extra back line needs power above 0.87 and reach above 0.92. |
 | `reach` | Controls how much of the stage can light up, even on the loudest hit. At 0 only the center downlight is available. At 0.55 five bars can light up. At 1 every fixture is available. Defaults to 1. |
 | `rig` | Optional dimmer from 0 to 1 for the band lights. Leave at 1 for normal operation. At 0 only the vocal fan can light up. |

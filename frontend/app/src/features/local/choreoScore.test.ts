@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { deckHead, fixture, lighting, sideHead, vocalHead } from '../stems/player/visuals/choreo/motion';
+import { deckHead, fixture, fixtureGel, lighting, sideHead, vocalHead } from '../stems/player/visuals/choreo/motion';
 import directions from '../stems/player/visuals/choreo/out-of-the-woods.json';
-import { compileScore, cueAt, patterns } from '../stems/player/visuals/choreo/score';
+import { compileScore, cueAt, palettes, patterns } from '../stems/player/visuals/choreo/score';
 
 const first = { name: 'Entrance', duration: .1, pattern: 'duet', color: 'polar', power: .3 };
 const data = { bpm: 100, downbeat: 0, figures: [
@@ -22,7 +22,7 @@ test('score edits reject bad clocks and identify each invalid lighting cue', () 
     { response: { vocals: -1 } }, { response: { drums: 100 } }, { name: '  ' }, { duration: 0 },
     { duration: -1 }, { duration: '2' }, { duration: Infinity }, { pattern: 'typo' }, { color: 'constructor' },
     { power: NaN }, { power: 1.1 }, { reach: -.1 }, { reach: 1.1 }, { pan: -2 }, { hit: 'false' },
-    { shutters: '3' }, { shutters: [0] }, { shutters: [1, 1] }, { shutters: [2] },
+    { shutters: '3' }, { shutters: [0] }, { shutters: [1, 1] }, { shutters: [2] }, { bells: 'both' },
   ]) {
     assert.throws(() => compileScore({ ...data, figures: [first, { ...first, ...edit }] }), /Choreo figure 2:/);
   }
@@ -139,7 +139,7 @@ test('fixed heads swivel while a pickup flashes the shutters without moving the 
     assert.notEqual(left.aim, right.aim);
   }
   const drums = { ...quiet, drums: .25 };
-  const cue = cueAt(piece, piece.downbeat + 80.25 * piece.beat);
+  const cue = cueAt(piece, piece.downbeat + 96.25 * piece.beat);
   const hit = lighting(cue, drums, { attack: .6, phrase: 0 });
   const rest = lighting(cue, drums, { attack: 0, phrase: 0 });
   assert.ok(hit.strike > .9 && rest.strike < .1);
@@ -179,6 +179,33 @@ test('successive lines open and gather the vocal fan even over sustained backing
   assert.ok(spread(middle) > spread(start) + .15);
   assert.ok(spread(middle) > spread(end) + .15);
   assert.ok(vocalHead(line(middle), 0).strength > vocalHead(line(end), 0).strength);
+});
+
+test('the stage starts dark and the first vocal downbeat recolors the trio in place', () => {
+  for (const t of [0, piece.downbeat - .001]) {
+    const s = lighting(cueAt(piece, t), full);
+    for (let bank = -3; bank <= 3; bank++) for (let i = -2; i <= 2; i++) {
+      const head = fixture(s, bank, i);
+      assert.equal(head.strength + head.strip, 0);
+    }
+  }
+  const center = (beat: number) => fixture(lighting(cueAt(piece, piece.downbeat + beat * piece.beat), full), 0, 0);
+  assert.ok(center(0).strength > 0);
+  assert.equal(center(0).strength * 2, center(1).strength);
+  const t = piece.downbeat + 16 * piece.beat;
+  const before = lighting(cueAt(piece, t - .001), full), after = lighting(cueAt(piece, t), full);
+  assert.equal(before.cue.figure.color, 'polar');
+  assert.equal(after.cue.figure.color, 'lilac');
+  assert.equal(after.cue.fade, 1);
+  const [a, b, c] = [-1, 0, 1].map(i => palettes[after.cue.figure.color][fixtureGel(after, 0, i)]);
+  assert.equal(a, c);
+  assert.notEqual(a, b);
+  for (const i of [-1, 0, 1]) {
+    const from = fixture(before, 0, i), to = fixture(after, 0, i);
+    assert.equal(from.y, to.y);
+    assert.equal(from.strength, to.strength);
+    assert.ok(Math.abs(from.aim - to.aim) < .00001);
+  }
 });
 
 test('the strip marks the blackout, then B, A and C each snap to half and rise for one beat', () => {
@@ -257,6 +284,34 @@ test('only the instrumental trio lights up before the end of the opening phrase'
   }
 });
 
+test('only the first two bell phrases light three neighboring lamps, mirrored from inside out', () => {
+  const at = (beat: number, other = 1) =>
+    lighting(cueAt(piece, piece.downbeat + beat * piece.beat), { ...full, other });
+  for (const [start, bank] of [[48, -1], [56, 1]]) {
+    for (const [offset, lamp] of [[.5, -bank], [1, 0], [1.5, bank]]) {
+      const head = (age: number, other = 1) => fixture(at(start + offset + age, other), bank, lamp);
+      assert.equal(head(-.001).strength, 0);
+      const target = head(1).strength;
+      assert.ok(target > 0 && target < .4);
+      assert.ok(Math.abs(head(0).strength - .5 * target) < 1e-8);
+      assert.ok(Math.abs(head(.5).strength - .75 * target) < 1e-8);
+      assert.equal(head(2.46).strength, 0);
+      assert.equal(head(.5, 0).strength, 0);
+    }
+  }
+  for (let beat = 48; beat < 80; beat += .125) {
+    const s = at(beat);
+    assert.equal(s.strike + s.wings + s.wash, 0);
+    assert.equal(vocalHead(s, 0).strength, 0);
+    const bank = beat < 52 ? -1 : beat >= 56 && beat < 60 ? 1 : 0;
+    for (let b = -3; b <= 3; b++) for (let i = -2; i <= 2; i++) {
+      const head = fixture(s, b, i);
+      if (beat < 64) assert.equal(head.y, 194);
+      if ((b && b !== bank) || Math.abs(i) > 1) assert.equal(head.strength + head.strip, 0);
+    }
+  }
+});
+
 test('successive choruses widen, with a contraction before the only full-stage release', () => {
   const count = (t: number) => {
     const s = lighting(cueAt(piece, t), full);
@@ -268,13 +323,17 @@ test('successive choruses widen, with a contraction before the only full-stage r
     for (let i = -6; i <= 6; i++) if (vocalHead(s, i).strength) vocals++;
     return [roof, towers, vocals];
   };
+  assert.deepEqual(count(0), [0, 0, 0]);
   assert.deepEqual(count(2), [1, 0, 0]);
   assert.deepEqual(count(5.5), [0, 0, 0]);
   assert.deepEqual(count(6.5), [1, 0, 0]);
   assert.deepEqual(count(7.7), [2, 0, 0]);
   assert.deepEqual(count(9), [3, 0, 0]);
   assert.deepEqual(count(25), [3, 0, 0]);
-  assert.deepEqual(count(53), [21, 0, 7]);
+  assert.deepEqual(count(32.7), [6, 0, 0]);
+  assert.deepEqual(count(37.9), [6, 0, 0]);
+  assert.deepEqual(count(51.9), [1, 0, 0]);
+  assert.deepEqual(count(53), [7, 0, 0]);
   assert.deepEqual(count(121), [31, 4, 11]);
   assert.deepEqual(count(211.9), [5, 0, 1]);
   assert.deepEqual(count(217), [35, 10, 13]);
