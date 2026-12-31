@@ -52,7 +52,9 @@ Choose a scene and click **Watch** for a full window. The arrows change scenes, 
 
 ## Choreo
 
-Open [Out Of The Woods](https://ktv420.web.app/demo) and choose a venue under **Choreo** below Scenes. *Afterglow* is a 100-cue light show. Watch the rig sweep across the Garden, unfold inside the Fox Theatre or float above the Lagoon. Nova, Vesper and Midnight take the show outdoors. In **Watch**, click the venue name between the arrows to switch without restarting. The mixer remembers your choice on this device.
+Open [Out Of The Woods](https://ktv420.web.app/demo), choose **Choreo** under Scenes, pick a venue and enter **Watch**. *Afterglow* is a ballet for two lights. Blue teaches amber a leap. When the stage goes dark they have to find each other by repeating it. Watch for the same leap rippling through the whole rig in the final chorus.
+
+Choose Garden for the full concert rig, Fox Theatre for a view through the proscenium or Lagoon for reflections on water. Nova, Vesper and Midnight take the show outdoors. In **Watch**, click the venue name between the arrows to switch without restarting. The mixer remembers your choice on this device.
 
 Choreo appears only for registered songs, including library tracks titled Out Of The Woods by Taylor Swift. One [song JSON](frontend/app/src/features/stems/player/visuals/choreo/out-of-the-woods.json) controls the moving lights over six fixed backdrops. See [Editing Choreo](docs/choreo.md) to preview cues, adjust the lighting or register a song.
 
@@ -82,7 +84,7 @@ This stages `dist/extension-candidate`, `dist/ktv420-extension.zip` and `site/pl
 
 `npm run dev` serves the website on port 5174. Localhost storage is independent of production. Top-level website pages can receive pending captures from the extension. Spotify controls are available only through the packaged overlay frame, bound to its enclosing Spotify tab. The hosted origin must be exactly `https://ktv420.web.app`; the production relay is intentionally unavailable on localhost. Development harnesses are excluded from the published build:
 
-- `/choreo-preview.html` shows a silent storyboard of every Afterglow cue with simulated stem levels. Switch skins on a paused frame to compare looks.
+- `/choreo-preview.html` shows the 100 cues of Afterglow in ten chapters with simulated stem levels. Switch venues on a paused frame or press **F** to watch the silent performance.
 - `/standalone-preview.html`: real browser ZIP/folder import/export and synthetic player fixtures, without an extension.
 - `/benchmark.html`: explicit WebGPU/WASM model verification with cold and warm timings.
 - `/capture-precision-preview.html`: real audio block/boundary checks with synthetic signals; it does not impersonate Spotify.

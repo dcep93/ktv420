@@ -14,7 +14,12 @@ export function lighting(cue: Cue, levels: Levels) {
   const strike = drums * (.46 + .54 * drums) * (.69 + .31 * eighth);
   const power = mix(previous.power, figure.power, fade);
   const pan = mix(previous.pan, figure.pan, travel);
-  return { cue, power, pan, phase, breath, pulse, strike, vocals, bass, other };
+  const [ice, ember, rig, bloom] = cue.duet?.exposure(beat) ?? [0, 0, 1, 0];
+  // The surrounding spots follow a fraction of a beat behind the leads.
+  // Chasing where a light was makes its escape readable on a silent screen.
+  const pursuit = mix(previous.pursuit, figure.pursuit, travel);
+  const quarry = pursuit ? cue.duet?.position(beat - .44) : undefined;
+  return { cue, power, pan, phase, breath, pulse, strike, vocals, bass, other, ice, ember, rig, bloom, pursuit, quarry };
 }
 export type Lighting = ReturnType<typeof lighting>;
 
@@ -63,13 +68,23 @@ export function fixture(s: Lighting, bank: number, lamp: number) {
   const note = lead ? vocals : other;
   const chase = .5 + .5 * Math.cos(phase / 4 - Math.abs(bank * 5 + lamp) * .81);
   const dimmer = mix(a.level, b.level, cue.fade);
+  // Fly the unlit rig out of the soloist's way. At rest all motor offsets
+  // (including the stem-driven ones) resolve to the same parked pose.
+  const engaged = smooth(clamp(s.rig * 2.5));
+  const lift = s.cue.duet ? .78 : 1;
+  const aim = tween('aim') + .29 * pan + lamp * (.012 * note + .009 * strike) +
+    .024 * Math.sin(phase / 4 + bank) * other;
+  const side = Math.sign(bank);
+  const chaseWeight = s.quarry && side ? s.pursuit : 0;
+  const prey = s.quarry ? s.quarry[side < 0 ? 0 : 2] * .01 : 0;
+  const trap = prey + side * (.048 + .028 * (Math.abs(bank) - 2) - .026 * strike) + lamp * .017;
+  const height = mix((tween('y') + 34 * breath - 16 * note) * lift, 380 - 74 * Math.abs(bank), chaseWeight);
   return {
     x: bank * .135 + lamp * .024,
-    y: tween('y') + 34 * breath - 16 * note,
-    tilt: tween('tilt'),
-    aim: tween('aim') + .29 * pan + lamp * (.012 * note + .009 * strike) +
-      .024 * Math.sin(phase / 4 + bank) * other,
+    y: mix(102, height, engaged),
+    tilt: mix(tween('tilt'), -.5 * side, chaseWeight) * engaged,
+    aim: mix(bank * .135 + lamp * .024, mix(aim, trap, chaseWeight), engaged),
     width: tween('zoom') * (.69 + .34 * note + .26 * breath),
-    strength: power * dimmer * (.53 + note * .87 + strike * .3) * (.49 + .73 * chase),
+    strength: power * s.rig * dimmer * (.53 + note * .87 + strike * .3) * (.49 + .73 * chase),
   };
 }

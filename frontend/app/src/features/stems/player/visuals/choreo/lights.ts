@@ -53,7 +53,14 @@ function truss(c: Brush, x: number, y: number, width: number, tilt: number, unit
 
 export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   const { mid, span, unit, water } = layout(w, skin);
-  const { phase, cue, power, pan, breath, bass, strike, other, vocals, pulse } = s;
+  const { phase, cue, pan, breath, bass, strike, other, vocals, pulse, rig, bloom } = s;
+  const power = s.power * rig;
+  if (cue.duet) {
+    // Let the venue recede with the house lights, especially for the held
+    // breath before the last chorus and the final unaccompanied voice.
+    c.fillStyle = 'rgba(1, 1, 10, ' + (.14 + (1 - rig) * (.64 - .35 * Math.max(s.ice, s.ember))) + ')';
+    c.fillRect(0, 0, w, 1000);
+  }
   const { previous, figure, fade } = cue;
   const house = skins.find(item => item.id === skin)!.colors;
   const old = palettes[previous.color], next = palettes[figure.color];
@@ -70,8 +77,8 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     return '#' + channels.join('');
   });
   const spread = Math.min(span * .076, 97);
-  const wide = smooth(clamp((power - .26) / .52));
-  const climax = smooth(clamp((power - .84) / .14));
+  const wide = smooth(clamp((s.power - .26) / .52)) * rig * (1 - .45 * bloom);
+  const climax = cue.duet ? bloom : smooth(clamp((power - .84) / .14));
   const swell = power * (.64 + .36 * breath);
   const waterline = water ? floor : 836;
   function landing(x: number, tint: string, level: number, width: number) {
@@ -116,12 +123,12 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   for (let j = -12; j <= 12; j++) {
     const u = j / 12, x = mid + span * u * .42;
     const running = .5 + .5 * Math.cos(phase / 2 - Math.abs(j) * .91);
-    const flash = power * (.1 + wide * .9) * (.1 + strike * 1.65) * (.24 + running * .76);
+    const flash = power * (.1 + wide * .9) * (1 - bloom * .65) * (.1 + strike * 1.65) * (.24 + running * .76);
     const gel = j % 3 === 0 ? 2 : 1;
     const end = mid + span * (u * (.3 + .29 * breath) + pan * .27);
     shaft(x, floor, end, 365 - 165 * running - 122 * bass, spread * .45, gel, flash * (.95 - .34 * climax));
     lens(c, x, floor, unit * .0065, colors[gel], flash);
-    if (climax > 0) {
+    if (!cue.duet && climax > 0) {
       shaft(mid + span * u * .09, floor, mid + span * u * .92, -40, spread * .34, j % 2 ? 2 : 0,
         climax * (.31 + .30 * running + .17 * strike));
     }
@@ -160,7 +167,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
       const head = i === 0 ? center : fixture(s, b, i);
       const origin = mid + span * head.x;
       const top = head.y + (origin - x) * tilt + (floating ? 18 * Math.sin(phase / 8 + i * .72 + b) : 0);
-      const end = mid + span * head.aim;
+      const end = mid + span * mix(head.aim, head.x * 1.25, bloom);
       const channel = i === 0 ? gel : (Math.abs(b) + Math.abs(i)) % 2 ? gel : Math.max(0, gel - 1);
       const tint = colors[channel];
       if (!floating) {
@@ -171,7 +178,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
           unit * .016, -angle, 0, tau);
         c.fill();
       }
-      const level = head.strength * (1 - .22 * climax);
+      const level = head.strength * (1 - .62 * climax) * (cue.duet && Math.abs(b) <= 1 ? .63 : 1);
       shaft(origin, top, end, waterline, spread * head.width * (1 - .29 * climax), channel, level);
       landing(end, tint, level * (.76 - .32 * climax), spread * head.width);
       lens(c, origin, top, unit * .0075, tint, level * 1.36);

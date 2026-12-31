@@ -5,93 +5,132 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Afterglow · ktv420 storyboard</title>
   <style>
-    :root { color-scheme: dark; --pink: #ff86b7; --muted: #aba7b4; accent-color: var(--pink); }
+    :root { color-scheme: dark; --pink: #ffa4c3; --muted: #aba8b8; --line: #302d39; accent-color: var(--pink); }
     * { box-sizing: border-box; }
-    body { margin: auto; padding: clamp(12px, 2vw, 32px); max-width: 1800px; background: #121117; color: #f9f6f8; font: 14px system-ui, sans-serif; }
-    header, .row, .transport { display: flex; gap: 12px; align-items: center; }
-    header { flex-wrap: wrap; margin-bottom: 18px; }
-    header strong, #number { color: var(--pink); }
-    h1, h2 { margin: 0; font-size: clamp(16px, 1.6vw, 22px); letter-spacing: -.02em; }
-    small, time, .stems { color: var(--muted); font-size: 13px; }
+    body { margin: auto; padding: clamp(14px, 2vw, 32px); max-width: 1900px; background: #100f15; color: #f9f6f8; font: 14px system-ui, sans-serif; }
+    header, .row, .transport, .stems, .chapters { display: flex; align-items: center; gap: 12px; }
+    header { margin-bottom: 20px; }
+    header strong, #number, .chapter-name { color: var(--pink); }
+    h1, h2 { margin: 0; font-size: clamp(16px, 1.5vw, 22px); letter-spacing: -.025em; }
+    h1 { font-size: clamp(22px, 2vw, 32px); }
+    header small, #clock, #watch { margin-left: auto; }
+    header small { border-right: 1px solid var(--line); padding-right: 12px; }
+    small, time, .stems, header span, #clock { color: var(--muted); font-size: 13px; }
     time, #number, #clock, .shot span { font-variant-numeric: tabular-nums; white-space: nowrap; }
-    header > small, #clock { margin-left: auto; }
-    #skins { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: 100%; }
-    #skins small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; }
-    #skins label { position: relative; gap: 7px; padding: 7px 9px; border-radius: 8px; border: 1px solid #403c4a; font-size: 13px; font-weight: 600; }
-    #skins label:hover { background: #302d39; }
-    #skins label:has(:checked) { border-color: var(--pink); background: #442738; color: #ffafd3; }
-    #skins label:has(:focus-visible) { outline: 2px solid white; outline-offset: 2px; }
-    #skins input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-    #skins canvas { flex: none; width: 32px; height: 32px; border-radius: 4px; box-shadow: inset 0 0 0 1px #ffffff40; }
-    main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(342px, 32vw, 560px); gap: clamp(16px, 2.5vw, 40px); }
-    section { min-width: 0; }
-    canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #09080d; border-radius: 6px; }
-    #stage { max-height: 62dvh; }
-    .row { margin-top: 14px; }
-    #scrub { display: block; width: 100%; margin: 8px 0; height: 26px; }
-    input, button, label { cursor: pointer; }
-    button { border: 0; border-radius: 6px; padding: 10px 14px; color: inherit; background: #302d39; font: inherit; }
-    button:hover:enabled { background: #46404e; }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(338px, 30vw, 500px); gap: clamp(18px, 2.4vw, 42px); }
+    .film, #viewer, .score { min-width: 0; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #08080e; border-radius: 6px; }
+    #stage { max-height: max(240px, 100dvh - 360px); }
+    .row { margin-top: 13px; }
+    .track { position: relative; margin: 7px 0; height: 25px; }
+    #scrub { display: block; width: 100%; height: 100%; margin: 0; }
+    .marker { position: absolute; pointer-events: none; top: 38%; height: 24%; width: 2px; background: #100f15a8; }
+    input, select, button, label { cursor: pointer; }
+    button, select { border: 0; border-radius: 7px; padding: 10px 13px; color: inherit; background: #292731; font: inherit; }
+    button:hover:enabled, select:hover { background: #403b4a; }
     button:disabled { opacity: .4; cursor: default; }
-    :focus-visible { outline: 2px solid white; outline-offset: 2px; }
-    #play { min-width: 78px; background: var(--pink); color: #28131d; font-weight: 700; }
-    #play:hover { background: #ffa4c8; }
-    .transport, .stems { flex-wrap: wrap; gap: 8px; }
-    .stems { display: flex; align-items: center; margin-left: auto; }
-    label { display: flex; align-items: center; padding-block: 6px; gap: 4px; }
+    :focus-visible, #skins label:has(:focus-visible) { outline: 2px solid white; outline-offset: 2px; }
+    #play { min-width: 74px; background: var(--pink); color: #28131d; font-weight: 700; }
+    #play:hover { background: #ffbbd3; }
+    .transport, .stems { flex-wrap: wrap; gap: 7px; }
+    #watch { display: flex; align-items: center; gap: 7px; }
+    .stems { margin-top: 13px; gap: 12px; }
+    label { display: flex; align-items: center; gap: 5px; padding-block: 6px; }
     label input { margin: 0; }
-    #sheet { overflow-anchor: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(146px, 100%), 1fr)); align-content: start; gap: 15px 12px; padding: 5px 12px 5px 5px; min-height: 300px; overflow-y: auto; }
-    .shot { background: transparent; padding: 0; text-align: left; font-size: 13px; }
+    #skins { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; margin-top: 12px; }
+    #skins small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; }
+    #skins label { position: relative; gap: 9px; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+    #skins label:hover { background: #25212e; }
+    #skins label:has(:checked) { border-color: var(--pink); background: #31202c; color: var(--pink); }
+    #skins input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+    #skins canvas { flex: none; width: 34px; height: 34px; border-radius: 4px; }
+    .score { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+    .chapters { gap: 6px; padding: 0 6px 12px; border-bottom: 1px solid var(--line); }
+    #chapter { flex: 1; min-width: 0; font-weight: 600; }
+    .chapters button { font-size: 21px; line-height: 20px; }
+    #sheet { overflow-anchor: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 14px 12px; padding: 6px 12px 6px 6px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #474453 transparent; }
+    .chapter-name { grid-column: 1/-1; margin-top: 6px; font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+    .shot { background: transparent; padding: 0; text-align: left; font-size: 13px; align-self: start; }
     .shot span { display: flex; justify-content: space-between; margin: 6px 0 2px; color: var(--muted); }
     .shot[aria-current] canvas { outline: 2px solid var(--pink); outline-offset: 2px; }
     .shot[aria-current], .shot[aria-current] span { color: var(--pink); }
-    @media (min-width: 921px) {
+    body:has(.watching) { overflow: hidden; }
+    #viewer.watching { position: fixed; inset: 0; width: 100%; height: 100dvh; z-index: 1; background: #000; }
+    .watching #stage { height: 100%; max-height: none; border-radius: 0; }
+    .watching .controls { position: absolute; inset: auto 0 0; padding: 40px max(16px, 5vw) 24px; background: linear-gradient(transparent, #090811ee); transition: opacity .25s; }
+    .watching.idle { cursor: none; }
+    .watching.idle .controls { opacity: 0; pointer-events: none; }
+    @media (min-width: 921px) and (min-height: 640px) {
       body { display: grid; height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
     }
-    @media (max-width: 1060px) {
-      #skins { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (min-width: 1500px) {
+      #skins { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      #stage { max-height: max(240px, 100dvh - 308px); }
+      #skins label { gap: 6px; padding: 7px; }
     }
-    @media (max-width: 920px) {
-      body { padding: 12px; }
+    @media (max-width: 920px), (max-height: 639px) {
       main { grid-template-columns: 1fr; }
+      #sheet { grid-template-columns: repeat(auto-fill, minmax(min(145px, 100%), 1fr)); padding-right: 6px; max-height: max(345px, 65dvh); }
+      #stage { max-height: 55dvh; }
+    }
+    @media (max-width: 560px) {
+      body { padding: 12px; }
+      header, .row { flex-wrap: wrap; gap: 6px 10px; }
       header { margin-bottom: 12px; }
-      .stems { width: 100%; }
-      .stems small { margin-right: auto; }
-      #sheet { padding: 5px; }
-      #stage { max-height: 45dvh; }
-      .row, header { flex-wrap: wrap; gap: 6px 10px; }
-      #skins label { padding: 5px 6px; }
-      #clock { font-size: 12px; }
-    }
-    @media (max-width: 525px) {
+      header small { order: 3; margin: 0; border: 0; padding: 0; }
+      header strong { margin-left: auto; }
       #skins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      #skins canvas { width: 28px; height: 28px; }
+      #skins canvas { width: 27px; height: 27px; }
+      #skins label { padding: 6px; gap: 6px; }
+      .stems { gap: 8px; margin-top: 9px; }
+      .stems small { flex-basis: 100%; }
+      .transport button { padding: 10px; }
+      #clock, #number { font-size: 12px; }
+      #watch svg { display: none; }
     }
+    @media (prefers-reduced-motion: reduce) { .watching .controls { transition: none; } }
   </style>
 </head>
 <body>
   <header>
-    <strong>ktv420</strong><h1>Afterglow</h1><span>Out Of The Woods</span>
-    <small>Silent storyboard</small>
-    <div id="skins" role="radiogroup" aria-label="Skin and stage"></div>
+    <h1>Afterglow</h1><span>Out Of The Woods</span>
+    <small>Silent storyboard</small><strong>ktv420</strong>
   </header>
   <main>
-    <section aria-label="Preview">
-      <canvas id="stage" width="1280" height="720" aria-label="Afterglow concert lighting"></canvas>
-      <div class="row"><span id="number"></span><h2></h2><span id="clock"></span></div>
-      <input id="scrub" aria-label="Position in seconds" type="range" min="0" step=".01">
-      <div class="transport">
-        <button id="prev">Previous</button><button id="play">Play</button><button id="next">Next</button>
-        <div class="stems">
-          <small>Simulated levels</small>
-          <label><input type="checkbox" id="vocals" checked>Vocals</label>
-          <label><input type="checkbox" id="drums" checked>Drums</label>
-          <label><input type="checkbox" id="bass" checked>Bass</label>
-          <label><input type="checkbox" id="other" checked>Other</label>
+    <div class="film">
+      <section id="viewer" aria-label="Preview">
+        <canvas id="stage" width="1280" height="720" aria-label="Afterglow, a ballet for two lights"></canvas>
+        <div class="controls">
+          <div class="row"><span id="number"></span><h2></h2><span id="clock"></span></div>
+          <div class="track"><input id="scrub" aria-label="Position in seconds" type="range" min="0" step=".01"></div>
+          <div class="transport">
+            <button id="prev" aria-label="Previous cue" title="Previous cue (←)">Previous</button>
+            <button id="play" aria-keyshortcuts="Space K" title="Play or pause (Space)">Play</button>
+            <button id="next" aria-label="Next cue" title="Next cue (→)">Next</button>
+            <button id="watch" aria-keyshortcuts="F" title="Watch full screen (F)">
+              <svg width="15" height="15" fill="none" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5" stroke="currentColor" stroke-width="1.5"/></svg>
+              <span>Watch</span>
+            </button>
+          </div>
         </div>
+      </section>
+      <div class="stems">
+        <small>Simulated levels</small>
+        <label><input type="checkbox" id="vocals" checked>Vocals</label>
+        <label><input type="checkbox" id="drums" checked>Drums</label>
+        <label><input type="checkbox" id="bass" checked>Bass</label>
+        <label><input type="checkbox" id="other" checked>Other</label>
       </div>
-    </section>
-    <nav id="sheet" aria-label="Jump to figure"></nav>
+      <div id="skins" role="radiogroup" aria-label="Venue"></div>
+    </div>
+    <nav class="score" aria-label="Storyboard">
+      <div class="chapters">
+        <select id="chapter" aria-label="Jump to chapter"></select>
+        <button id="earlier" aria-label="Previous chapter" title="Previous chapter (Shift + ←)">‹</button>
+        <button id="later" aria-label="Next chapter" title="Next chapter (Shift + →)">›</button>
+      </div>
+      <div id="sheet"></div>
+    </nav>
   </main>
   <script type="module" src="./choreo-preview.ts"></script>
 </body>

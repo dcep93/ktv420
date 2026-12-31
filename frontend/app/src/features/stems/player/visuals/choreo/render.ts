@@ -1,5 +1,6 @@
 import { cueAt, type ChoreoScore, type Levels } from './score';
 import { lighting } from './motion';
+import { dance } from './flight';
 import { lights } from './lights';
 import { defaultSkin, type SkinId } from './skins';
 import { backdrop } from './stage';
@@ -43,6 +44,8 @@ export function paintChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, time:
   ctx.globalCompositeOperation = 'source-over';
   ctx.shadowBlur = 0;
   backdrop(canvas, ctx, w, skin);
-  lights(ctx, w, lighting(cue, input), skin);
+  const state = lighting(cue, input);
+  lights(ctx, w, state, skin);
+  dance(ctx, w, state, skin);
   ctx.restore();
 }

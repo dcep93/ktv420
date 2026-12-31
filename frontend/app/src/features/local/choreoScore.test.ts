@@ -95,3 +95,62 @@ test('the whole rig stays finite across every transition at both stem extremes',
     }
   }
 });
+
+test('a rig-only score is valid and malformed duet channels identify the bad row', () => {
+  assert.equal(score.duet, undefined);
+  const valid = directions.duet;
+  for (const duet of [
+    { ...valid, paths: [] }, { ...valid, levels: null }, { ...valid, reprise: NaN },
+    { ...valid, paths: [[1, 0, 0, 0, 1], [1, 0, 0, 0, 1]] },
+    { ...valid, levels: [[0, 1, 1, 1, 0], [1, -1, 1, 1, 0]] },
+    { ...valid, paths: [[0, 0, 12, 0, 18], [1, 55, 24, 5, 50]] },
+  ]) assert.throws(() => compileScore({ ...data, duet }), /duet/);
+  assert.throws(() => compileScore({ ...data, figures: [{ ...first, pursuit: 2 }] }), /figure 1/);
+});
+
+test('both paths and all dimmers hit their marks without overshooting on fractional beats', () => {
+  const duet = piece.duet!;
+  for (const [key, sample] of [['paths', duet.position], ['levels', duet.exposure]] as const) {
+    const points = directions.duet[key];
+    for (let i = 1; i < points.length; i++) {
+      const [start, ...a] = points[i - 1], [end, ...b] = points[i];
+      assert.deepEqual(sample(start), a);
+      for (let j = 1; j < 20; j++) {
+        const value = sample(start + (end - start) * j / 20);
+        for (let k = 0; k < 4; k++) {
+          assert.ok(value[k] >= Math.min(a[k], b[k]) - 1e-8 && value[k] <= Math.max(a[k], b[k]) + 1e-8,
+            `${key} channel ${k} between beats ${start} and ${end}`);
+        }
+      }
+    }
+  }
+});
+
+test('the solo returns in the dark, holds still, and ends in unison on the vocal cut', () => {
+  const { position, exposure, reprise } = piece.duet!;
+  for (const beat of [1, 2, 3, 4, 5.5, 6, 7, 8, 8.5]) {
+    assert.deepEqual(position(beat).slice(0, 2), position(270 + beat).slice(0, 2));
+    assert.equal(exposure(beat)[1], 0);
+  }
+  assert.deepEqual(position(280), position(280.5));
+  assert.deepEqual(position(280), position(281));
+  assert.equal(exposure(280)[2], 0);
+  assert.ok(reprise > 320 && exposure(332)[3] === 1);
+  for (let beat = 352; beat < 356; beat += .125) {
+    const [ax, ay, bx, by] = position(beat);
+    assert.equal(ax, bx);
+    assert.equal(ay, by);
+    assert.equal(exposure(beat)[2], 0);
+  }
+  assert.deepEqual(exposure(360), [0, 0, 0, 0]);
+});
+
+test('pursuit follows both previous positions and a blacked-out bank parks even under full drums', () => {
+  const chase = lighting(cueAt(piece, 171.6), full);
+  assert.ok(chase.pursuit > .9);
+  assert.deepEqual(chase.quarry, piece.duet!.position(chase.cue.beat - .44));
+  const parked = (time: number) => fixture(lighting(cueAt(piece, time), full), -3, 1);
+  const a = parked(183.02), b = parked(183.35);
+  assert.equal(a.strength, 0);
+  assert.deepEqual([a.x, a.y, a.aim, a.tilt], [b.x, b.y, b.aim, b.tilt]);
+});

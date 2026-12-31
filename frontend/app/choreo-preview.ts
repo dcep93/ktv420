@@ -20,6 +20,11 @@ const drums = document.querySelector<HTMLInputElement>('#drums')!;
 const bass = document.querySelector<HTMLInputElement>('#bass')!;
 const other = document.querySelector<HTMLInputElement>('#other')!;
 const selector = document.querySelector('#skins')!;
+const viewer = document.querySelector<HTMLElement>('#viewer')!;
+const watch = document.querySelector<HTMLButtonElement>('#watch')!;
+const chapter = document.querySelector<HTMLSelectElement>('#chapter')!;
+const earlier = document.querySelector<HTMLButtonElement>('#earlier')!;
+const later = document.querySelector<HTMLButtonElement>('#later')!;
 let skin: SkinId = defaultSkin;
 
 function timestamp(t: number) {
@@ -27,6 +32,22 @@ function timestamp(t: number) {
   const seconds = ((hundredths % 6000) / 100).toFixed(2).padStart(5, '0');
   return Math.floor(hundredths / 6000) + ':' + seconds;
 }
+
+// Use cue numbers so a duration edit also moves the corresponding chapter.
+const chapters = [
+  [1, 'Awakening'], [5, 'Courtship'], [21, 'First embrace'], [34, 'Separation'],
+  [51, 'Reunion'], [63, 'The pursuit'], [76, 'In the dark'], [81, 'Recognition'],
+  [93, 'The whole sky'], [98, 'As one'],
+] as const;
+chapters.forEach(([cue, name], index) => {
+  const start = figures[cue - 1].start;
+  chapter.add(new Option(`${index + 1}. ${name}  ·  ${timestamp(start).slice(0, -3)}`, String(start)));
+  if (index === 0) return;
+  const marker = document.createElement('span');
+  marker.className = 'marker';
+  marker.style.left = `${start / duration * 100}%`;
+  scrub.after(marker);
+});
 
 // Generic test signals, independent of the recording. Keep the contact sheet at full mix.
 function levels(t: number, preview = false) {
@@ -61,6 +82,13 @@ const thumbnails = new IntersectionObserver(entries => {
 }, { rootMargin: '180px' });
 
 const shots = figures.map((figure, index) => {
+  const act = chapters.find(([cue]) => cue === index + 1);
+  if (act) {
+    const heading = document.createElement('div');
+    heading.className = 'chapter-name';
+    heading.textContent = act[1];
+    sheet.append(heading);
+  }
   const button = document.createElement('button');
   button.className = 'shot';
   const thumb = document.createElement('canvas');
@@ -75,8 +103,7 @@ const shots = figures.map((figure, index) => {
   button.append(thumb, caption, figure.name);
   button.onclick = () => {
     seek(figure.start);
-    if (sheet.scrollHeight === sheet.clientHeight) window.scrollTo(0, 0);
-    else stage.scrollIntoView({ block: 'nearest' });
+    viewer.scrollIntoView({ block: 'nearest' });
   };
   sheet.append(button);
   return button;
@@ -128,16 +155,27 @@ function draw() {
   if (figures[current] === figure) return;
   shots[current]?.removeAttribute('aria-current');
   current = figures.indexOf(figure);
+  const upcoming = chapters.findIndex(([cue]) => cue > current + 1);
+  chapter.selectedIndex = (upcoming === -1 ? chapters.length : upcoming) - 1;
+  earlier.disabled = chapter.selectedIndex === 0;
+  later.disabled = chapter.selectedIndex === chapters.length - 1;
   shots[current].setAttribute('aria-current', 'true');
   title.textContent = figure.name;
   number.textContent = '№ ' + (current + 1) + ' / ' + figures.length;
   prev.disabled = current === 0;
   next.disabled = current === figures.length - 1;
   savePosition();
-  if (sheet.scrollHeight > sheet.clientHeight) {
-    const frame = sheet.getBoundingClientRect(), item = shots[current].getBoundingClientRect();
-    if (item.top < frame.top) sheet.scrollTop += item.top - frame.top - 5;
-    else if (item.bottom > frame.bottom) sheet.scrollTop += item.bottom - frame.bottom + 5;
+  followCue();
+}
+
+function followCue() {
+  if (watching || sheet.scrollHeight <= sheet.clientHeight) return;
+  const frame = sheet.getBoundingClientRect(), item = shots[current].getBoundingClientRect();
+  const heading = shots[current].previousElementSibling;
+  if (heading?.classList.contains('chapter-name')) {
+    sheet.scrollTop += heading.getBoundingClientRect().top - frame.top - 10;
+  } else if (item.top < frame.top || item.bottom > frame.bottom) {
+    sheet.scrollTop += item.top - frame.top - 6;
   }
 }
 
@@ -153,11 +191,13 @@ function tick() {
   if (time >= duration) {
     playing = false;
     play.textContent = 'Play';
+    showControls();
   } else frame = requestAnimationFrame(tick);
 }
 
 play.onclick = () => {
   playing = !playing;
+  showControls();
   play.textContent = playing ? 'Pause' : 'Play';
   if (playing) {
     seek(time >= duration ? 0 : time);
@@ -166,9 +206,71 @@ play.onclick = () => {
 };
 prev.onclick = () => seek(figures[current - 1].start);
 next.onclick = () => seek(figures[current + 1].start);
+function jump(index: number) {
+  seek(Number(chapter.options[index].value));
+  viewer.scrollIntoView({ block: 'nearest' });
+}
+chapter.onchange = () => jump(chapter.selectedIndex);
+earlier.onclick = () => jump(chapter.selectedIndex - 1);
+later.onclick = () => jump(chapter.selectedIndex + 1);
 scrub.max = String(duration);
 scrub.oninput = () => seek(scrub.valueAsNumber);
 for (const input of [vocals, drums, bass, other]) input.onchange = draw;
+
+let watching = false, hide = 0;
+function showControls() {
+  clearTimeout(hide);
+  viewer.classList.remove('idle');
+  if (watching && playing) hide = window.setTimeout(() => viewer.classList.add('idle'), 2000);
+}
+function setWatch(on: boolean) {
+  watching = on;
+  viewer.classList.toggle('watching', on);
+  for (const element of document.querySelectorAll<HTMLElement>('header, .score, .stems, #skins')) element.inert = on;
+  watch.querySelector('span')!.textContent = on ? 'Exit' : 'Watch';
+  watch.title = on ? 'Exit full screen (Esc)' : 'Watch full screen (F)';
+  showControls();
+  if (!on) {
+    watch.focus({ preventScroll: true });
+    followCue();
+  }
+}
+watch.onclick = () => {
+  if (watching) {
+    if (document.fullscreenElement === viewer) void document.exitFullscreen();
+    else setWatch(false);
+    return;
+  }
+  setWatch(true);
+  // The fixed, viewport-sized layout also works when native fullscreen is unavailable.
+  if (document.fullscreenEnabled) void viewer.requestFullscreen().catch(() => {});
+};
+document.addEventListener('fullscreenchange', () => {
+  if (watching && !document.fullscreenElement) setWatch(false);
+});
+viewer.addEventListener('pointermove', showControls);
+viewer.addEventListener('pointerdown', showControls);
+viewer.addEventListener('focusin', showControls);
+window.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+  const key = event.key.toLowerCase();
+  if (key === 'escape' && watching) {
+    watch.click();
+    return;
+  }
+  const nativeControl = event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement;
+  if (nativeControl && key !== 'k' && key !== 'f') return;
+  if (key === ' ' || key === 'k' || key === 'f') {
+    event.preventDefault();
+    if (!event.repeat) (key === 'f' ? watch : play).click();
+  } else if (key === 'arrowright' || key === 'arrowleft') {
+    event.preventDefault();
+    const backwards = key === 'arrowleft';
+    const button = event.shiftKey ? (backwards ? earlier : later) : (backwards ? prev : next);
+    button.click();
+    showControls();
+  }
+});
 
 function openPosition() {
   const [position, requested] = location.hash.slice(1).split('/');
@@ -194,4 +296,5 @@ new ResizeObserver(() => {
   stage.width = Math.round(stage.clientWidth * scale);
   stage.height = Math.round(stage.clientHeight * scale);
   draw();
+  followCue();
 }).observe(stage);
