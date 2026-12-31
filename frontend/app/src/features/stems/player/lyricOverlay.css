@@ -47,7 +47,6 @@
 .lyric-meta, .lyric-tools, .chord-tools { display: flex; align-items: center; justify-content: center; gap: .55rem; }
 .lyric-meta { padding: 7px 8px 4px; font-size: .85rem; flex-wrap: wrap; row-gap: 4px; }
 .chord-tools { flex-wrap: wrap; font-variant-numeric: tabular-nums; }
-.chord-tools strong { color: #ffdf99; font: 700 1.1em ui-monospace, monospace; }
 .lyric-tools { gap: 4px; font-variant-numeric: tabular-nums; }
 .lyric-meta button {
   border: 1px solid #ffffff30; color: #ede4f4; background: #120f205c;

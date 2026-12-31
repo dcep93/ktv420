@@ -1,10 +1,10 @@
 import { Fragment, memo, useLayoutEffect, useMemo, useRef, useState, type PointerEventHandler, type RefObject } from 'react';
 import { activeLine, validLyrics, type Lyrics } from '../../local/lyrics';
 import type { PlayerProps } from './types';
-import { buildLyricSheet, transposeChord, type SheetLine } from './lyricSheet';
+import { buildLyricSheet, type SheetLine } from './lyricSheet';
 import { ChordTimeline } from './ChordTimeline';
 import { formatPlaybackTime } from './time';
-import { chordAtTime, type ChordSnapshot } from './chordAnalyzer';
+import type { ChordSnapshot } from './chordAnalyzer';
 import './lyricOverlay.css';
 
 type Props = Pick<PlayerProps, 'lyrics'> & {
@@ -24,23 +24,6 @@ type Props = Pick<PlayerProps, 'lyrics'> & {
   onScan?: () => void;
   onRibbonSeek: PointerEventHandler<HTMLCanvasElement>;
 };
-
-function ChordTools({ timeline, currentTime, pitch, status, scanning, onScan }: Pick<Props,
-  'currentTime' | 'pitch' | 'status' | 'scanning' | 'onScan'> & { timeline: readonly ChordSnapshot[] }) {
-  const current = chordAtTime(timeline, currentTime);
-  return <div className="chord-tools">
-    {status ? <span role="status">{status}</span> : current && (
-      <span aria-label="Detected chord" title={current.chord === 'Unclear'
-        ? 'Not enough tonal evidence for a chord'
-        : `${current.confidence >= .85 ? 'Strong' : 'Tentative'} chord estimate`}>
-        Chord <strong>{transposeChord(current.chord, pitch)}</strong>
-      </span>
-    )}
-    <button type="button" onClick={onScan} disabled={!onScan}>
-      {scanning ? 'Cancel scan' : timeline.length ? 'Re-run harmony scan' : 'Analyze harmony'}
-    </button>
-  </div>;
-}
 
 function LyricTools({ lyrics, onSave }: Pick<Props, 'lyrics' | 'onSave'>) {
   const input = useRef<HTMLInputElement>(null);
@@ -164,9 +147,12 @@ export function LyricOverlay({ lyrics, title, currentTime, captureOffset, tempo,
         <input type="checkbox" disabled={!onScan} checked={chordSheet}
           onChange={event => onChordsChange(event.target.checked)} />Chords
       </label>}
-      {chordSheet && <ChordTools timeline={timeline} currentTime={currentTime} pitch={pitch}
-        status={status} scanning={scanning} onScan={onScan} />}
-      <LyricTools lyrics={lyrics} onSave={onSave} />
+      {chordSheet ? <div className="chord-tools">
+        {status && <span role="status">{status}</span>}
+        <button type="button" onClick={onScan} disabled={!onScan}>
+          {scanning ? 'Cancel scan' : timeline.length ? 'Re-run harmony scan' : 'Analyze harmony'}
+        </button>
+      </div> : <LyricTools lyrics={hasWords ? lyrics : null} onSave={onSave} />}
     </div>}
     {hasWords ? <Sheet lines={lines} focus={focus} singing={singing} countdown={countdown}
       chords={chords} shift={shift} seek={seek} /> :

@@ -5,6 +5,7 @@ import Player from './src/features/stems/player/Player';
 import { CHORD_ANALYZER_VERSION } from './src/features/stems/player/chordAnalyzer';
 import { getCachedChordTimeline } from './src/features/stems/services/indexedDbClient';
 import { encodeFloat32Wav } from './src/features/local/audio/wav';
+import type { Lyrics } from './src/features/local/lyrics';
 import type { MixerControl, MixerSnapshot } from './src/features/local/recording';
 import type { RecordingEvent } from './src/features/stems/player/types';
 import './src/styles/theme.css';
@@ -140,15 +141,21 @@ function checkHarmonyControls(open: boolean) {
     throw Error('Chords must appear exactly once in the lyrics overlay header and nowhere else');
   }
   const sheet = document.querySelector('.lyric-sheet[aria-label="Chord sheet"]');
-  const readouts = document.querySelectorAll('[aria-label="Detected chord"]');
+  if (document.querySelector('[aria-label="Detected chord"], .lyric-meta strong')) {
+    throw Error('The current chord must not be repeated in the overlay header');
+  }
+  if (sheet?.querySelector('.lyric-tools')) throw Error('Lyric editing must be hidden on the chord sheet');
+  if (overlay && !open && (!overlay.querySelector('[title="Reset lyric timing"]') ||
+      !overlay.querySelector('.lyric-tools')?.textContent.includes('Replace LRC'))) {
+    throw Error('Plain lyrics must retain timing and LRC controls');
+  }
   const scans = [...document.querySelectorAll('button')].filter(button =>
     /^(Analyze harmony|Re-run harmony scan|Cancel scan)$/.test(button.textContent.trim()));
-  if (open !== !!sheet || readouts.length !== Number(open) || scans.length !== Number(open)) {
-    throw Error('The chord readout and scan controls must appear only on the chord sheet');
+  if (open !== !!sheet || scans.length !== Number(open)) {
+    throw Error('Scan controls must appear only on the chord sheet');
   }
-  if (sheet && (!sheet.contains(readouts[0]) || !sheet.contains(scans[0]) ||
-      readouts[0].querySelector('strong')?.textContent !== 'Am' || scans[0].textContent.trim() !== 'Re-run harmony scan')) {
-    throw Error('Missing current chord or rescan button inside the chord sheet');
+  if (sheet && (!sheet.contains(scans[0]) || scans[0].textContent.trim() !== 'Re-run harmony scan')) {
+    throw Error('Missing rescan button inside the chord sheet');
   }
   if (/harmony|scan canceled|no clear chords/i.test(document.querySelector('.player-song-heading')?.textContent ?? '')) {
     throw Error('Harmony status must not appear in the Mixer heading');
@@ -308,6 +315,7 @@ async function run(setMissing: (missing: boolean) => void) {
 export function Fixture() {
   const [expanded, setExpanded] = useState(false);
   const [missing, setMissing] = useState(instrumentalPreview);
+  const [lyrics, setLyrics] = useState<Lyrics>({ source: 'local', offsetMs: 300, lrc });
   return <main style={{ padding: 'clamp(10px, 3vw, 24px)' }}>
     {!live && <>
       <h1>Ribbon seek regression</h1><button onClick={() => void run(setMissing)}>Run checks</button>
@@ -315,7 +323,10 @@ export function Fixture() {
       <a href="?live">Live lyrics preview</a> · <a href="?live&instrumental">Instrumental preview</a>
     </>}
     <Player record={record} title="Corner Light" initialSettings={settings} masterVolume={0} mediaPlayback={false} isRecording={!live}
-      lyrics={missing ? null : {source:'local', offsetMs:300, lrc}}
+      lyrics={missing ? null : lyrics} onSaveLyrics={async value => {
+        setLyrics(value);
+        setMissing(false);
+      }}
       trackMetadata={{crop:'0.1-0'}} combinedVisualizerExpanded={expanded} onCombinedVisualizerExpandedChange={setExpanded}
       onControls={onControls} onRecordingEvent={onEvent} />
   </main>;
