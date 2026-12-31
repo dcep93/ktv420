@@ -7,7 +7,7 @@ import { musicForBuffers } from './effects/musicClient';
 import { useMediaPlayback } from '../../local/useMediaPlayback';
 import { useSpacePlayback } from '../../local/useSpacePlayback';
 import { loadPlateArtwork, type PlateArtwork } from './visuals/plateArtwork';
-import { LyricOverlay, LyricToggles } from './LyricOverlay';
+import { LyricOverlay } from './LyricOverlay';
 import { captureStartSeconds } from '../../local/captureAlignment';
 import { CombinedVisualizerPanel } from './CombinedVisualizerPanel';
 import { settingsForTracks } from './mixerSettings';
@@ -1550,23 +1550,22 @@ export default function Player({
     return () => { harmonicRun.current?.abort(); harmonicRun.current = null; };
   }, [harmonyReady, handleHarmonicAnalyze]);
 
-  const lyricToggles = <LyricToggles
-    visible={lyricsVisible} chords={showChords} canAnalyze={harmonyReady} hasLyrics={hasLyrics}
-    onVisibleChange={visible => {
+  const lyricsToggle = <label className="lyric-toggle">
+    <input type="checkbox" checked={lyricsVisible} onChange={event => {
       if (requestedVisualizer === 'karaoke') setRequestedVisualizer('ink-tank');
-      setShowLyrics(visible);
-    }}
-    onChordsChange={checked => {
-      setShowChords(checked);
-      if (checked && !chordTimeline.length && !isHarmonicAnalysisRunning) void handleHarmonicAnalyze();
-    }}
-  />;
+      setShowLyrics(event.target.checked);
+    }} />Lyrics
+  </label>;
   const lyricOverlay = lyricsVisible && <LyricOverlay
     lyrics={lyrics} title={playerTitle} currentTime={currentTime} duration={duration}
     tempo={tempo} pitch={pitch} captureOffset={captureOffset}
     onSave={replaying ? undefined : onSaveLyrics} seek={seekVisual}
     pitchCanvas={vocal ? vocalPitch : undefined} onRibbonSeek={handleCanvasSeek}
     timeline={!hasLyrics || showChords ? chordTimeline : undefined}
+    onChordsChange={checked => {
+      setShowChords(checked);
+      if (checked && !chordTimeline.length && !isHarmonicAnalysisRunning) void handleHarmonicAnalyze();
+    }}
     status={chordStatus || (!harmonyReady && harmonyTracks.length ? 'Preparing harmony…' : '')}
     scanning={isHarmonicAnalysisRunning}
     onScan={harmonyReady ? () => {
@@ -1723,7 +1722,7 @@ export default function Player({
               {transportError && <p role="status">{transportError}</p>}
               <div className="player-song-heading">
                 <h3>{playerTitle}</h3>
-                {!watching && lyricToggles}
+                {!watching && lyricsToggle}
               </div>
             </>
           ) : (
@@ -1742,7 +1741,7 @@ export default function Player({
         <>
           <MixTools value={visualizerType} groups={groups} choreoSkin={choreoSkin} label={visualizerLabel} change={selectVisualizerType} disabled={replaying}
             step={stepVisualizer} watch={isCombinedVisualizer(visualizerType) ? ()=>onCombinedVisualizerExpandedChange(true) : undefined}/>
-          {isCombinedVisualizer(visualizerType) ? <CombinedVisualizerPanel type={visualizerType} canvasRef={combinedCanvas} lyricToggles={lyricToggles}
+          {isCombinedVisualizer(visualizerType) ? <CombinedVisualizerPanel type={visualizerType} canvasRef={combinedCanvas} lyricsToggle={lyricsToggle}
             label={visualizerLabel} choreoSkin={choreoSkin}
             expanded={combinedVisualizerExpanded} onExpandedChange={onCombinedVisualizerExpandedChange}
             ready={areTracksReady} playing={isPlaying} playback={()=>void handlePlayPause()} cycle={stepVisualizer}>

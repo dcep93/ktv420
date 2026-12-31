@@ -127,11 +127,17 @@ async function checkSlider() {
     slider.setPointerCapture = capture;
   }
 }
+function checkboxes(name: string, scope: ParentNode = document) {
+  return [...scope.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].filter(input =>
+    (input.getAttribute('aria-label') ?? input.labels?.[0]?.textContent?.trim()) === name);
+}
+
 function checkHarmonyControls(open: boolean) {
-  const [first, second] = document.querySelectorAll('.lyric-toggles label');
-  if (second && (first.textContent.trim() !== 'Chords' || second.textContent.trim() !== 'Lyrics' ||
-      first.getBoundingClientRect().right > second.getBoundingClientRect().left)) {
-    throw Error('Chords must appear to the left of Lyrics in Mixer and Watch');
+  const overlay = document.querySelector('.lyric-overlay.lyric-sheet');
+  const toggles = checkboxes('Chords');
+  if (toggles.length !== Number(!!overlay) ||
+      (overlay && (!overlay.querySelector('.lyric-meta')?.contains(toggles[0]) || toggles[0].checked !== open))) {
+    throw Error('Chords must appear exactly once in the lyrics overlay header and nowhere else');
   }
   const sheet = document.querySelector('.lyric-sheet[aria-label="Chord sheet"]');
   const readouts = document.querySelectorAll('[aria-label="Detected chord"]');
@@ -164,9 +170,7 @@ async function run(setMissing: (missing: boolean) => void) {
       if (tries >= 150) throw Error('Expected automatic harmony before opening Lyrics or Chords');
       await new Promise(resolve => setTimeout(resolve, 100));
     }
-    const checkbox = (name: string, scope: ParentNode = document) =>
-      [...scope.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find(input =>
-        (input.getAttribute('aria-label') ?? input.labels?.[0]?.textContent?.trim()) === name);
+    const checkbox = (name: string, scope: ParentNode = document) => checkboxes(name, scope)[0];
     const toggle = async (name: string, checked: boolean, scope: ParentNode = document) => {
       const input = checkbox(name, scope);
       if (!input || input.disabled) throw Error(`Missing or disabled ${name} checkbox`);
@@ -214,6 +218,7 @@ async function run(setMissing: (missing: boolean) => void) {
       controls.pause(); await settle();
     }
     await toggle('Lyrics', true);
+    checkHarmonyControls(false);
     if (controls.snapshot().visualizer !== 'pitch-ribbon' || !document.querySelector(track) ||
         !document.querySelector(pitch)) throw Error('Lyrics replaced the signal view');
     await toggle('Lyrics', false);
@@ -263,14 +268,12 @@ async function run(setMissing: (missing: boolean) => void) {
     };
     const panel = await enterWatch();
     checkHarmonyControls(true);
-    if (!checkbox('Lyrics', panel)?.checked || !checkbox('Chords', panel)?.checked) {
-      throw Error('Watch did not preserve Lyrics and Chords');
-    }
-    await toggle('Chords', false, panel);
+    if (!checkbox('Lyrics', panel)?.checked) throw Error('Watch did not preserve Lyrics');
+    await toggle('Chords', false);
     checkHarmonyControls(false);
     if (document.querySelector('.lyric-chord')) throw Error('Chords still visible');
     await toggle('Lyrics', false, panel);
-    if (document.querySelector('.lyric-overlay') || checkbox('Chords', panel) || document.querySelector(scene) !== original) {
+    if (document.querySelector('.lyric-overlay') || checkbox('Chords') || document.querySelector(scene) !== original) {
       throw Error('Watch did not return to Ink Tank');
     }
     await returnToMixer(panel);
@@ -281,7 +284,7 @@ async function run(setMissing: (missing: boolean) => void) {
     checkHarmonyControls(false);
     const timeline = '[aria-label="Chord timeline"]';
     const active = document.querySelector<HTMLButtonElement>(`${timeline} button[aria-current="true"]`);
-    if (checkbox('Chords', watchPanel) || !active?.textContent?.includes('Am')) {
+    if (checkbox('Chords') || !active?.textContent?.includes('Am')) {
       throw Error('Missing lyrics should show the active chord timeline automatically');
     }
     const before = seeks.length;

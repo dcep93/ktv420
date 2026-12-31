@@ -7,23 +7,6 @@ import { formatPlaybackTime } from './time';
 import { chordAtTime, type ChordSnapshot } from './chordAnalyzer';
 import './lyricOverlay.css';
 
-export function LyricToggles({ visible, chords, canAnalyze, hasLyrics, onVisibleChange, onChordsChange }: {
-  visible: boolean;
-  chords: boolean;
-  canAnalyze: boolean;
-  hasLyrics: boolean;
-  onVisibleChange: (value: boolean) => void;
-  onChordsChange: (value: boolean) => void;
-}) {
-  return <div className="lyric-toggles">
-    {visible && hasLyrics && <label title="Show analyzed chords above the words">
-      <input type="checkbox" disabled={!canAnalyze} checked={chords}
-        onChange={event => onChordsChange(event.target.checked)} />Chords
-    </label>}
-    <label><input type="checkbox" checked={visible} onChange={event => onVisibleChange(event.target.checked)} />Lyrics</label>
-  </div>;
-}
-
 type Props = Pick<PlayerProps, 'lyrics'> & {
   title: string;
   currentTime: number;
@@ -35,6 +18,7 @@ type Props = Pick<PlayerProps, 'lyrics'> & {
   duration: number;
   pitch: number;
   timeline?: readonly ChordSnapshot[];
+  onChordsChange: (value: boolean) => void;
   status: string;
   scanning: boolean;
   onScan?: () => void;
@@ -158,7 +142,7 @@ const Sheet = memo(function Sheet({ lines, focus, singing, countdown, chords, se
 });
 
 export function LyricOverlay({ lyrics, title, currentTime, captureOffset, tempo, duration, pitch,
-  seek, onSave, pitchCanvas, onRibbonSeek, timeline, status, scanning, onScan }: Props) {
+  seek, onSave, pitchCanvas, onRibbonSeek, timeline, onChordsChange, status, scanning, onScan }: Props) {
   const lrc = lyrics?.lrc;
   const shift = captureOffset - (lyrics?.offsetMs ?? 0) / 1000;
   const lines = useMemo(() => lrc ? buildLyricSheet(lrc, timeline ?? [], shift, duration, pitch) : [],
@@ -175,7 +159,11 @@ export function LyricOverlay({ lyrics, title, currentTime, captureOffset, tempo,
   const showTimeline = !hasWords && chords && timeline !== undefined;
   return <div className={'lyric-overlay' + (hasWords ? ' lyric-sheet' : '') + (chordSheet && chords ? ' with-chords' : '')}
     role={hasWords ? 'region' : undefined} aria-label={hasWords ? (chordSheet ? 'Chord sheet' : 'Timed lyrics') : undefined}>
-    {(onSave || chordSheet) && <div className="lyric-meta">
+    {(onSave || hasWords) && <div className="lyric-meta">
+      {hasWords && <label className="lyric-toggle" title="Show analyzed chords above the words">
+        <input type="checkbox" disabled={!onScan} checked={chordSheet}
+          onChange={event => onChordsChange(event.target.checked)} />Chords
+      </label>}
       {chordSheet && <ChordTools timeline={timeline} currentTime={currentTime} pitch={pitch}
         status={status} scanning={scanning} onScan={onScan} />}
       <LyricTools lyrics={lyrics} onSave={onSave} />

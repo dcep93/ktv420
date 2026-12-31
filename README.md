@@ -66,7 +66,7 @@ Captures and imports queue local harmony analysis once the stems are saved. The 
 
 Check **Lyrics** beside the song title in the mixer or beside **Mixer** in **Watch**. The selected visual keeps running. Lyrics and the vocal Pitch Ribbon appear together over a scene or above the individual signal displays. The current line turns pink, and a countdown previews entrances after timed breaks. Click a line or the ribbon to seek, even with vocals muted.
 
-- With synced words, check **Chords** to place chord changes above them. The current chord and harmony scan controls appear at the top of the chord sheet. Enhanced LRC word timestamps guide placement. With line timestamps alone, the player estimates word positions within each line.
+- With synced words, check **Chords** at the top of the lyrics overlay to place chord changes above the words. The current chord and harmony scan controls appear beside the checkbox. Enhanced LRC word timestamps guide placement. With line timestamps alone, the player estimates word positions within each line.
 - On instrumentals and songs without synced lyrics, **Lyrics** opens a chord timeline automatically. Click a chord to jump to its start. The strip shows five seconds behind the playhead and fifteen seconds ahead. Gaps indicate that the analyzer couldn't identify a chord.
 
 Both displays follow the pitch slider. If the entire scan is unclear, the player shows elapsed time and song progress.

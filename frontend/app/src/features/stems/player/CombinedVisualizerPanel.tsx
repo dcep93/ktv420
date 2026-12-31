@@ -11,7 +11,7 @@ export function CombinedVisualizerPanel({
   choreoSkin,
   canvasRef,
   children,
-  lyricToggles,
+  lyricsToggle,
   expanded,
   onExpandedChange,
   ready,
@@ -23,7 +23,7 @@ export function CombinedVisualizerPanel({
   label?: string;
   choreoSkin: ChoreoSkinControl;
   children?: React.ReactNode;
-  lyricToggles?: React.ReactNode;
+  lyricsToggle?: React.ReactNode;
   canvasRef: RefObject<HTMLCanvasElement | null>;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
@@ -111,7 +111,7 @@ export function CombinedVisualizerPanel({
           </button>
           <div className="watch-options">
             <button onClick={toggle}>Mixer</button>
-            {lyricToggles}
+            {lyricsToggle}
           </div>
         </div>
       )}

@@ -1,11 +1,11 @@
-.lyric-toggles, .lyric-toggles label, .watch-options {
+.lyric-toggle, .watch-options {
   display: flex;
   align-items: center;
-  gap: .65rem;
 }
-.lyric-toggles label { gap: .32rem; cursor: pointer; font-size: .9em; min-height: 32px; }
-.lyric-toggles input { width: 1em; height: 1em; accent-color: var(--ww-title-pink); margin: 0; cursor: inherit; }
-.lyric-toggles label:has(:disabled) { opacity: .6; cursor: not-allowed; }
+.lyric-toggle { gap: .32rem; cursor: pointer; font-size: .9em; min-height: 32px; }
+.lyric-meta .lyric-toggle { font-size: 1em; }
+.lyric-toggle input { width: 1em; height: 1em; accent-color: var(--ww-title-pink); margin: 0; cursor: inherit; }
+.lyric-toggle:has(:disabled) { opacity: .6; cursor: not-allowed; }
 .watch-options { gap: 12px; }
 .watch-options button { min-width: 4.5rem; }
 
