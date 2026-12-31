@@ -15,6 +15,18 @@ const roof = [
   [.63, .75, .9],
 ];
 
+// A shutter holds through a 24 fps frame, then fades completely before
+// the next sixteenth. Seek and pause sample the same envelope as playback.
+function shutterPulse(cue: Cue) {
+  const hits = cue.figure.shutters;
+  if (!hits) return;
+  for (let i = hits.length - 1; i >= 0; i--) {
+    const age = cue.time - hits[i];
+    if (age >= 0) return 1 - smooth(clamp((age - .042) / .066));
+  }
+  return 0;
+}
+
 export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const { beat, previous, figure, fade, travel } = cue;
   const gain = (key: keyof Levels, value = levels[key]) =>
@@ -26,10 +38,15 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const breath = .5 - .5 * Math.cos(phase / 16);
   const pulse = Math.exp(-12 * (beat - Math.floor(beat)));
   const eighth = Math.exp(-16 * (beat - Math.floor(beat * 2) / 2));
-  // The grid gives a downbeat extra weight. A real attack always gets
-  // through, even on a pickup or a displaced sixteenth.
+  const still = mix(Number(previous.pattern === 'still'), Number(figure.pattern === 'still'), travel);
   const attack = live ? gain('drums', live.attack) : drums ** 2;
-  const strike = clamp(Math.max(attack * 1.62, drums * (.16 + .91 * eighth + .55 * pulse)));
+  const reactive = clamp(Math.max(attack * 1.62, drums * (.16 + .91 * eighth + .55 * pulse)));
+  // In a held passage only the start of a bar gets a soft pulse. Written
+  // hits take over both triggers so a quieter attack cannot re-open them.
+  const written = shutterPulse(cue);
+  const strike = written === undefined
+    ? mix(reactive, .32 * drums * Math.exp(-4 * (beat - 4 * Math.floor(beat / 4))), still)
+    : written * clamp(drums * 6);
   const step = Math.floor(beat * 4);
   const power = mix(previous.power, figure.power, fade);
   const rig = mix(previous.rig, figure.rig, fade);
@@ -38,7 +55,7 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const wash = reveal(reach, .22, .62);
   const pan = mix(previous.pan, figure.pan, travel);
   const climax = smooth(clamp((power - .87) / .13)) * reveal(reach, .92);
-  return { cue, power, rig, reach, wings, wash, pan, phase, breath, pulse, step, strike, vocals, phrase, bass, other, climax };
+  return { cue, power, rig, reach, wings, wash, pan, phase, breath, pulse, step, strike, vocals, phrase, bass, other, climax, still };
 }
 export type Lighting = ReturnType<typeof lighting>;
 
@@ -51,6 +68,7 @@ function pose(pattern: Figure['pattern'], b: number, i: number, s: Lighting) {
   const x = b * .135 + i * .024;
   const open = .7 + .38 * breath;
   switch (pattern) {
+    case 'still': return { aim: x + i * (.009 * breath - .003), zoom: .64, level: i ? .46 : 1 };
     case 'solitary': return { aim: x * .18 + .096 * sway, zoom: .56, level: d ? .05 : 1 };
     case 'duet': return { aim: side * (.15 + .13 * sway) + i * .052 * open,
       zoom: .65, level: d === 1 ? 1 : d === 3 ? .36 : .09 };
@@ -68,31 +86,32 @@ function pose(pattern: Figure['pattern'], b: number, i: number, s: Lighting) {
 }
 
 export function fixture(s: Lighting, bank: number, lamp: number) {
-  const { cue, phase, pan, strike, power, vocals, other, breath, rig, step } = s;
+  const { cue, phase, pan, strike, power, vocals, other, breath, rig, step, still } = s;
   const a = pose(cue.previous.pattern, bank, lamp, s);
   const b = pose(cue.figure.pattern, bank, lamp, s);
   const delay = .045 * Math.abs(bank);
   const travel = smooth(clamp((cue.travel - delay) / (1 - delay)));
   const { from, to, travel: motor } = cue.rig;
   const start = from[bank + 3], end = to[bank + 3];
-  const note = Math.abs(bank) <= 1 ? vocals : other;
+  const note = (Math.abs(bank) <= 1 ? vocals : other) * (1 - still);
   const chase = .5 + .5 * Math.cos(phase / 4 - Math.abs(bank * 5 + lamp) * .81);
   const dimmer = mix(a.level, b.level, cue.fade);
   const active = reveal(s.reach, roof[Math.abs(bank)][Math.abs(lamp)]);
-  // In the opening, the lone downlight carries every accent itself.
   const solo = 1 - reveal(s.reach, .1, .22);
-  const focus = 1 - reveal(mix(cue.previous.reach, cue.figure.reach, cue.travel), .1, .22);
+  const focus = (1 - still) * (1 - reveal(mix(cue.previous.reach, cue.figure.reach, cue.travel), .1, .22));
   const beatBank = Math.abs(Math.floor(step / 2)) % 4;
   const accent = strike * (Math.abs(bank) === beatBank ? 1 : bank === 0 ? .14 + .86 * solo : .14);
   const aim = mix(a.aim, b.aim, travel) + .28 * pan + lamp * .014 * note;
+  const beam = power * dimmer * (.71 + note * .74) * (.65 + .52 * chase) + accent * .59 + solo * .15;
+  const strip = (.19 + power * (.23 + .39 * dimmer + .24 * note) + accent) * (1 - solo * .9);
   return {
     x: bank * .135 + lamp * .024,
     y: mix(start[0], end[0], motor),
     tilt: mix(start[1], end[1], motor) * Math.PI / 180,
     aim: mix(aim, lamp * .034 + .022 * Math.sin(phase / 16), focus),
     width: mix(a.zoom, b.zoom, travel) * (.74 + .38 * note + .22 * breath + .45 * focus),
-    strength: active * rig * (power * dimmer * (.71 + note * .74) * (.65 + .52 * chase) + accent * .59 + solo * .15),
-    strip: active * rig * (.19 + power * (.23 + .39 * dimmer + .24 * note) + accent) * (1 - solo * .9),
+    strength: active * rig * mix(beam, dimmer * (power + .85 * strike), still),
+    strip: active * rig * mix(strip, .025 + .72 * strike, still),
   };
 }
 
@@ -107,9 +126,10 @@ export function vocalHead(s: Lighting, index: number) {
   const open = clamp((s.vocals * .76 + s.phrase * .36 - edge * .37) * 2.1);
   return {
     x: u * .116,
-    aim: u * spread + .145 * sweep * (1 - edge * .36),
-    y: 590 - 480 * s.phrase + 129 * edge ** 2 + 117 * (1 - arc) * edge,
-    strength: reveal(s.reach, .13 + .12 * Math.abs(index)) *
+    aim: u * spread + mix(.145, .014, s.still) * sweep * (1 - edge * .36),
+    y: mix(590 - 480 * s.phrase, 500 - 68 * arc, s.still) + 129 * edge ** 2 + 117 * (1 - arc) * edge,
+    // The first voice can enter under a single downlight, before its neighbors.
+    strength: reveal(s.reach, .13 * (1 - s.still) + .12 * Math.abs(index)) *
       open * s.vocals * (1.42 - .27 * edge) * (.68 + .32 * arc) * clamp(s.power * 12),
   };
 }

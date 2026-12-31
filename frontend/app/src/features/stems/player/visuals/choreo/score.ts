@@ -1,7 +1,7 @@
 import { compileRig } from './rig';
 
 // All distances in the score are relative to the illuminated width of the stage.
-export const patterns = ['solitary', 'duet', 'columns', 'fold', 'wings', 'weave', 'focus', 'sweep', 'crown', 'burst'] as const;
+export const patterns = ['still', 'solitary', 'duet', 'columns', 'fold', 'wings', 'weave', 'focus', 'sweep', 'crown', 'burst'] as const;
 export const palettes = {
   polar: ['#2952ff', '#03c9ff', '#8dfffc'],
   orchid: ['#5323ff', '#bc32ff', '#ff7aca'],
@@ -24,6 +24,7 @@ export type Figure = {
   rig: number;
   pan: number;
   hit: boolean;
+  shutters?: number[];
   response: Levels;
 };
 export type ChoreoScore = { duration: number; figures: Figure[]; beat: number; downbeat: number; rig: ReturnType<typeof compileRig> };
@@ -40,6 +41,8 @@ function number(value: unknown, min: number, max: number): number {
 export function compileScore(data: unknown): ChoreoScore {
   const { figures, bpm, downbeat, moves, lines } = object(data);
   if (!Array.isArray(figures) || !figures.length) throw Error('Choreo requires a nonempty figures array');
+  const beat = 60 / number(bpm, 1, 500);
+  const pickup = number(downbeat, 0, Infinity);
   let duration = 0;
   const timeline = figures.map((value, index): Figure => {
     try {
@@ -52,8 +55,23 @@ export function compileScore(data: unknown): ChoreoScore {
       const start = duration;
       const seconds = number(f.duration, .001, 3600);
       duration = Math.round((duration + seconds) * 1e6) / 1e6;
+      // Counts start at one. Anchor them to the source grid, independent
+      // of the millisecond rounding of each figure and the opening pickup.
+      let shutters: number[] | undefined;
+      if (f.shutters !== undefined) {
+        const counts = f.shutters;
+        if (!Array.isArray(counts)) throw Error('expected shutter counts');
+        const firstBeat = Math.round((start - pickup) / beat);
+        shutters = counts.map((count, i) => {
+          const time = pickup + (firstBeat + number(count, 1, Infinity) - 1) * beat;
+          if ((i && count <= counts[i - 1]) || time < start - .001 || time >= duration - .001) {
+            throw Error('expected ascending shutter counts within the cue');
+          }
+          return Math.max(start, time);
+        });
+      }
       return {
-        name: f.name, start, duration: seconds,
+        name: f.name, start, duration: seconds, shutters,
         pattern: f.pattern as Figure['pattern'], color: f.color as Figure['color'],
         rig: number(f.rig ?? 1, 0, 1),
         reach: number(f.reach ?? 1, 0, 1),
@@ -68,7 +86,7 @@ export function compileScore(data: unknown): ChoreoScore {
     }
   });
   return {
-    duration, figures: timeline, beat: 60 / number(bpm, 1, 500), downbeat: number(downbeat, 0, duration),
+    duration, figures: timeline, beat, downbeat: number(pickup, 0, duration),
     rig: compileRig(moves, lines),
   };
 }

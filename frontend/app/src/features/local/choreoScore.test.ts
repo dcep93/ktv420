@@ -22,6 +22,7 @@ test('score edits reject bad clocks and identify each invalid lighting cue', () 
     { response: { vocals: -1 } }, { response: { drums: 100 } }, { name: '  ' }, { duration: 0 },
     { duration: -1 }, { duration: '2' }, { duration: Infinity }, { pattern: 'typo' }, { color: 'constructor' },
     { power: NaN }, { power: 1.1 }, { reach: -.1 }, { reach: 1.1 }, { pan: -2 }, { hit: 'false' },
+    { shutters: '3' }, { shutters: [0] }, { shutters: [1, 1] }, { shutters: [2] },
   ]) {
     assert.throws(() => compileScore({ ...data, figures: [first, { ...first, ...edit }] }), /Choreo figure 2:/);
   }
@@ -135,7 +136,7 @@ test('fixed heads swivel while a pickup flashes the shutters without moving the 
     assert.notEqual(left.aim, right.aim);
   }
   const drums = { ...quiet, drums: .25 };
-  const cue = cueAt(piece, piece.downbeat + 24.25 * piece.beat);
+  const cue = cueAt(piece, piece.downbeat + 80.25 * piece.beat);
   const hit = lighting(cue, drums, { attack: .6, phrase: 0 });
   const rest = lighting(cue, drums, { attack: 0, phrase: 0 });
   assert.ok(hit.strike > .9 && rest.strike < .1);
@@ -157,7 +158,8 @@ test('the singer alone controls the center fan, including the exposed last line'
       }
       assert.equal(vocalHead(singing, i).x, vocalHead(silent, i).x);
     }
-    assert.ok(vocalHead(singing, 3).y < vocalHead(at(t, .76, .1), 3).y - 290);
+    if (t === 11.8) assert.equal(vocalHead(singing, 0).y, vocalHead(at(t, .76, .1), 0).y);
+    else assert.ok(vocalHead(singing, 3).y < vocalHead(at(t, .76, .1), 3).y - 290);
   }
   assert.ok(vocalHead(at(10.59, 1), 0).aim < 0 && vocalHead(at(14.65, 1), 0).aim > 0);
   const coda = at(230.25, 1);
@@ -177,25 +179,53 @@ test('successive lines open and gather the vocal fan even over sustained backing
   assert.ok(vocalHead(line(middle), 0).strength > vocalHead(line(end), 0).strength);
 });
 
-test('full input cannot light the wings or deck during the single-bar introduction', () => {
-  for (let t = 0; t < piece.figures[4].start; t += .025) {
+test('the opening fill gives six distinct flashes even with extra drum attacks or slow rendering', () => {
+  const hits = [14, 14.25, 14.75, 15, 15.5, 15.75].map(b => piece.downbeat + b * piece.beat);
+  const light = (time: number, drums = 1) =>
+    lighting(cueAt(piece, time), { ...full, drums }, { attack: 1, phrase: 1 });
+  for (const t of hits) {
+    const peak = fixture(light(t), 0, 0);
+    assert.ok(peak.strength > .98 && peak.strip > .7);
+    assert.equal(light(t + .04, .3).strike, 1);
+    assert.equal(light(t + .11).strike, 0);
+    assert.equal(light(t - .01).strike, 0);
+    assert.equal(light(t, 0).strike, 0);
+  }
+  for (const fps of [24, 30, 60, 120]) {
+    const flashes: number[] = [];
+    let bright = false;
+    for (let t = 9; t < 11; t += 1 / fps) {
+      const on = fixture(light(t), 0, 0).strength > .65;
+      if (on && !bright) flashes.push(t);
+      bright = on;
+    }
+    assert.equal(flashes.length, 6);
+    flashes.forEach((time, i) => assert.ok(Math.abs(time - hits[i]) <= 1 / fps));
+  }
+});
+
+test('only the center bar and one vocal light can wake before the end of the opening phrase', () => {
+  for (let t = 0; t < piece.figures[12].start; t += .025) {
     const s = lighting(cueAt(piece, t), full);
     assert.equal(s.wings + s.wash + s.climax, 0);
+    assert.ok(Math.abs(vocalHead(s, 0).aim) <= .015);
     for (let j = -12; j <= 12; j++) {
       const deck = deckHead(s, j);
       assert.equal(deck.back + deck.lip + deck.water, 0);
-      if (Math.abs(j) <= 6) assert.equal(vocalHead(s, j).strength, 0);
+      if (Math.abs(j) <= 6 && (j || t < piece.figures[4].start)) assert.equal(vocalHead(s, j).strength, 0);
     }
     for (const side of [-1, 1]) for (let i = 0; i < 5; i++) assert.equal(sideHead(s, side, i).strength, 0);
     for (let b = -3; b <= 3; b++) for (let i = -2; i <= 2; i++) {
       const head = fixture(s, b, i);
-      if (b || Math.abs(i) > (t < piece.figures[2].start ? 0 : 1)) {
+      assert.equal(head.y, 194);
+      assert.equal(head.tilt, 0);
+      if (b || Math.abs(i) > (t < piece.figures[8].start ? 0 : 1)) {
         assert.equal(head.strength + head.strip, 0);
-      }
+      } else assert.ok(Math.abs(head.aim - head.x) <= .0061);
     }
   }
   const cue = cueAt(piece, 2);
-  assert.ok(fixture(lighting(cue, full), 0, 0).strength > fixture(lighting(cue, quiet), 0, 0).strength + .5);
+  assert.ok(Math.abs(fixture(lighting(cue, full), 0, 0).strength - fixture(lighting(cue, quiet), 0, 0).strength) < .01);
 });
 
 test('successive choruses widen, with a contraction before the only full-stage release', () => {
@@ -210,7 +240,9 @@ test('successive choruses widen, with a contraction before the only full-stage r
     return [roof, towers, vocals];
   };
   assert.deepEqual(count(2), [1, 0, 0]);
-  assert.deepEqual(count(7.7), [3, 0, 0]);
+  assert.deepEqual(count(7.7), [1, 0, 0]);
+  assert.deepEqual(count(12), [1, 0, 1]);
+  assert.deepEqual(count(25), [3, 0, 1]);
   assert.deepEqual(count(53), [21, 0, 7]);
   assert.deepEqual(count(121), [31, 4, 11]);
   assert.deepEqual(count(211.9), [5, 0, 1]);

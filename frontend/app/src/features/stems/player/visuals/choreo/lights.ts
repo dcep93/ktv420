@@ -235,7 +235,8 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     const tilt = center.tilt * Math.min(1, 1700 / span);
     const gel = Math.abs(b) === 3 ? 0 : b === 0 ? 2 : 1;
     c.save();
-    c.globalAlpha = clamp(center.strip * 3 + center.strength);
+    // Let the lenses and LED strip flash without blinking the steel and cables.
+    c.globalAlpha = mix(clamp(center.strip * 3 + center.strength), b === 0 ? .56 : 0, s.still);
     truss(c, x, center.y, span * .124, tilt, unit, colors[gel], center.strip);
     c.restore();
     for (let i = -2; i <= 2; i++) {

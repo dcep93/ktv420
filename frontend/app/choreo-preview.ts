@@ -67,7 +67,8 @@ function levels(t: number, preview = false) {
   // A downbeat, a softer offbeat and an occasional sixteenth pickup.
   const step = Math.floor(beat * 4) % 16;
   const accent = step % 4 === 0 ? 1 : step % 4 === 2 ? .48 : step === 7 || step === 15 ? .68 : 0;
-  const hit = accent * Math.exp(-3.5 * (beat * 4 % 1));
+  // Written shutter counts supply their own envelope, including the sixteenths.
+  const hit = position.figure.shutters ? 1 : accent * Math.exp(-3.5 * (beat * 4 % 1));
   let band = chorus ? 1 : .74;
   if (sparse) band = cue >= 79 ? .08 : .32;
   if (cue >= 99) band = 0;

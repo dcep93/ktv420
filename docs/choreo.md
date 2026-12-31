@@ -10,8 +10,9 @@ The [silent storyboard](http://localhost:5174/choreo-preview.html) uses simulate
 
 | Passage | What to look for |
 | --- | --- |
-| [Opening · Garden](http://localhost:5174/choreo-preview.html#1/ny26) | One downlight carries the beat. Two more answer on the same bar. The ceiling holds still for 16 beats. |
-| [0:10 · Fox Theatre](http://localhost:5174/choreo-preview.html#5/blaze) | A warm beam rises from the floor with the first line. Mute Vocals in the mixer and it goes dark. |
+| [Opening · Garden](http://localhost:5174/choreo-preview.html#1/ny26) | One cool downlight slowly changes width. The trusses stay level for 48 beats. |
+| [0:09 · Garden](http://localhost:5174/choreo-preview.html#4/ny26) | From 9.39 to 10.53 seconds the center lamp and strip flash six times. Mute Drums to leave just the steady beam. |
+| [0:10 · Fox Theatre](http://localhost:5174/choreo-preview.html#5/blaze) | A warm beam answers the first line. Mute Vocals in the mixer and it goes dark. Two faint downlights join at 0:21 and answer the returning six hits at 0:30. |
 | [0:52 · Garden](http://localhost:5174/choreo-preview.html#21/ny26) | Five bars form the first arch. The outer trusses, towers and bass fans stay dark. |
 | [2:00 · Lagoon](http://localhost:5174/choreo-preview.html#51/echo) | The second chorus lights all seven bars and brings in the lower side lights. |
 | [2:55 · Vesper](http://localhost:5174/choreo-preview.html#76/vesper) | The ceiling settles into a low, nearly dark line. The center fan has the stage to itself. |
@@ -38,7 +39,8 @@ Try changing `wings` to `weave` at cue 21. The amber beams now pass through each
 | --- | --- |
 | `bpm`, `downbeat` | Afterglow uses 92 BPM and a 0.26-second pickup. |
 | `figures` | Each cue needs a name and positive duration in source seconds. To preserve later cues, offset a duration change in the next cue. |
-| `pattern` | Choose `solitary`, `duet` (paired banks), `columns`, `fold`, `wings`, `weave`, `focus`, `sweep`, `crown` or `burst`. |
+| `pattern` | Choose `still` (a held beam with a small vocal gesture), `solitary`, `duet` (paired banks), `columns`, `fold`, `wings`, `weave`, `focus`, `sweep`, `crown` or `burst`. |
+| `shutters` | Optional drum accents in beats counted from 1 within the cue. Cue 4 uses `[3, 3.25, 3.75, 4, 4.5, 4.75]`. Only these counts can flash, and the drum stem must be audible. Use `[]` for a rest or omit the field for the pattern’s usual drum response. |
 | `color` | Choose `polar`, `orchid`, `ruby`, `dusk`, `jade`, `solar`, `prism` or `dawn`. |
 | `power` | Intensity from 0 to 1. The extra back line needs power above 0.87 and reach above 0.92. |
 | `reach` | Controls how much of the stage can light up, even on the loudest hit. At 0 only the center downlight is available. At 0.55 five bars can light up. At 1 every fixture is available. Defaults to 1. |
