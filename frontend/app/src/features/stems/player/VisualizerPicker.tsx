@@ -5,6 +5,21 @@ import type { ChoreoSkinControl } from './useChoreoSkin';
 import { visualizerGroups } from './visualizerOptions';
 import { drawSwatch, skins } from './visuals/choreo/skins';
 
+// Give the mixer extra room for the picker, including when its rows wrap.
+// Computed height uses the mixer's CSS pixels even at desktop zoom.
+function reservePickerSpace(picker: HTMLElement | null) {
+  const shell = picker?.closest<HTMLElement>('.player-shell');
+  if (!picker || !shell) return;
+  const update = () => shell.style.setProperty('--picker-height', getComputedStyle(picker).height);
+  update();
+  const observer = new ResizeObserver(update);
+  observer.observe(picker, { box: 'border-box' });
+  return () => {
+    observer.disconnect();
+    shell.style.removeProperty('--picker-height');
+  };
+}
+
 export function SkinPortrait({ skin }: { skin: typeof skins[number] }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -19,7 +34,7 @@ export function VisualizerPicker({ value, onChange, hidden = false, groups = vis
   groups?: typeof visualizerGroups;
   choreoSkin?: ChoreoSkinControl;
 }) {
-  return <section className="player-visualizer-picker" aria-label="Visualizer" hidden={hidden}>
+  return <section ref={reservePickerSpace} className="player-visualizer-picker" aria-label="Visualizer" hidden={hidden}>
     {groups.map(group => {
       const piece = group.options.find(option => option.value === 'choreo');
       return <div className="player-visualizer-group" role="group" aria-label={group.label} key={group.label}>
