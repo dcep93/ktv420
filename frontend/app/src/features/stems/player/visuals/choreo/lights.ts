@@ -1,6 +1,6 @@
 import { beam, pool, stageHaze } from '../stageLight';
 import { seed } from '../stemScene';
-import { fixture, type Lighting } from './motion';
+import { fixture, sideHead, vocalHead, type Lighting } from './motion';
 import { clamp, mix, palettes, smooth, tau } from './score';
 import { floor, layout } from './stage';
 import { skins, type SkinId } from './skins';
@@ -26,49 +26,72 @@ function lens(c: Brush, x: number, y: number, size: number, tint: string, light:
   c.restore();
 }
 
-function truss(c: Brush, x: number, y: number, width: number, tilt: number, unit: number, tint: string, level: number) {
-  c.save();
-  c.translate(x, y - unit * .026);
-  c.transform(1, tilt, 0, 1, 0, 0);
-  const r = width * .5;
+// Two winches, a lattice and a luminous strip on each rigid bar. Cables
+// stay plumb even when one end is hoisted well above the other.
+function truss(c: Brush, x: number, y: number, width: number, angle: number, unit: number, tint: string, level: number) {
+  const r = width * .5, h = Math.min(unit * .031, width * .21);
   c.beginPath();
   for (const side of [-1, 1]) {
-    c.moveTo(side * r * .74, 0);
-    c.lineTo(side * r * .74, -630);
+    const px = x + side * r * .8 * Math.cos(angle);
+    c.moveTo(px, 0);
+    c.lineTo(px, y + side * r * .8 * Math.sin(angle));
   }
-  c.lineWidth = 1.7;
-  c.strokeStyle = '#131323';
+  c.lineWidth = 2.1;
+  c.strokeStyle = '#222236';
   c.stroke();
-  c.fillStyle = '#060610';
-  c.fillRect(-r, -unit * .013, width, unit * .024);
-  c.strokeStyle = '#35344b';
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.fillStyle = '#080714';
+  c.fillRect(-r, -h, width, h);
+  c.strokeStyle = '#4d485e';
+  c.lineWidth = Math.max(1, h * .062);
   c.beginPath();
-  for (let j = 0; j <= 16; j++) c.lineTo(-r + width * j / 16, j % 2 ? unit * .007 : -unit * .01);
+  c.moveTo(-r, -h);
+  c.lineTo(r, -h);
+  c.moveTo(-r, 0);
+  c.lineTo(r, 0);
+  for (let j = 0; j <= 14; j++) c.lineTo(r - width * j / 14, j % 2 ? -h * .9 : -h * .09);
   c.stroke();
+  pool(c, 0, -h, width * .92, h * 2.1, tint, level * .52);
+  c.globalCompositeOperation = 'lighter';
   c.fillStyle = tint;
-  c.globalAlpha = clamp(level);
-  c.fillRect(-r, -.014 * unit, width, .0045 * unit);
+  c.globalAlpha = clamp(level * .42);
+  c.fillRect(-r, -h * 1.22, width, h * .5);
+  c.globalAlpha = clamp(level * 1.65);
+  c.fillRect(-r, -h * 1.09, width, h * .24);
+  c.fillRect(-r, -h * .05, width, h * .09);
+  c.fillStyle = '#fff8e8';
+  c.globalAlpha = clamp((level - .19) * 1.5);
+  for (let i = 0; i < 12; i++) c.fillRect(-r + width * i / 12, -h * 1.04, width * .078, h * .13);
+  c.restore();
+}
+
+function housing(c: Brush, x: number, y: number, angle: number, size: number) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.fillStyle = '#060711';
+  c.fillRect(-size, -size * 1.82, size * 2, size * 1.94);
+  c.fillStyle = '#27243a';
+  c.fillRect(-size, -size * .56, size * 2, size * .21);
   c.restore();
 }
 
 export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   const { mid, span, unit, water } = layout(w, skin);
-  const { phase, cue, pan, breath, bass, strike, other, vocals, pulse, rig, bloom } = s;
+  const { phase, cue, pan, breath, bass, strike, other, vocals, rig, climax, step } = s;
   const power = s.power * rig;
-  if (cue.duet) {
-    // Let the venue recede with the house lights, especially for the held
-    // breath before the last chorus and the final unaccompanied voice.
-    c.fillStyle = 'rgba(1, 1, 10, ' + (.14 + (1 - rig) * (.64 - .35 * Math.max(s.ice, s.ember))) + ')';
-    c.fillRect(0, 0, w, 1000);
-  }
+  c.fillStyle = 'rgba(1, 1, 10, ' + (.08 + (1 - rig) * .61) + ')';
+  c.fillRect(0, 0, w, 1000);
   const { previous, figure, fade } = cue;
   const house = skins.find(item => item.id === skin)!.colors;
   const old = palettes[previous.color], next = palettes[figure.color];
   // Crossfade two physical gels. Only fixed palette entries reach Rock Show's
   // cached beam textures, even when scrubbing through a long dissolve.
   function shaft(x: number, y: number, end: number, bottom: number, width: number, gel: number, level: number) {
-    if (old !== next && fade < 1) beam(c, x, y, end, bottom, width, old[gel], level * (1 - fade));
-    beam(c, x, y, end, bottom, width, next[gel], level * (old === next ? 1 : fade));
+    if (old !== next && fade < 1) beam(c, x, y, end, bottom, width, old[gel], level * (1 - fade), bottom < y);
+    beam(c, x, y, end, bottom, width, next[gel], level * (old === next ? 1 : fade), bottom < y);
   }
   const colors = next.map((color, i) => {
     if (old === next || fade === 1) return color;
@@ -77,8 +100,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     return '#' + channels.join('');
   });
   const spread = Math.min(span * .076, 97);
-  const wide = smooth(clamp((s.power - .26) / .52)) * rig * (1 - .45 * bloom);
-  const climax = cue.duet ? bloom : smooth(clamp((power - .84) / .14));
+  const wide = smooth(clamp((s.power - .25) / .54)) * rig;
   const swell = power * (.64 + .36 * breath);
   const waterline = water ? floor : 836;
   function landing(x: number, tint: string, level: number, width: number) {
@@ -100,43 +122,64 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     pool(c, mid + side * span * .31, floor - 79, span * .35, 460, colors[0], swell * (.18 + .46 * bass));
     pool(c, mid + side * span * .47, 420, span * .21, 540, house[0], wide * (.11 + .23 * other));
   }
-  pool(c, mid + pan * span * .24, floor - 110, span * .4, 375, colors[1], swell * (.16 + .46 * vocals));
+  pool(c, mid + pan * span * .24, floor - 110, span * .4, 375, colors[1], swell * (.12 + .22 * vocals));
 
-  // Pairs of floor fans breathe against the overhead banks. The low end
-  // pushes a travelling ridge of light through the fan on each attack.
+  // Fixed side booms. The housings pivot, but their anchors never fly.
   for (const side of [-1, 1]) {
-    for (let j = 0; j < 13; j++) {
-      const u = j / 12;
-      const x = mid + side * span * (.446 - .064 * u);
-      const end = mid + side * span * (.58 - u * (.54 + .58 * breath + .19 * bass) + .09 * pan);
-      const energy = .5 + .5 * Math.cos(phase / 4 - j * .82 + bass * 1.5);
-      const level = wide * (.29 + .66 * bass + .24 * strike) * (.26 + .74 * energy);
-      const gel = j % 4 ? 0 : 1;
-      shaft(x, floor, end, -30, spread * (.47 + .18 * bass), gel, level);
-      if (j % 3 === 0) lens(c, x, floor, unit * .007, colors[gel], level);
+    const rail = mid + side * span * .519;
+    c.fillStyle = '#111122';
+    c.fillRect(rail - .009 * unit, 409, .018 * unit, floor - 409);
+    c.fillStyle = '#353148';
+    c.fillRect(rail - side * unit * .008, 409, 1.8, floor - 409);
+    for (let i = 0; i < 5; i++) {
+      const head = sideHead(s, side, i);
+      const x = mid + head.x * span, target = mid + head.aim * span;
+      const channel = i % 3 === 0 ? 1 : 0;
+      shaft(x, head.y, target, head.top, spread * .62, channel, head.strength);
+      housing(c, x, head.y, Math.atan2(x - target, head.top - head.y), .013 * unit);
+      lens(c, x, head.y, .008 * unit, colors[channel], head.strength * 1.6);
     }
-    landing(mid + side * span * .414, colors[0], wide * (.46 + bass), spread * 1.1);
   }
 
-  // Backline footlights punctuate drum attacks. During the final release
-  // these open out past the proscenium in a second, very wide starburst.
+  // Bass lifts a second, low fan from each wing. Only the outer banks
+  // open at first. Reserve the long cross-stage throws for the big lifts.
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 11; j++) {
+      const u = j / 10;
+      const x = mid + side * span * (.463 - .094 * u);
+      const end = mid + side * span * (.6 - u * (.38 + .52 * breath + .24 * wide) + .09 * pan);
+      const ridge = .5 + .5 * Math.cos(phase / 4 - j * .82);
+      const level = rig * (.1 + .9 * wide) * (.11 + 1.05 * bass) * (.22 + .78 * ridge);
+      const gel = j % 4 ? 0 : 1;
+      shaft(x, floor, end, 262 - 309 * wide, spread * (.37 + .37 * bass), gel, level);
+      lens(c, x, floor, unit * .006, colors[gel], level);
+    }
+    landing(mid + side * span * .414, colors[0], rig * (.15 + wide) * (.26 + bass), spread * 1.1);
+  }
+
+  // Switch shutters in banks on the sixteenth grid. An attack illuminates
+  // a short, high-contrast section of the deck, never the whole screen.
+  const hit = rig * strike;
   for (let j = -12; j <= 12; j++) {
     const u = j / 12, x = mid + span * u * .42;
     const running = .5 + .5 * Math.cos(phase / 2 - Math.abs(j) * .91);
-    const flash = power * (.1 + wide * .9) * (1 - bloom * .65) * (.1 + strike * 1.65) * (.24 + running * .76);
+    const group = Math.floor(Math.abs(j) / 3) % 4;
+    const primary = (group + Math.floor(step / 2)) % 2 === 0;
+    const flash = hit * (primary ? 1.35 : .07);
+    const end = mid + span * (u * (.3 + .28 * breath) + pan * .2);
     const gel = j % 3 === 0 ? 2 : 1;
-    const end = mid + span * (u * (.3 + .29 * breath) + pan * .27);
-    shaft(x, floor, end, 365 - 165 * running - 122 * bass, spread * .45, gel, flash * (.95 - .34 * climax));
-    lens(c, x, floor, unit * .0065, colors[gel], flash);
-    if (!cue.duet && climax > 0) {
-      shaft(mid + span * u * .09, floor, mid + span * u * .92, -40, spread * .34, j % 2 ? 2 : 0,
-        climax * (.31 + .30 * running + .17 * strike));
+    shaft(x, floor, end, 587 - 158 * running - 145 * wide, spread * .55, gel, flash);
+    lens(c, x, floor, unit * .009, colors[gel], flash);
+    if (climax > 0) {
+      const spreadX = .56 + .24 * breath;
+      shaft(mid + span * u * .18, floor, mid + span * u * spreadX, -50, spread * .31, j % 2 ? 1 : 0,
+        rig * climax * (.36 + .38 * running + .18 * strike));
     }
     // Dotted arches of light rise from the lagoon. Their reflections share
     // the same fixed ripple positions as the overhead lamps.
     if (skin === 'echo' && j % 2 === 0) {
       const height = (94 + 365 * wide + 82 * bass) * (.53 + .47 * running);
-      const intensity = power * (.32 + strike + .46 * other);
+      const intensity = power * (.22 + .53 * strike + .33 * other);
       const tint = house[(Math.abs(j) / 2) % 3];
       c.save();
       c.globalCompositeOperation = 'lighter';
@@ -151,40 +194,57 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
       c.restore();
       landing(x, tint, intensity, spread * .55);
     }
-    const lip = power * (.18 + strike * 1.25) * (.12 + .88 * running);
-    lens(c, mid + span * u * .48, water ? floor + 3 : 872, unit * .0048, house[2], lip);
+    const lip = water ? floor + 3 : 870;
+    const px = mid + span * u * .48;
+    const white = j % 3 === 0 ? '#fff3da' : house[2];
+    const punch = hit * ((group + step) % 4 === 0 ? 1.6 : primary ? .55 : .08);
+    lens(c, px, lip, unit * .008, white, punch);
+    c.save();
+    c.globalAlpha = clamp(punch * 1.42);
+    c.fillStyle = white;
+    c.fillRect(px - span * .014, lip - 3, span * .028, 6);
+    c.restore();
   }
 
+  // The central fan has a distinct warm-white core. Only the vocal stem
+  // can light these thirteen fixtures, even during the final band cut.
+  const gold = '#ff8216', ivory = '#ffefbb';
+  for (let i = -6; i <= 6; i++) {
+    const head = vocalHead(s, i);
+    const start = mid + span * head.x, end = mid + span * head.aim;
+    const blade = spread * (.37 + .23 * s.phrase);
+    const level = head.strength * (1 - .4 * power) * (i % 2 ? .68 : 1);
+    beam(c, start, floor, end, head.y, blade * 1.31, gold, level * .55, true);
+    beam(c, start, floor, end, head.y, blade * .32, ivory, level * .83, true);
+    lens(c, start, floor, unit * .0052, ivory, level * .61);
+  }
+  const voice = vocalHead(s, 0).strength;
+  pool(c, mid, floor - 69, span * .16, 175, gold, voice * .29);
+  landing(mid, gold, voice * .4, span * .1);
+
+  // Project every housing from its own rigid bar. In panoramic mixer
+  // strips, foreshorten vertical rotation to keep the ends in the frame.
   for (let b = -3; b <= 3; b++) {
     const center = fixture(s, b, 0);
     const x = mid + span * center.x;
-    const tilt = center.tilt * Math.min(1, 1530 / span);
-    const floating = skin === 'echo' || skin === 'nova' || skin === 'vesper';
+    const tilt = center.tilt * Math.min(1, 1700 / span);
     const gel = Math.abs(b) === 3 ? 0 : b === 0 ? 2 : 1;
-    if (!floating) truss(c, x, center.y, span * .116, tilt, unit, colors[gel],
-      center.strength * (.47 + strike + pulse * .24));
+    truss(c, x, center.y, span * .124, tilt, unit, colors[gel], center.strip);
     for (let i = -2; i <= 2; i++) {
       const head = i === 0 ? center : fixture(s, b, i);
-      const origin = mid + span * head.x;
-      const top = head.y + (origin - x) * tilt + (floating ? 18 * Math.sin(phase / 8 + i * .72 + b) : 0);
-      const end = mid + span * mix(head.aim, head.x * 1.25, bloom);
+      const dx = span * (head.x - center.x);
+      const origin = x + dx * Math.cos(tilt);
+      const top = head.y + dx * Math.sin(tilt) + unit * .022;
+      const end = mid + span * head.aim;
       const channel = i === 0 ? gel : (Math.abs(b) + Math.abs(i)) % 2 ? gel : Math.max(0, gel - 1);
       const tint = colors[channel];
-      if (!floating) {
-        const angle = Math.atan2(end - origin, waterline - top);
-        c.fillStyle = '#040510';
-        c.beginPath();
-        c.ellipse(origin - unit * .009 * Math.sin(angle), top - unit * .009, unit * .009,
-          unit * .016, -angle, 0, tau);
-        c.fill();
-      }
-      const level = head.strength * (1 - .62 * climax) * (cue.duet && Math.abs(b) <= 1 ? .63 : 1);
-      shaft(origin, top, end, waterline, spread * head.width * (1 - .29 * climax), channel, level);
-      landing(end, tint, level * (.76 - .32 * climax), spread * head.width);
-      lens(c, origin, top, unit * .0075, tint, level * 1.36);
-      if (i === 0) pool(c, origin, top, span * .118, 158, tint, level * .28);
+      housing(c, origin, top, Math.atan2(origin - end, waterline - top), unit * .011);
+      const level = head.strength * (1 - .23 * wide);
+      shaft(origin, top, end, waterline, spread * head.width * (1 - .28 * wide), channel, level);
+      landing(end, tint, level * .52, spread * head.width * .85);
+      lens(c, origin, top, unit * .0085, tint, level * 1.06);
+      if (i === 0) pool(c, origin, top, span * .11, 145, tint, level * .24);
     }
   }
-  // Fix the haze texture in space. Only the light passing through it changes.
   stageHaze(c, w, floor, 0);
 }

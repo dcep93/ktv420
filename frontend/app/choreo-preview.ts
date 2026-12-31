@@ -35,9 +35,9 @@ function timestamp(t: number) {
 
 // Use cue numbers so a duration edit also moves the corresponding chapter.
 const chapters = [
-  [1, 'Awakening'], [5, 'Courtship'], [21, 'First embrace'], [34, 'Separation'],
-  [51, 'Reunion'], [63, 'The pursuit'], [76, 'In the dark'], [81, 'Recognition'],
-  [93, 'The whole sky'], [98, 'As one'],
+  [1, 'First pulse'], [5, 'First verse'], [21, 'First crest'], [34, 'Low tide'],
+  [51, 'Second crest'], [63, 'Crosscurrents'], [76, 'Held breath'], [81, 'Last chorus'],
+  [93, 'Full span'], [98, 'Last line'],
 ] as const;
 chapters.forEach(([cue, name], index) => {
   const start = figures[cue - 1].start;
@@ -49,13 +49,33 @@ chapters.forEach(([cue, name], index) => {
   scrub.after(marker);
 });
 
-// Generic test signals, independent of the recording. Keep the contact sheet at full mix.
+// Silent test signals follow the cue sheet. The mixer uses the actual stems.
 function levels(t: number, preview = false) {
+  const position = cueAt(score, t);
+  const cue = figures.indexOf(position.figure) + 1;
+  // Cue times round to milliseconds. A paused downbeat should show the attack.
+  const beat = Math.max(0, position.beat + .001);
+  const chorus = (cue >= 21 && cue < 31) || (cue >= 51 && cue < 61) || (cue >= 81 && cue < 99);
+  const sparse = cue < 5 || (cue >= 73 && cue < 81);
+
+  // Leave a gap at the end of each line. Short syllables ride a longer swell.
+  const line = beat % 8;
+  const phrase = Math.min(1, Math.max(0, (7.3 - line) * 3)) * (.68 + .32 * Math.sin(line * .44));
+  const syllable = .59 + .41 * Math.cos(beat * Math.PI * 4 + Math.sin(beat * 3));
+  const voice = cue === 100 ? 0 : phrase * syllable * (chorus || cue === 99 ? 1 : .77);
+
+  // A downbeat, a softer offbeat and an occasional sixteenth pickup.
+  const step = Math.floor(beat * 4) % 16;
+  const accent = step % 4 === 0 ? 1 : step % 4 === 2 ? .48 : step === 7 || step === 15 ? .68 : 0;
+  const hit = accent * Math.exp(-3.5 * (beat * 4 % 1));
+  let band = chorus ? 1 : .74;
+  if (sparse) band = cue >= 79 ? .08 : .32;
+  if (cue >= 99) band = 0;
   return {
-    vocals: !preview || vocals.checked ? .36 + .24 * Math.sin(t * 4) : 0,
-    drums: !preview || drums.checked ? .6 * Math.exp(-6 * ((((t - score.downbeat) / score.beat % 1) + 1) % 1)) : 0,
-    bass: !preview || bass.checked ? .35 + .18 * Math.cos(t * 3) : 0,
-    other: !preview || other.checked ? .28 + .16 * Math.cos(t * 2) : 0,
+    vocals: !preview || vocals.checked ? voice : 0,
+    drums: !preview || drums.checked ? band * hit : 0,
+    bass: !preview || bass.checked ? band * (.26 + .56 * Math.exp(-3 * (beat % 1))) : 0,
+    other: !preview || other.checked ? band * (.44 + .28 * Math.cos(beat * Math.PI / 4)) : 0,
   };
 }
 

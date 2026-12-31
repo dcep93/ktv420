@@ -1,90 +1,105 @@
 import { clamp, mix, smooth, tau, type Cue, type Figure, type Levels } from './score';
 
-export function lighting(cue: Cue, levels: Levels) {
+export type Articulation = { attack: number; phrase: number };
+
+export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const { beat, previous, figure, fade, travel } = cue;
-  const gain = (key: keyof Levels) =>
-    clamp(levels[key] * mix(previous.response[key], figure.response[key], fade));
-  const drums = gain('drums'), vocals = gain('vocals'), bass = gain('bass'), other = gain('other');
+  const gain = (key: keyof Levels, value = levels[key]) =>
+    clamp(value * mix(previous.response[key], figure.response[key], fade));
+  const drums = gain('drums'), bass = gain('bass'), other = gain('other');
+  const vocals = clamp((gain('vocals') - .05) / .95);
+  const phrase = smooth(clamp((gain('vocals', live?.phrase) - .035) / .8));
   const phase = beat * tau;
   const breath = .5 - .5 * Math.cos(phase / 16);
-  const pulse = Math.exp(-7 * (beat - Math.floor(beat)));
-  // The drum part shifts its emphasis to the offbeat in the second half.
-  // Gate both subdivisions with the actual drum envelope, including on seeks.
-  const eighth = Math.exp(-11 * (beat - Math.floor(beat * 2) / 2));
-  const strike = drums * (.46 + .54 * drums) * (.69 + .31 * eighth);
+  const pulse = Math.exp(-12 * (beat - Math.floor(beat)));
+  const eighth = Math.exp(-16 * (beat - Math.floor(beat * 2) / 2));
+  // The grid gives a downbeat extra weight. A real attack always gets
+  // through, even on a pickup or a displaced sixteenth.
+  const attack = live ? gain('drums', live.attack) : drums ** 2;
+  const strike = clamp(Math.max(attack * 1.62, drums * (.16 + .91 * eighth + .55 * pulse)));
+  const step = Math.floor(beat * 4);
   const power = mix(previous.power, figure.power, fade);
+  const rig = mix(previous.rig, figure.rig, fade);
   const pan = mix(previous.pan, figure.pan, travel);
-  const [ice, ember, rig, bloom] = cue.duet?.exposure(beat) ?? [0, 0, 1, 0];
-  // The surrounding spots follow a fraction of a beat behind the leads.
-  // Chasing where a light was makes its escape readable on a silent screen.
-  const pursuit = mix(previous.pursuit, figure.pursuit, travel);
-  const quarry = pursuit ? cue.duet?.position(beat - .44) : undefined;
-  return { cue, power, pan, phase, breath, pulse, strike, vocals, bass, other, ice, ember, rig, bloom, pursuit, quarry };
+  const climax = smooth(clamp((power - .87) / .13));
+  return { cue, power, rig, pan, phase, breath, pulse, step, strike, vocals, phrase, bass, other, climax };
 }
 export type Lighting = ReturnType<typeof lighting>;
 
-// A pattern sets the destination, zoom and hanging height for each moving head.
-// Evaluate both poses at the *same* beat so swells continue through transitions.
+// The beams can change formation inside a bar. The motors carrying them
+// follow the much longer moves in rig.ts, independent of every dimmer.
 function pose(pattern: Figure['pattern'], b: number, i: number, s: Lighting) {
   const d = Math.abs(b), side = Math.sign(b);
-  const { phase, breath, other, vocals } = s;
-  const sway = Math.sin(phase / 8);
-  const ripple = Math.cos(phase / 8 - d * 1.5);
+  const { phase, breath } = s;
+  const sway = Math.sin(phase / 8), ripple = Math.cos(phase / 8 - d * 1.5);
   const x = b * .135 + i * .024;
-  const open = .7 + .38 * breath + .15 * vocals;
+  const open = .7 + .38 * breath;
   switch (pattern) {
-    case 'solitary': return { aim: x * .09 + .085 * sway, y: 225 + d * 42, tilt: -.16 * side,
-      zoom: .34, level: d ? 0 : Math.abs(i) === 2 ? .12 : 1 };
-    case 'duet': return { aim: side * (.06 + .18 * sway) + i * .021 * open, y: 324 - d * 29 + 33 * ripple,
-      tilt: side * .33 * sway, zoom: .56, level: d === 1 ? 1 : d === 2 ? .13 : 0 };
-    case 'columns': return { aim: x + .045 * sway, y: 244 + 57 * ripple, tilt: -.12 * side * ripple,
-      zoom: .53, level: .56 + .44 * Math.cos(phase / 4 - b * .96) };
-    case 'fold': return { aim: -.62 * x * open, y: 395 - 74 * d, tilt: -.44 * side,
-      zoom: .62, level: .65 + .35 * ripple };
-    case 'wings': return { aim: side * (.43 - .12 * breath) - .062 * b + i * .092 * open,
-      y: 334 - d * 64 + 22 * sway, tilt: -.42 * side, zoom: .87, level: d ? .95 : .66 };
+    case 'solitary': return { aim: x * .18 + .096 * sway, zoom: .56, level: d ? .05 : 1 };
+    case 'duet': return { aim: side * (.15 + .13 * sway) + i * .052 * open,
+      zoom: .65, level: d === 1 ? 1 : d === 3 ? .36 : .09 };
+    case 'columns': return { aim: x + .045 * sway, zoom: .69, level: .7 + .3 * ripple };
+    case 'fold': return { aim: -.68 * x * open, zoom: .67, level: .66 + .34 * ripple };
+    case 'wings': return { aim: side * (.48 - .12 * breath) - .067 * b + i * .097 * open,
+      zoom: .96, level: d ? 1 : .6 };
     case 'weave': return { aim: x * .5 + .27 * Math.sin(phase / 8 + b * 1.4 + i * .24),
-      y: 272 + 91 * Math.sin(phase / 8 + b * 1.4), tilt: .44 * Math.cos(phase / 8 + b * 1.4),
-      zoom: .61, level: .67 + .33 * ripple };
-    case 'focus': return { aim: x * (.11 + .19 * sway) + i * .01, y: 151 + d * 43, tilt: .27 * side,
-      zoom: .42, level: .57 + .43 * ripple };
-    case 'sweep': return { aim: x * .74 + .22 * sway + i * .04, y: 233 + 32 * b * sway,
-      tilt: .21 * sway, zoom: .68, level: .55 + .45 * Math.cos(phase / 4 - b) };
-    case 'crown': return { aim: x * (1.3 - .55 * breath) - i * .073, y: 142 + 23 * d ** 2,
-      tilt: side * d * .23, zoom: .78, level: .8 + .2 * ripple };
-    case 'burst': return { aim: -x * (.7 + .48 * other) + i * .116 * open,
-      y: 118 + 35 * (3 - d) + ripple * 33, tilt: -.35 * side * ripple, zoom: .93, level: 1 };
+      zoom: .74, level: .7 + .3 * ripple };
+    case 'focus': return { aim: x * (.09 + .2 * sway) + i * .014, zoom: .49, level: .73 + .27 * ripple };
+    case 'sweep': return { aim: x * .74 + .22 * sway + i * .044, zoom: .81, level: .68 + .32 * ripple };
+    case 'crown': return { aim: x * (1.3 - .55 * breath) - i * .073, zoom: .85, level: .8 + .2 * ripple };
+    case 'burst': return { aim: b * .128 + i * .082 * open, zoom: .88, level: 1 };
   }
 }
 
 export function fixture(s: Lighting, bank: number, lamp: number) {
-  const { cue, phase, pan, strike, power, vocals, other, breath } = s;
+  const { cue, phase, pan, strike, power, vocals, other, breath, rig, step } = s;
   const a = pose(cue.previous.pattern, bank, lamp, s);
   const b = pose(cue.figure.pattern, bank, lamp, s);
-  const delay = .035 * Math.abs(bank);
+  const delay = .045 * Math.abs(bank);
   const travel = smooth(clamp((cue.travel - delay) / (1 - delay)));
-  const tween = (key: keyof typeof a) => mix(a[key], b[key], travel);
-  const lead = Math.abs(bank) <= 1;
-  const note = lead ? vocals : other;
+  const { from, to, travel: motor } = cue.rig;
+  const start = from[bank + 3], end = to[bank + 3];
+  const note = Math.abs(bank) <= 1 ? vocals : other;
   const chase = .5 + .5 * Math.cos(phase / 4 - Math.abs(bank * 5 + lamp) * .81);
   const dimmer = mix(a.level, b.level, cue.fade);
-  // Fly the unlit rig out of the soloist's way. At rest all motor offsets
-  // (including the stem-driven ones) resolve to the same parked pose.
-  const engaged = smooth(clamp(s.rig * 2.5));
-  const lift = s.cue.duet ? .78 : 1;
-  const aim = tween('aim') + .29 * pan + lamp * (.012 * note + .009 * strike) +
-    .024 * Math.sin(phase / 4 + bank) * other;
-  const side = Math.sign(bank);
-  const chaseWeight = s.quarry && side ? s.pursuit : 0;
-  const prey = s.quarry ? s.quarry[side < 0 ? 0 : 2] * .01 : 0;
-  const trap = prey + side * (.048 + .028 * (Math.abs(bank) - 2) - .026 * strike) + lamp * .017;
-  const height = mix((tween('y') + 34 * breath - 16 * note) * lift, 380 - 74 * Math.abs(bank), chaseWeight);
+  const accent = strike * (Math.abs(bank) === Math.abs(Math.floor(step / 2)) % 4 ? 1 : .14);
   return {
     x: bank * .135 + lamp * .024,
-    y: mix(102, height, engaged),
-    tilt: mix(tween('tilt'), -.5 * side, chaseWeight) * engaged,
-    aim: mix(bank * .135 + lamp * .024, mix(aim, trap, chaseWeight), engaged),
-    width: tween('zoom') * (.69 + .34 * note + .26 * breath),
-    strength: power * s.rig * dimmer * (.53 + note * .87 + strike * .3) * (.49 + .73 * chase),
+    y: mix(start[0], end[0], motor),
+    tilt: mix(start[1], end[1], motor) * Math.PI / 180,
+    aim: mix(a.aim, b.aim, travel) + .28 * pan + lamp * .014 * note,
+    width: mix(a.zoom, b.zoom, travel) * (.74 + .38 * note + .22 * breath),
+    strength: rig * (power * dimmer * (.71 + note * .74) * (.65 + .52 * chase) + accent * .59),
+    strip: rig * (.19 + power * (.23 + .39 * dimmer + .24 * note) + accent),
+  };
+}
+
+// A warm center fan. The slower phrase controls its reach, the fast
+// syllable envelope lights individual blades. All pivots stay on deck.
+export function vocalHead(s: Lighting, index: number) {
+  const u = index / 6, edge = Math.abs(u);
+  // Stacked backing voices can sustain through line breaks. Close the
+  // outer blades on the handoff so the next phrase has room to unfurl.
+  const { sweep, arc } = s.cue.rig;
+  const spread = .065 + (.17 + .19 * s.power) * s.phrase * (.56 + .44 * arc);
+  const open = clamp((s.vocals * .76 + s.phrase * .36 - edge * .37) * 2.1);
+  return {
+    x: u * .116,
+    aim: u * spread + .145 * sweep * (1 - edge * .36),
+    y: 590 - 480 * s.phrase + 129 * edge ** 2 + 117 * (1 - arc) * edge,
+    strength: open * s.vocals * (1.42 - .27 * edge) * (.68 + .32 * arc) * clamp(s.power * 12),
+  };
+}
+
+// Pairs of heads on vertical booms swivel in opposition to the roof.
+export function sideHead(s: Lighting, side: number, index: number) {
+  const u = index / 4;
+  const swing = Math.sin(s.phase / 16 - u * .79);
+  return {
+    x: side * .519, y: 442 + 71 * index,
+    aim: side * (.04 + .42 * swing - .19 * u) + .17 * s.pan,
+    top: 65 + 295 * u + 94 * Math.cos(s.phase / 12 + u),
+    strength: s.rig * (s.power * (.24 + .63 * s.other) * (.5 + .5 * Math.cos(s.phase / 4 - index)) +
+      s.strike * (Math.floor(s.step / 2) % 2 === (side > 0 ? 1 : 0) ? .84 : .04)),
   };
 }

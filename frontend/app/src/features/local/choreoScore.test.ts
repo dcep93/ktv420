@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fixture, lighting } from '../stems/player/visuals/choreo/motion';
+import { fixture, lighting, sideHead, vocalHead } from '../stems/player/visuals/choreo/motion';
 import directions from '../stems/player/visuals/choreo/out-of-the-woods.json';
 import { compileScore, cueAt, patterns } from '../stems/player/visuals/choreo/score';
 
@@ -96,61 +96,79 @@ test('the whole rig stays finite across every transition at both stem extremes',
   }
 });
 
-test('a rig-only score is valid and malformed duet channels identify the bad row', () => {
-  assert.equal(score.duet, undefined);
-  const valid = directions.duet;
-  for (const duet of [
-    { ...valid, paths: [] }, { ...valid, levels: null }, { ...valid, reprise: NaN },
-    { ...valid, paths: [[1, 0, 0, 0, 1], [1, 0, 0, 0, 1]] },
-    { ...valid, levels: [[0, 1, 1, 1, 0], [1, -1, 1, 1, 0]] },
-    { ...valid, paths: [[0, 0, 12, 0, 18], [1, 55, 24, 5, 50]] },
-  ]) assert.throws(() => compileScore({ ...data, duet }), /duet/);
-  assert.throws(() => compileScore({ ...data, figures: [{ ...first, pursuit: 2 }] }), /figure 1/);
+test('rig moves and line cues must be ordered and name real poses', () => {
+  for (const moves of [[], [1], [[0, 'rail'], [0, 'gate']], [[2, 'ceiling'], [1, 'vault']], [[0, 'constructor']]]) {
+    assert.throws(() => compileScore({ ...data, moves }), /rig move/);
+  }
+  for (const lines of [[0, NaN], [-1], [3, 2], [1, 1]]) assert.throws(() => compileScore({ ...data, lines }), /vocal/);
+  assert.throws(() => compileScore({ ...data, figures: [{ ...first, rig: 1.2 }] }), /figure 1/);
 });
 
-test('both paths and all dimmers hit their marks without overshooting on fractional beats', () => {
-  const duet = piece.duet!;
-  for (const [key, sample] of [['paths', duet.position], ['levels', duet.exposure]] as const) {
-    const points = directions.duet[key];
-    for (let i = 1; i < points.length; i++) {
-      const [start, ...a] = points[i - 1], [end, ...b] = points[i];
-      assert.deepEqual(sample(start), a);
-      for (let j = 1; j < 20; j++) {
-        const value = sample(start + (end - start) * j / 20);
-        for (let k = 0; k < 4; k++) {
-          assert.ok(value[k] >= Math.min(a[k], b[k]) - 1e-8 && value[k] <= Math.max(a[k], b[k]) + 1e-8,
-            `${key} channel ${k} between beats ${start} and ${end}`);
-        }
-      }
+test('winches move slowly across cue cuts, ignore the mix and hold still during the break', () => {
+  const dt = .05;
+  for (let b = -3; b <= 3; b++) {
+    let last = fixture(lighting(cueAt(piece, 0), quiet), b, 0);
+    let min = Infinity, max = -Infinity;
+    for (let t = dt; t <= piece.duration; t += dt) {
+      const state = lighting(cueAt(piece, t), quiet);
+      const head = fixture(state, b, 0);
+      const lit = fixture(lighting(state.cue, full), b, 2);
+      assert.equal(head.y, lit.y);
+      assert.equal(head.tilt, lit.tilt);
+      assert.ok(Math.abs(head.y - last.y) < 65 * dt, `height at ${t}`);
+      assert.ok(Math.abs(head.tilt - last.tilt) < .26 * dt, `tilt at ${t}`);
+      min = Math.min(min, head.y);
+      max = Math.max(max, head.y);
+      last = head;
     }
+    assert.ok(max - min >= 175);
+    for (const t of [175.5, 178, 181.5]) assert.equal(fixture(lighting(cueAt(piece, t), full), b, 0).y, 320);
   }
 });
 
-test('the solo returns in the dark, holds still, and ends in unison on the vocal cut', () => {
-  const { position, exposure, reprise } = piece.duet!;
-  for (const beat of [1, 2, 3, 4, 5.5, 6, 7, 8, 8.5]) {
-    assert.deepEqual(position(beat).slice(0, 2), position(270 + beat).slice(0, 2));
-    assert.equal(exposure(beat)[1], 0);
+test('fixed heads swivel while a pickup flashes the shutters without moving the truss', () => {
+  const a = lighting(cueAt(piece, 54.37), full);
+  const b = lighting(cueAt(piece, 57.2), full);
+  for (const side of [-1, 1]) for (let i = 0; i < 5; i++) {
+    const left = sideHead(a, side, i), right = sideHead(b, side, i);
+    assert.deepEqual([left.x, left.y], [right.x, right.y]);
+    assert.notEqual(left.aim, right.aim);
   }
-  assert.deepEqual(position(280), position(280.5));
-  assert.deepEqual(position(280), position(281));
-  assert.equal(exposure(280)[2], 0);
-  assert.ok(reprise > 320 && exposure(332)[3] === 1);
-  for (let beat = 352; beat < 356; beat += .125) {
-    const [ax, ay, bx, by] = position(beat);
-    assert.equal(ax, bx);
-    assert.equal(ay, by);
-    assert.equal(exposure(beat)[2], 0);
-  }
-  assert.deepEqual(exposure(360), [0, 0, 0, 0]);
+  const drums = { ...quiet, drums: .25 };
+  const cue = cueAt(piece, piece.downbeat + 20.25 * piece.beat);
+  const hit = lighting(cue, drums, { attack: .6, phrase: 0 });
+  const rest = lighting(cue, drums, { attack: 0, phrase: 0 });
+  assert.ok(hit.strike > .9 && rest.strike < .1);
+  assert.equal(fixture(hit, 0, 0).y, fixture(rest, 0, 0).y);
+  assert.ok(fixture(hit, 0, 0).strip > fixture(rest, 0, 0).strip + .7);
 });
 
-test('pursuit follows both previous positions and a blacked-out bank parks even under full drums', () => {
-  const chase = lighting(cueAt(piece, 171.6), full);
-  assert.ok(chase.pursuit > .9);
-  assert.deepEqual(chase.quarry, piece.duet!.position(chase.cue.beat - .44));
-  const parked = (time: number) => fixture(lighting(cueAt(piece, time), full), -3, 1);
-  const a = parked(183.02), b = parked(183.35);
-  assert.equal(a.strength, 0);
-  assert.deepEqual([a.x, a.y, a.aim, a.tilt], [b.x, b.y, b.aim, b.tilt]);
+test('the singer alone controls the center fan, including the exposed last line', () => {
+  const at = (time: number, vocals: number, phrase = .56) =>
+    lighting(cueAt(piece, time), { ...full, vocals }, { attack: .5, phrase });
+  for (const t of [11.8, 65, 178, 216.9, 230.25]) {
+    const silent = at(t, 0), singing = at(t, .76);
+    for (let i = -6; i <= 6; i++) {
+      assert.equal(vocalHead(silent, i).strength, 0);
+      assert.ok(vocalHead(singing, i).strength > .5);
+      assert.equal(vocalHead(singing, i).x, vocalHead(silent, i).x);
+    }
+    assert.ok(vocalHead(singing, 3).y < vocalHead(at(t, .76, .1), 3).y - 290);
+  }
+  assert.ok(vocalHead(at(10.59, 1), 0).aim < 0 && vocalHead(at(14.65, 1), 0).aim > 0);
+  const coda = at(230.25, 1);
+  assert.equal(coda.rig, 0);
+  assert.equal(sideHead(coda, 1, 2).strength, 0);
+  assert.equal(fixture(coda, 0, 1).strength, 0);
+  assert.equal(vocalHead(at(piece.duration, 1), 0).strength, 0);
+});
+
+test('successive lines open and gather the vocal fan even over sustained backing vocals', () => {
+  const line = (t: number) => lighting(cueAt(piece, t), full);
+  const spread = (t: number) => vocalHead(line(t), 6).aim - vocalHead(line(t), -6).aim;
+  const [start, end] = directions.lines.slice(-3, -1);
+  const middle = (start + end) / 2;
+  assert.ok(spread(middle) > spread(start) + .15);
+  assert.ok(spread(middle) > spread(end) + .15);
+  assert.ok(vocalHead(line(middle), 0).strength > vocalHead(line(end), 0).strength);
 });

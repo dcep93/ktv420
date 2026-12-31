@@ -52,7 +52,7 @@ Choose a scene and click **Watch** for a full window. The arrows change scenes, 
 
 ## Choreo
 
-Open [Out Of The Woods](https://ktv420.web.app/demo), choose **Choreo** under Scenes, pick a venue and enter **Watch**. *Afterglow* is a ballet for two lights. Blue teaches amber a leap. When the stage goes dark they have to find each other by repeating it. Watch for the same leap rippling through the whole rig in the final chorus.
+Open [Out Of The Woods](https://ktv420.web.app/demo), choose **Choreo** under Scenes, pick a venue and enter **Watch**. *Afterglow* flies seven trusses above a fixed stage. Watch the roof change shape over several bars as the side lights swivel, the drums chase across the footlights and a warm fan opens with each vocal line.
 
 Choose Garden for the full concert rig, Fox Theatre for a view through the proscenium or Lagoon for reflections on water. Nova, Vesper and Midnight take the show outdoors. In **Watch**, click the venue name between the arrows to switch without restarting. The mixer remembers your choice on this device.
 

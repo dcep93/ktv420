@@ -1,4 +1,4 @@
-import { compileDuet, type Duet } from './duet';
+import { compileRig } from './rig';
 
 // All distances in the score are relative to the illuminated width of the stage.
 export const patterns = ['solitary', 'duet', 'columns', 'fold', 'wings', 'weave', 'focus', 'sweep', 'crown', 'burst'] as const;
@@ -20,12 +20,12 @@ export type Figure = {
   pattern: typeof patterns[number];
   color: keyof typeof palettes;
   power: number;
+  rig: number;
   pan: number;
-  pursuit: number;
   hit: boolean;
   response: Levels;
 };
-export type ChoreoScore = { duration: number; figures: Figure[]; beat: number; downbeat: number; duet?: Duet };
+export type ChoreoScore = { duration: number; figures: Figure[]; beat: number; downbeat: number; rig: ReturnType<typeof compileRig> };
 
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('expected an object');
@@ -37,7 +37,7 @@ function number(value: unknown, min: number, max: number): number {
 }
 
 export function compileScore(data: unknown): ChoreoScore {
-  const { figures, bpm, downbeat, duet } = object(data);
+  const { figures, bpm, downbeat, moves, lines } = object(data);
   if (!Array.isArray(figures) || !figures.length) throw Error('Choreo requires a nonempty figures array');
   let duration = 0;
   const timeline = figures.map((value, index): Figure => {
@@ -53,8 +53,8 @@ export function compileScore(data: unknown): ChoreoScore {
       duration = Math.round((duration + seconds) * 1e6) / 1e6;
       return {
         name: f.name, start, duration: seconds,
-        pursuit: number(f.pursuit ?? 0, 0, 1),
         pattern: f.pattern as Figure['pattern'], color: f.color as Figure['color'],
+        rig: number(f.rig ?? 1, 0, 1),
         power: number(f.power, 0, 1), pan: number(f.pan ?? 0, -1, 1), hit: f.hit === true,
         response: {
           vocals: number(response.vocals ?? 1, 0, 3), drums: number(response.drums ?? 1, 0, 3),
@@ -67,7 +67,7 @@ export function compileScore(data: unknown): ChoreoScore {
   });
   return {
     duration, figures: timeline, beat: 60 / number(bpm, 1, 500), downbeat: number(downbeat, 0, duration),
-    duet: duet === undefined ? undefined : compileDuet(duet),
+    rig: compileRig(moves, lines),
   };
 }
 
@@ -91,6 +91,6 @@ export function cueAt(score: ChoreoScore, time: number) {
   // A snap cue opens the shutters on the downbeat. The motors still have to travel.
   const fade = figure.hit ? 1 : smooth(clamp(u / .72));
   const travel = smooth(clamp(u / (figure.hit ? .34 : .88)));
-  return { figure, previous, beat, u, fade, travel, time, duet: score.duet };
+  return { figure, previous, beat, u, fade, travel, time, rig: score.rig(beat, time) };
 }
 export type Cue = ReturnType<typeof cueAt>;

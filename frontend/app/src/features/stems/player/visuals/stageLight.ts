@@ -5,9 +5,10 @@ const cones = new Map<string, OffscreenCanvas>();
 
 // Cache just the soft spill for each gel. Paint the narrow core at
 // display resolution so that a beam stays sharp as it pans across a TV.
-function shaft(tint: string) {
+function shaft(tint: string, fadeOut: boolean) {
   if (typeof OffscreenCanvas === 'undefined') return;
-  const cached = cones.get(tint);
+  const key = fadeOut ? tint + '/air' : tint;
+  const cached = cones.get(key);
   if (cached) return cached;
   const image = new OffscreenCanvas(128, 256);
   const c = image.getContext('2d');
@@ -16,17 +17,18 @@ function shaft(tint: string) {
   for (let y = 0; y < image.height; y++) {
     const distance = y / image.height;
     const width = 3 + distance * 23;
+    const falloff = fadeOut ? 1 - distance ** 3 : 1;
     for (let x = 0; x < image.width; x++) {
       const r = (x + 0.5 - image.width / 2) / width;
       const light = 0.57 * Math.exp(-1.95 * r * r) + 0.18 * Math.exp(-0.54 * r * r);
-      mask.data[(y * image.width + x) * 4 + 3] = 255 * light * (1 - 0.76 * distance);
+      mask.data[(y * image.width + x) * 4 + 3] = 255 * light * (1 - 0.76 * distance) * falloff;
     }
   }
   c.putImageData(mask, 0, 0);
   c.globalCompositeOperation = 'source-in';
   c.fillStyle = tint;
   c.fillRect(0, 0, image.width, image.height);
-  cones.set(tint, image);
+  cones.set(key, image);
   return image;
 }
 
@@ -39,6 +41,7 @@ export function beam(
   spread: number,
   tint: string,
   power: number,
+  fadeOut = false,
 ) {
   if (power < 0.003) return;
   c.save();
@@ -49,12 +52,13 @@ export function beam(
   const slope = (endX - x) / Math.max(1, Math.abs(endY - y));
   const footprint = spread * Math.min(2.2, Math.max(1, Math.hypot(1, slope) / 1.6));
   c.transform(footprint, 0, endX - x, endY - y, x, y);
-  const image = shaft(tint);
+  const image = shaft(tint, fadeOut);
   if (image) c.drawImage(image, -1, 0, 2, 1);
   c.globalAlpha = Math.min(1, power * (image ? 0.58 : 1));
   const fill = c.createLinearGradient(0, 0, 0, 1);
   fill.addColorStop(0, tint);
-  fill.addColorStop(1, tint + '54');
+  if (fadeOut) fill.addColorStop(.55, tint + '95');
+  fill.addColorStop(1, tint + (fadeOut ? '00' : '54'));
   c.fillStyle = fill;
   c.beginPath();
   c.moveTo(-0.05, 0);

@@ -15,7 +15,7 @@ const registry = [
     title: 'Out Of The Woods',
     artist: 'Taylor Swift',
     label: 'Afterglow',
-    hint: 'A ballet for two lights and four stems',
+    hint: 'Seven moving trusses, live drums and a vocal fan',
     data: outOfTheWoods,
   },
 ];

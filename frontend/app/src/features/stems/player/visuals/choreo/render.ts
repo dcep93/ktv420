@@ -1,6 +1,5 @@
 import { cueAt, type ChoreoScore, type Levels } from './score';
-import { lighting } from './motion';
-import { dance } from './flight';
+import { lighting, type Articulation } from './motion';
 import { lights } from './lights';
 import { defaultSkin, type SkinId } from './skins';
 import { backdrop } from './stage';
@@ -25,14 +24,18 @@ export function drawChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, voices
   cached.enabled = enabled;
   const state = cached.motion;
   updateMusicalMotion(state, voices, time, playing);
+  // Open the shutter on the attack frame, even when the next animation
+  // frame would arrive after the peak of the short percussion envelope.
+  const drums = state.gestures.drums;
+  const attack = drums.count && drums.lastHit === state.time
+    ? drums.strengths[drums.count - 1] : musicalPulse(state, 'drums', 17);
   paintChoreo(canvas, score, time, {
     ...state.levels,
     vocals: state.vocalLight,
-    drums: Math.max(state.levels.drums, musicalPulse(state, 'drums')),
-  }, skin);
+  }, skin, { attack, phrase: state.levels.vocals });
 }
 
-export function paintChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, time: number, input: Levels, skin: SkinId = defaultSkin) {
+export function paintChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, time: number, input: Levels, skin: SkinId = defaultSkin, live?: Articulation) {
   const ctx = canvas.getContext('2d');
   if (!ctx || !canvas.width || !canvas.height) return;
   const cue = cueAt(score, time);
@@ -44,8 +47,7 @@ export function paintChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, time:
   ctx.globalCompositeOperation = 'source-over';
   ctx.shadowBlur = 0;
   backdrop(canvas, ctx, w, skin);
-  const state = lighting(cue, input);
+  const state = lighting(cue, input, live);
   lights(ctx, w, state, skin);
-  dance(ctx, w, state, skin);
   ctx.restore();
 }

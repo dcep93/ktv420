@@ -1,37 +1,30 @@
 # Editing Afterglow
 
-*Afterglow* is a 100-cue ballet for two airborne lights set to the 235.8-second Out Of The Woods demo. Blue dips, jumps and hangs in the air. Amber answers a little late. The pair part, find each other and evade the rig. In the last chorus, 56 lights take up the opening leap in a wave from the center of the stage. The camera and scenery stay still in all six venues.
+*Afterglow* runs for 235.8 seconds on the Out Of The Woods demo. Each venue has a fixed background and camera. Across the top, 35 fixtures ride seven suspended trusses. Ten lights swivel on fixed side towers. The deck holds the vocal fan, bass fans, back line and footlights.
 
 ## Watch a passage
 
-From `frontend/app`, run `npm run dev`. In the [local mixer](http://localhost:5174/demo), pick **Choreo** below Scenes and choose a venue. In **Watch**, click the venue between the arrows to change it without moving the playhead. The viewer’s choice is saved locally and applies on replay.
+From `frontend/app`, run `npm run dev`. In the [local mixer](http://localhost:5174/demo), pick **Choreo** below Scenes and choose **Garden**. In **Watch**, click the venue name between the arrows to change it without moving the playhead. The player remembers your choice locally.
 
-The [silent storyboard](http://localhost:5174/choreo-preview.html) uses simulated stem levels. Choose one of ten chapters or click a thumbnail to start at its cue. Use **K** to play or pause, **F** to toggle Watch, and the left and right arrows to step through cues. Hold **Shift** with an arrow to jump between chapters. Toggle stems to isolate accents. Use the mixer to check the timing against the recording.
+The [silent storyboard](http://localhost:5174/choreo-preview.html) uses simulated stem levels. Choose one of ten chapters or click a thumbnail to start at its cue. Use **K** to play or pause, **F** to toggle Watch and the arrow keys to step through cues. Hold **Shift** with an arrow to jump between chapters. Use the mixer to judge the timing with real stems.
 
 | Passage | What to look for |
 | --- | --- |
-| [Opening · Garden](http://localhost:5174/choreo-preview.html#1/ny26) | Blue drops close to the floor before taking off. Watch how long it hangs at the top. |
-| [0:52 · Fox Theatre](http://localhost:5174/choreo-preview.html#21/blaze) | The banks open into amber wings between the curtains. |
-| [1:18 · Midnight](http://localhost:5174/choreo-preview.html#34/midnight) | Blue dances alone again. |
-| [2:00 · Lagoon](http://localhost:5174/choreo-preview.html#51/echo) | The pair reunite above the water and a second sunrise fills the stage. |
-| [2:23 · Garden](http://localhost:5174/choreo-preview.html#63/ny26) | The outer banks begin to chase the leads. Their beams fall just behind each turn. |
-| [2:55 · Vesper](http://localhost:5174/choreo-preview.html#76/vesper) | In near darkness, blue tries the first leap again. Look for the stillness before the rig returns. |
-| [3:34 · Nova](http://localhost:5174/choreo-preview.html#93/nova) | The opening leap travels across the sky. The score reaches full power at 3:36.782. |
-| [3:47 · Fox Theatre](http://localhost:5174/choreo-preview.html#98/blaze) | The leads turn one last time. At 3:49.825 they meet and descend together as the band drops out. |
+| [Opening · Garden](http://localhost:5174/choreo-preview.html#1/ny26) | The ceiling starts as a straight rail. The center comes down while the side towers stay in place. |
+| [0:10 · Fox Theatre](http://localhost:5174/choreo-preview.html#5/blaze) | Follow the warm fan at center stage. Mute Vocals in the mixer and the fan goes dark. |
+| [0:52 · Garden](http://localhost:5174/choreo-preview.html#21/ny26) | Watch the outer bars form two sharp corners. The footlights and strips change much faster than the roof. |
+| [2:00 · Lagoon](http://localhost:5174/choreo-preview.html#51/echo) | The second chorus opens a high arch above the water. |
+| [2:55 · Vesper](http://localhost:5174/choreo-preview.html#76/vesper) | The ceiling settles into a low, nearly dark line. The center fan has the stage to itself. |
+| [3:34 · Garden](http://localhost:5174/choreo-preview.html#93/ny26) | The roof tilts into its widest arch. The extra bank of crossing beams reaches full power at 3:36.782. |
+| [3:49 · Midnight](http://localhost:5174/choreo-preview.html#99/midnight) | The band lights cut out. Only the singing keeps the remaining beams alive. |
 
-## Shape the duet
+## Shape the rig
 
-The [lighting score](../frontend/app/src/features/stems/player/visuals/choreo/out-of-the-woods.json) keeps positions and brightness on separate tracks. The optional `duet` object uses beats measured from the first downbeat. To locate a beat in the source, use `seconds = downbeat + beat * 60 / bpm`. The rig’s figures use seconds.
+The [lighting score](../frontend/app/src/features/stems/player/visuals/choreo/out-of-the-woods.json) uses three timelines. Each frame samples them at the current source position so the truss shape survives a seek, a pause or a tempo change.
 
-| Field | Format |
-| --- | --- |
-| `duet.paths` | Each row is `[beat, blueX, blueHeight, amberX, amberHeight]`. Horizontal positions run from −48 to 48 percent of the playing width, with 0 at center. Heights run from 0 near the floor to 100 overhead. |
-| `duet.levels` | Each row is `[beat, blue, amber, rig, bloom]`. Levels run from 0 to 1. The rig level dims the surrounding banks. Bloom brings in the final fan. |
-| `duet.reprise` | Beat when the fan starts to repeat blue’s opening movement. In Afterglow this is beat 326. |
-
-Give each track at least two rows with strictly increasing beats. Repeat a coordinate on consecutive rows to hold it still. For example, keep the horizontal position constant while lowering the height to drop straight down. To merge the beams, match both positions **and** their incoming motion. Check between the marks as well as on them.
-
-[duet.ts](../frontend/app/src/features/stems/player/visuals/choreo/duet.ts) interpolates the paths. [flight.ts](../frontend/app/src/features/stems/player/visuals/choreo/flight.ts) draws the moving lights, trails, reflections and reprise. Each frame samples recent positions from the score, so a seek reconstructs the trails immediately.
+- `moves` lists `[beat, pose]` arrivals. The winches ease between poses and hold when consecutive poses match. Each pose in [rig.ts](../frontend/app/src/features/stems/player/visuals/choreo/rig.ts) gives seven pairs of vertical positions and angles in degrees, ordered from left to right. Increasing the first number lowers a bar. To hold a pose longer, repeat it at a later beat.
+- `lines` lists vocal lighting cues in source seconds, aligned to the demo’s line starts. The center fan swings from one side to the other between marks. Its reach follows a smoothed vocal level and its brightness follows individual syllables. The cue times alone cannot light it.
+- `figures` sets the beam patterns, colors and dimmers. The beat clock is `(seconds - downbeat) * bpm / 60`. Drum attacks can open shutters between beats. The current sixteenth selects which footlights answer.
 
 ## Change a cue
 
@@ -39,21 +32,19 @@ Give each track at least two rows with strictly increasing beats. Repeat a coord
 {"name": "Sunburst", "duration": 2.609, "pattern": "wings", "color": "solar", "power": 0.69, "hit": true}
 ```
 
-Try changing `wings` to `weave` at cue 21. The amber banks now pass through each other. Remove `hit` to make the color and intensity fade in. The fixtures still take time to move either way.
+Try changing `wings` to `weave` at cue 21. The amber beams now pass through each other. Remove `hit` to fade in the color and intensity. Neither change moves the trusses.
 
 | Field | Meaning |
 | --- | --- |
-| `bpm`, `downbeat` | The score’s beat rate and first downbeat in source seconds. Afterglow uses a 92 BPM pulse with eighth-note accents and a 0.26-second pickup. |
-| `figures` | Ordered list of cues. Each needs a name and a positive duration in source seconds. To preserve later cues, offset a duration change in the next cue. |
-| `pattern` | Choose `solitary`, `duet`, `columns`, `fold`, `wings`, `weave`, `focus`, `sweep`, `crown` or `burst`. |
+| `bpm`, `downbeat` | Afterglow uses 92 BPM and a 0.26-second pickup. |
+| `figures` | Each cue needs a name and positive duration in source seconds. To preserve later cues, offset a duration change in the next cue. |
+| `pattern` | Choose `solitary`, `duet` (paired banks), `columns`, `fold`, `wings`, `weave`, `focus`, `sweep`, `crown` or `burst`. |
 | `color` | Choose `polar`, `orchid`, `ruby`, `dusk`, `jade`, `solar`, `prism` or `dawn`. |
-| `power` | Intensity from 0 to 1. Higher values bring in the floor fans. For scores without a duet, values above 0.84 add the final starburst. |
+| `power` | Intensity from 0 to 1. Higher values bring in the bass fans. Above 0.87 a second back line opens. |
+| `rig` | Optional dimmer from 0 to 1 for the band lights. Leave at 1 for normal operation. At 0 only the vocal fan can light up. |
 | `pan` | Optional horizontal offset from −1 to 1. The default is centered. |
-| `pursuit` | Blend from 0 to 1 toward aiming the outer banks at the lead positions 0.44 beats earlier. Defaults to 0. |
-| `hit` | Set to true for an instant change of color and intensity on entry. The default is a crossfade. |
+| `hit` | Set to true to snap color and intensity on entry. The default is a crossfade. |
 | `response` | Optional multipliers from 0 to 3 for vocals, drums, bass and other. Each defaults to 1. Zero removes that accent while the programmed motion continues. |
-
-Vocals shape the center lights, accompaniment moves the outer banks, bass spreads the floor fans and drums flash the back line and footlights. The rig breathes over 16 beats. The mixer uses the presentation clock plus the capture offset, so changing playback speed or seeking keeps the rig on the source timeline.
 
 ## Extend the show
 
