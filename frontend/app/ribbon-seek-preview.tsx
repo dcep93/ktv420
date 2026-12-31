@@ -128,6 +128,11 @@ async function checkSlider() {
   }
 }
 function checkHarmonyControls(open: boolean) {
+  const [first, second] = document.querySelectorAll('.lyric-toggles label');
+  if (second && (first.textContent.trim() !== 'Chords' || second.textContent.trim() !== 'Lyrics' ||
+      first.getBoundingClientRect().right > second.getBoundingClientRect().left)) {
+    throw Error('Chords must appear to the left of Lyrics in Mixer and Watch');
+  }
   const sheet = document.querySelector('.lyric-sheet[aria-label="Chord sheet"]');
   const readouts = document.querySelectorAll('[aria-label="Detected chord"]');
   const scans = [...document.querySelectorAll('button')].filter(button =>

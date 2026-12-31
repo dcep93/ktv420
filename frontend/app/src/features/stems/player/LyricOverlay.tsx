@@ -16,11 +16,11 @@ export function LyricToggles({ visible, chords, canAnalyze, hasLyrics, onVisible
   onChordsChange: (value: boolean) => void;
 }) {
   return <div className="lyric-toggles">
-    <label><input type="checkbox" checked={visible} onChange={event => onVisibleChange(event.target.checked)} />Lyrics</label>
     {visible && hasLyrics && <label title="Show analyzed chords above the words">
       <input type="checkbox" disabled={!canAnalyze} checked={chords}
         onChange={event => onChordsChange(event.target.checked)} />Chords
     </label>}
+    <label><input type="checkbox" checked={visible} onChange={event => onVisibleChange(event.target.checked)} />Lyrics</label>
   </div>;
 }
 
