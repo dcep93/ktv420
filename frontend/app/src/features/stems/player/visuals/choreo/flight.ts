@@ -1,7 +1,7 @@
 import { clamp, mix, smooth, type Flight } from './score';
 
 const ease = (value: number) => smooth(clamp(value));
-type Ribbon = { index: number; lift: number; level: number };
+type Ribbon = { bank: number; lift: number; level: number };
 
 // Each syllable gives the light a new upward impulse. A parabola between
 // successive resting heights makes it slow, crest and fall under gravity.
@@ -20,19 +20,19 @@ export function flightAt(track: Flight | undefined, time: number, voice: number,
   if (!track || !enabled || time < track.start || time >= track.end) return;
   const { start, words, pair, layers, end } = track;
   const ribbons: Ribbon[] = [];
-  // The roof drains into the low left fixture, which is already aimed
-  // across the water before the first syllable arrives.
+  // Hand off to the center mover on the outermost house-left truss.
+  // The other beams use the next two bars in towards center stage.
   const amount = ease((time - start) / (words[0].time - start)) * ease((end - time) / .24);
   const level = .47 + .15 * voice;
   if (time < layers[0].time) {
     const lift = heightAt(track, time);
-    ribbons.push({ index: 4, lift, level });
+    ribbons.push({ bank: -3, lift, level });
     if (time >= pair) {
       const envelope = ease((time - pair) / .12) * ease((layers[0].time - time) / .36);
-      ribbons.push({ index: 2, lift, level: level * envelope });
+      ribbons.push({ bank: -2, lift, level: level * envelope });
     }
   } else {
-    // Climb the boom one tier per repetition. Old beams catch a smaller,
+    // Add a bar per repetition. Old beams catch a smaller,
     // delayed version of the next upswing, leaving three distinct paths.
     for (const [i, layer] of layers.entries()) {
       if (time < layer.time) break;
@@ -47,7 +47,7 @@ export function flightAt(track: Flight | undefined, time: number, voice: number,
         lift += impulse * (rise - .78 * smooth(down));
       }
       const enter = i ? ease((time - layer.time) / .14) : 1;
-      ribbons.push({ index: 4 - 2 * i, lift, level: level * enter });
+      ribbons.push({ bank: -3 + i, lift, level: level * enter });
     }
   }
   return { ribbons, amount };

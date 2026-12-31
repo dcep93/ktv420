@@ -30,6 +30,7 @@ export type Figure = {
   doubleTime: boolean;
   shutters?: number[];
   footlights?: number[];
+  overhead?: number[];
   bells?: { bank: number; beat: number };
   response: Levels;
 };
@@ -112,7 +113,7 @@ export function compileScore(data: unknown): ChoreoScore {
       return {
         name: f.name, start, duration: seconds,
         pulse: f.pulse === undefined ? undefined : number(f.pulse, 0, 1), doubleTime: f.doubleTime === true,
-        shutters: accents(f.shutters), footlights: accents(f.footlights),
+        shutters: accents(f.shutters), footlights: accents(f.footlights), overhead: accents(f.overhead),
         bells: f.bells ? { bank: (f.bells === 'left' ? -1 : 1) * (f.pattern === 'drift' ? 2 : 1), beat: firstBeat } : undefined,
         pattern: f.pattern as Figure['pattern'], color: f.color as Figure['color'],
         rig: number(f.rig ?? 1, 0, 1),

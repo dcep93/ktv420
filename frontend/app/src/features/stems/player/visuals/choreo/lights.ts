@@ -89,9 +89,9 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   const old = palettes[previous.color], next = palettes[figure.color];
   // Crossfade two physical gels. Only fixed palette entries reach Rock Show's
   // cached beam textures, even when scrubbing through a long dissolve.
-  function shaft(x: number, y: number, end: number, bottom: number, width: number, gel: number, level: number) {
-    if (old !== next && fade < 1) beam(c, x, y, end, bottom, width, old[gel], level * (1 - fade), bottom < y);
-    beam(c, x, y, end, bottom, width, next[gel], level * (old === next ? 1 : fade), bottom < y);
+  function shaft(x: number, y: number, end: number, bottom: number, width: number, gel: number, level: number, fadeOut = bottom < y) {
+    if (old !== next && fade < 1) beam(c, x, y, end, bottom, width, old[gel], level * (1 - fade), fadeOut);
+    beam(c, x, y, end, bottom, width, next[gel], level * (old === next ? 1 : fade), fadeOut);
   }
   const colors = next.map((color, i) => {
     if (old === next || fade === 1) return color;
@@ -126,11 +126,9 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
 
   // Fixed side booms. The housings pivot, but their anchors never fly.
   for (const side of [-1, 1]) {
-    const flight = side === -1 ? s.flight : undefined;
-    const railLight = Math.max(s.wings, flight?.amount ?? 0);
-    if (!railLight) continue;
+    if (!s.wings) continue;
     c.save();
-    c.globalAlpha = railLight;
+    c.globalAlpha = s.wings;
     const rail = mid + side * span * .519;
     c.fillStyle = '#111122';
     c.fillRect(rail - .009 * unit, 409, .018 * unit, floor - 409);
@@ -140,23 +138,9 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     for (let i = 0; i < 5; i++) {
       const head = sideHead(s, side, i);
       const x = mid + head.x * span, target = mid + head.aim * span;
-      const channel = flight ? Math.floor(i / 2) : i % 3 === 0 ? 1 : 0;
+      const channel = i % 3 === 0 ? 1 : 0;
       const angle = Math.atan2(x - target, head.top - head.y);
-      if (flight) {
-        if (head.strength < .003) continue;
-        // A floor-projected cone would flatten as it passes through
-        // horizontal. Turn the whole optical axis with the side fixture.
-        const length = Math.hypot(target - x, head.top - head.y);
-        c.save();
-        c.translate(x, head.y);
-        c.rotate(angle);
-        const width = spread * (1.15 + (head.y - head.top) / 480);
-        beam(c, 0, 0, 0, length, width, colors[channel], head.strength, true);
-        beam(c, 0, 0, 0, length, spread * .26, colors[channel], head.strength * .67, true);
-        c.restore();
-      } else {
-        shaft(x, head.y, target, head.top, spread * .62, channel, head.strength);
-      }
+      shaft(x, head.y, target, head.top, spread * .62, channel, head.strength);
       if (head.strength > .003) housing(c, x, head.y, angle, .013 * unit);
       lens(c, x, head.y, .008 * unit, colors[channel], head.strength * 1.6);
     }
@@ -277,10 +261,24 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
       const end = mid + span * head.aim;
       const channel = i === 0 ? gel : fixtureGel(s, b, i);
       const tint = colors[channel];
-      if (head.strength > .003) housing(c, origin, top, Math.atan2(origin - end, waterline - top), unit * .011);
+      const drop = head.drop || waterline - top;
+      const angle = Math.atan2(origin - end, drop);
+      if (head.strength > .003) housing(c, origin, top, angle, unit * .011);
       const level = head.strength * (1 - .23 * wide);
-      shaft(origin, top, end, waterline, spread * head.width * (1 - .28 * wide), channel, level);
-      landing(end, tint, level * .52, spread * head.width * .85);
+      if (head.drop) {
+        // Flight travels through the haze. Rotate both the core and
+        // spill around the same truss lens and let them fade in the air.
+        const length = Math.hypot(end - origin, drop);
+        c.save();
+        c.translate(origin, top);
+        c.rotate(angle);
+        shaft(0, 0, 0, length, spread * head.width, channel, level, true);
+        shaft(0, 0, 0, length, spread * .26, channel, level * .67, true);
+        c.restore();
+      } else {
+        shaft(origin, top, end, waterline, spread * head.width * (1 - .28 * wide), channel, level);
+        landing(end, tint, level * .52, spread * head.width * .85);
+      }
       lens(c, origin, top, unit * .0085, tint, level * 1.06);
       if (i === 0) pool(c, origin, top, span * .11, 145, tint, level * .24);
     }

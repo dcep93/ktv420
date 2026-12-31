@@ -59,7 +59,13 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   // In a held passage only the start of a bar gets a soft pulse. Written
   // hits take over both triggers so a quieter attack cannot re-open them.
   const written = shutterPulse(cue.time, figure.shutters);
-  const footlights = (shutterPulse(cue.time, figure.footlights) ?? 0) * clamp(gain('vocals') * 6);
+  // Pass the last pickup to the center truss. Close the automatic deck
+  // fan just before the handoff so it cannot follow the voice into blue.
+  const voiceHit = clamp(gain('vocals') * 6);
+  const footlights = (shutterPulse(cue.time, figure.footlights) ?? 0) * voiceHit;
+  const overhead = (shutterPulse(cue.time, figure.overhead) ?? 0) * voiceHit;
+  const handoff = figure.overhead?.[0];
+  const fan = handoff === undefined ? 1 : smooth(clamp((handoff - cue.time) / .18));
   const flight = flightAt(cue.flight, cue.time, gain('vocals'), gain('vocals', 1) > 0 && (live?.vocalsEnabled ?? levels.vocals > 0));
   const bar = Math.exp(-4 * (beat - 4 * Math.floor(beat / 4)));
   const strike = written === undefined
@@ -81,11 +87,12 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const bells = figure.bells && other > 0
     ? { bank: figure.bells.bank, age: beat - figure.bells.beat } : undefined;
   return { cue, power, rig, reach, regularReach, pairReach, wings, wash, pan, phase, breath, pulse, pulsed, step, strike, footlights,
-    vocals, phrase, bass, other, climax, still, drift, bells, flight };
+    vocals, phrase, bass, other, climax, still, drift, bells, flight, overhead, fan };
 }
 export type Lighting = ReturnType<typeof lighting>;
 
 export function fixtureGel(s: Lighting, bank: number, lamp: number) {
+  if (lamp === 0 && s.flight?.ribbons.some(r => r.bank === bank)) return -bank - 1;
   if (s.bells?.bank === bank) return 0;
   // On the vocal entrance, flank the pale center with matching lavender.
   if (bank === 0 && Math.abs(lamp) === 1 && s.cue.figure.color === 'lilac') return 1;
@@ -171,10 +178,11 @@ export function fixture(s: Lighting, bank: number, lamp: number) {
     x: bank * .135 + lamp * .024,
     y: mix(start[0], end[0], motor),
     tilt: mix(start[1], end[1], motor) * Math.PI / 180,
+    drop: 0,
     aim: mix(aim, lamp * .034 + .022 * Math.sin(phase / 16), focus),
     width: bell ? .34 : mix(a.zoom, b.zoom, travel) * (.74 + .38 * note + .22 * breath + .45 * focus + swell),
     strength: rig * (active * lampGain * (mix(beam, held, still) + s.pulse) + .38 * bell),
-    strip: active * rig * (mix(strip, .025 * lampGain + .72 * strike, still) + .84 * s.pulse),
+    strip: active * rig * (mix(strip, .025 * lampGain + .72 * strike, still) + .84 * s.pulse + (bank === 0 ? .24 * s.overhead : 0)),
   };
   if (cue.split) {
     const target = pose('split', bank, lamp, s);
@@ -182,8 +190,19 @@ export function fixture(s: Lighting, bank: number, lamp: number) {
     head.width = mix(head.width, target.zoom * (.74 + .38 * note + .22 * breath), cue.split);
   }
   if (s.flight) {
-    head.strength *= 1 - s.flight.amount;
-    head.strip *= 1 - s.flight.amount;
+    const { amount, ribbons } = s.flight;
+    head.strength *= 1 - amount;
+    head.strip *= 1 - amount;
+    const ribbon = lamp === 0 && ribbons.find(r => r.bank === bank);
+    if (ribbon) {
+      // Pitch from the moving lens down towards house right. Scaling the
+      // drop by the horizontal throw keeps the two planes parallel.
+      head.aim = .5;
+      head.drop = (head.aim - head.x) * Math.max(120, 540 - ribbon.lift);
+      head.width = 1.15 + ribbon.lift / 480;
+      head.strength = ribbon.level * amount;
+      head.strip = .19 * head.strength;
+    }
   }
   return head;
 }
@@ -202,7 +221,7 @@ export function vocalHead(s: Lighting, index: number) {
     x: u * .116,
     aim: u * spread + .145 * sweep * (1 - edge * .36),
     y: 590 - 480 * lift + 129 * edge ** 2 + 117 * (1 - arc) * edge,
-    strength: (1 - s.still) * reveal(s.reach, .13 + .12 * Math.abs(index)) *
+    strength: s.fan * (1 - s.still) * reveal(s.reach, .13 + .12 * Math.abs(index)) *
       open * s.vocals * (1.42 - .27 * edge) * (.68 + .32 * arc) * clamp(s.power * 12) * (1 - .34 * s.pulsed),
   };
 }
@@ -210,10 +229,6 @@ export function vocalHead(s: Lighting, index: number) {
 // Pairs of heads on vertical booms swivel in opposition to the roof.
 export function sideHead(s: Lighting, side: number, index: number) {
   const y = 442 + 71 * index;
-  if (side === -1 && s.flight) {
-    const ribbon = s.flight.ribbons.find(r => r.index === index);
-    if (ribbon) return { x: -.519, y, aim: .54, top: y - ribbon.lift, strength: ribbon.level * s.flight.amount };
-  }
   const u = index / 4;
   const swing = Math.sin(s.phase / 16 - u * .79);
   return {
