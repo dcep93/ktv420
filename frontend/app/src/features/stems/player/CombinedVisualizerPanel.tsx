@@ -11,6 +11,7 @@ export function CombinedVisualizerPanel({
   choreoSkin,
   canvasRef,
   children,
+  lyricToggles,
   expanded,
   onExpandedChange,
   ready,
@@ -22,6 +23,7 @@ export function CombinedVisualizerPanel({
   label?: string;
   choreoSkin: ChoreoSkinControl;
   children?: React.ReactNode;
+  lyricToggles?: React.ReactNode;
   canvasRef: RefObject<HTMLCanvasElement | null>;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
@@ -60,12 +62,11 @@ export function CombinedVisualizerPanel({
     <section ref={panel}
       onPointerMove={expanded ? show : undefined}
       className={
-        'combined-visualizer' + (type === 'karaoke' ? ' karaoke-panel' : '') +
+        'combined-visualizer' + (children ? ' has-lyrics' : '') +
         (expanded ? ' combined-visualizer--expanded' : '') +
         (hidden && playing ? ' is-idle' : '')
       }
     >
-      {children ?? <>
       {/* Keep the previous GPU background behind the canvas until the next scene paints. */}
       <div className="scene-world" aria-hidden="true" />
       <canvas
@@ -83,7 +84,7 @@ export function CombinedVisualizerPanel({
           }
         }}
       />
-      </>}
+      {children}
       {expanded && (
         <div className="watch-controls" onFocus={show}>
           <button onClick={() => cycle(-1)} aria-label="Previous scene">
@@ -108,7 +109,10 @@ export function CombinedVisualizerPanel({
           <button disabled={!ready} onClick={playback}>
             {playing ? 'Pause' : 'Play'}
           </button>
-          <button onClick={toggle}>Mixer</button>
+          <div className="watch-options">
+            <button onClick={toggle}>Mixer</button>
+            {lyricToggles}
+          </div>
         </div>
       )}
     </section>

@@ -1,27 +1,51 @@
 export type Lyrics = { lrc: string; source: 'lrclib' | 'local'; id?: number; offsetMs?: number };
-export type LyricLine = { time: number; text: string };
+export type LyricLine = { time: number; text: string; wordTimes?: { index: number; time: number }[] };
 
 const maxBytes = 256 * 1024;
 
-export function parseLrc(lrc: string): LyricLine[] {
+function milliseconds(minutes: string, seconds: string, fraction = '') {
+  return Number(minutes) * 60000 + Number(seconds) * 1000 + Number(fraction.padEnd(3, '0'));
+}
+
+export function parseLrc(lrc: string, includeWordTimes = false): LyricLine[] {
   if (lrc.length > maxBytes || new TextEncoder().encode(lrc).length > maxBytes) return [];
   // A positive LRC offset means the lines appear earlier. It applies to the entire file.
   const offset = Number(lrc.match(/^[^\S\r\n]*\[offset:[ \t]*([+-]?\d{1,6})[ \t]*\][ \t]*$/im)?.[1] ?? 0);
   const stamp = /\[(\d{1,3}):([0-5]\d)(?:[.:](\d{1,3}))?\]\s*/y;
   const lines: LyricLine[] = [];
+  let expandedLength = 0;
   for (const row of lrc.split(/\r\n?|\n/)) {
     const line = row.trim();
     const times: number[] = [];
     let start = 0;
     for (let match = stamp.exec(line); match; match = stamp.exec(line)) {
-      const ms = Number(match[1]) * 60000 + Number(match[2]) * 1000 + Number((match[3] ?? '').padEnd(3, '0'));
-      times.push(Math.max(0, ms - offset) / 1000);
+      times.push(milliseconds(match[1], match[2], match[3]));
       start = stamp.lastIndex;
       if (lines.length + times.length > 5000) return [];
     }
     if (!times.length) continue;
-    const text = line.slice(start).replace(/<\d{1,3}:[0-5]\d(?:\.\d{1,3})?>/g, '').trim();
-    for (const time of times) lines.push({ time, text });
+    // Each repeat expands into a full set of timed words in the sheet.
+    expandedLength += times.length * (line.length - start);
+    if (expandedLength > maxBytes) return [];
+    const markers: { index: number; ms: number }[] = [];
+    let removed = 0;
+    const raw = line.slice(start).replace(/<(\d{1,3}):([0-5]\d)(?:\.(\d{1,3}))?>/g,
+      (tag, minutes, seconds, fraction, index) => {
+        if (includeWordTimes) markers.push({ index: index - removed, ms: milliseconds(minutes, seconds, fraction) });
+        removed += tag.length;
+        return '';
+      });
+    const text = raw.trim();
+    const leading = raw.length - raw.trimStart().length;
+    for (const ms of times) {
+      const cue: LyricLine = { time: Math.max(0, ms - offset) / 1000, text };
+      // A repeated stamp reuses the word offsets relative to the first stamp.
+      if (markers.length) cue.wordTimes = markers.map(marker => ({
+        index: Math.max(0, marker.index - leading),
+        time: Math.max(0, marker.ms + ms - times[0] - offset) / 1000,
+      }));
+      lines.push(cue);
+    }
   }
   return lines.sort((a, b) => a.time - b.time);
 }

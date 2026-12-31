@@ -42,7 +42,7 @@ export const visualizerGroups: Array<{ label: string; options: VisualizerOption[
     { value: "beach", label: "Beach", hint: "Sunlit surf and a changing sky" },
     { value: "aquarium", label: "Aquarium", hint: "A living underwater mix" },
     { value: "scuba", label: "Scuba", hint: "Aruba reef" },
-    { value: "karaoke", label: "Karaoke", hint: "Synced lyrics with vocal pitch and dynamics" },
+    { value: "ink-tank", label: "Ink Tank", hint: "Bouncing squares & corner hits" },
     { value: "stem-garden", label: "Stem Garden", hint: "The mix grows a garden" },
     { value: "rock-show", label: "Rock Show", hint: "Sweeping concert lights" },
     { value: "disco-ball", label: "Disco Ball", hint: "Turning mirrors and scattered light" },
@@ -62,13 +62,13 @@ export function visualizerGroupsFor(choreo?: RegisteredChoreo): typeof visualize
   }];
 }
 
-// Settings and recordings can outlive a registration or follow the listener
-// to the next song. Fall back to the first scene, preserving Watch mode.
+// Resolve older recordings and unavailable choreography to a scene so Watch stays open.
 export function visualizerForSong(requested: VisualizerType, choreo?: RegisteredChoreo): VisualizerType {
+  if (requested === 'karaoke') return 'ink-tank';
   return requested === 'choreo' && !choreo ? 'highway' : requested;
 }
 
-// Retired picker entries still render faithfully in saved replays.
+// Legacy recording IDs remain valid even when they leave the picker.
 export function supportsVisualizer(value: string): value is VisualizerType {
-  return value === "choreo" || value === "ink-tank" || value === "moire-silk" || value === "ectoplasm" || value === "delay-pedal" || value === "signal-loom" || value === "hippie-mirage" || visualizerOptions.some(option => option.value === value);
+  return value === "choreo" || value === "karaoke" || value === "moire-silk" || value === "ectoplasm" || value === "delay-pedal" || value === "signal-loom" || value === "hippie-mirage" || visualizerOptions.some(option => option.value === value);
 }

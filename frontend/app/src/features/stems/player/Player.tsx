@@ -7,7 +7,7 @@ import { musicForBuffers } from './effects/musicClient';
 import { useMediaPlayback } from '../../local/useMediaPlayback';
 import { useSpacePlayback } from '../../local/useSpacePlayback';
 import { loadPlateArtwork, type PlateArtwork } from './visuals/plateArtwork';
-import { Karaoke } from './Karaoke';
+import { LyricOverlay, LyricToggles } from './LyricOverlay';
 import { captureStartSeconds } from '../../local/captureAlignment';
 import { CombinedVisualizerPanel } from './CombinedVisualizerPanel';
 import { settingsForTracks } from './mixerSettings';
@@ -159,6 +159,7 @@ export default function Player({
   const skinId = choreoSkin.current.id;
   const captureOffset = captureStartSeconds(trackMetadata);
   const visualizerType = visualizerForSong(requestedVisualizer, choreo);
+  const watching = combinedVisualizerExpanded && isCombinedVisualizer(visualizerType);
   const groups = useMemo(() => visualizerGroupsFor(choreo), [choreo]);
   const availableVisualizers = useMemo(() => groups.flatMap(group => group.options), [groups]);
   const visualizerLabel = visualizerType === 'choreo' && choreo
@@ -178,6 +179,10 @@ export default function Player({
     Record<string, AudioEffectType>
   >({});
   const [readyTrackIds, setReadyTrackIds] = useState<string[]>([]);
+  const [showLyrics, setShowLyrics] = useState(false);
+  const [showChords, setShowChords] = useState(false);
+  // Old recordings selected Karaoke as a scene. Keep its words on Ink Tank.
+  const lyricsVisible = showLyrics || requestedVisualizer === 'karaoke';
   const [chordTimeline, setChordTimeline] = useState<ChordSnapshot[]>([]);
   const [chordStatus, setChordStatus] = useState("");
   const harmonicRun = useRef<AbortController | null>(null);
@@ -201,7 +206,6 @@ export default function Player({
   const effectNodesRef = useRef<Record<string, EffectNodes>>({});
   const analysisBranchesRef = useRef<Record<string, ReturnType<typeof createVisualBranch>>>({});
   const vocalPitch = useRef<HTMLCanvasElement>(null);
-  const vocalTime = useRef<HTMLCanvasElement>(null);
   const combinedCanvas = useRef<HTMLCanvasElement | null>(null);
   const combinedNeedsResize = useRef(true);
   const visualRevision = useRef(0);
@@ -209,7 +213,7 @@ export default function Player({
   useEffect(() => { visualRevision.current++; }, [trackMuteStates, trackDeafenStates]);
   const canvasRefs = useRef<Record<string, HTMLCanvasElement | null>>({});
   const visualCanvases = useCallback(() =>
-    [...Object.values(canvasRefs.current), combinedCanvas.current, vocalPitch.current, vocalTime.current]
+    [...Object.values(canvasRefs.current), combinedCanvas.current, vocalPitch.current]
       .filter((c): c is HTMLCanvasElement => !!c), []);
   const drawAnimationFrameRef = useRef<number | null>(null);
   const timeAnimationFrameRef = useRef<number | null>(null);
@@ -256,6 +260,7 @@ export default function Player({
       null,
     [tracks]
   );
+  const vocal = useMemo(() => tracks.find(t => stemRole(t.name, t.isInput) === 'vocals'), [tracks]);
   const harmonyTracks = useMemo(() => {
     const backing = tracks.find(t => !t.isInput && /^other\.(mp3|wav)$/i.test(t.name));
     const bass = tracks.find(t => !t.isInput && /^bass\.(mp3|wav)$/i.test(t.name));
@@ -849,7 +854,7 @@ export default function Player({
     canvases.forEach(canvas => observer.observe(canvas));
     resize(); window.addEventListener('resize', resize);
     return () => { observer.disconnect(); window.removeEventListener('resize', resize); };
-  }, [spotlightTrackId, tracks, visualizerType, visualCanvases]);
+  }, [spotlightTrackId, tracks, visualizerType, visualCanvases, lyricsVisible]);
 
   useEffect(() => {
     const canvases = visualCanvases();
@@ -883,8 +888,7 @@ export default function Player({
   useEffect(() => {
     const taps = new Map<string, StereoTap>();
     const canvases = visualCanvases();
-    const vocal = tracks.find(t => stemRole(t.name, t.isInput) === 'vocals');
-    if (visualizerType === 'karaoke' || visualizerType === 'choreo') sceneTravel?.clear();
+    if (visualizerType === 'choreo') sceneTravel?.clear();
     const visible = new Set(canvases.filter(canvasVisible));
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {
@@ -918,14 +922,11 @@ export default function Player({
           amplitudeMaximum: amplitudeMaximums[track.id], pitchTimeline: pitchTimelines.current?.get(track.id),
           pitchSemitones: pitchRef.current, sampleRate: audioCtxRef.current?.sampleRate ?? 44100,
           currentTime: playbackTime, duration: duration || 0, isPlaying, muted: !analysisBranchesRef.current[track.id].enabled });
-      if (visualizerType === 'karaoke') {
-        const analyser = vocal && analysisBranchesRef.current[vocal.id]?.analyser;
-        if (vocal && analyser) {
-          const pitch = vocalPitch.current, time = vocalTime.current;
-          if (pitch && canDraw(pitch)) drawTrack(vocal, pitch, analyser, 'pitch-ribbon');
-          if (time && canDraw(time)) drawTrack(vocal, time, analyser, 'time-ribbon');
-        }
-        return;
+      // The vocal guide shares the presentation clock, even when the scene
+      // uses playlist travel time or the selected signal is on another stem.
+      if (lyricsVisible && vocal && vocalPitch.current && canDraw(vocalPitch.current)) {
+        const analyser = analysisBranchesRef.current[vocal.id]?.analyser;
+        if (analyser) drawTrack(vocal, vocalPitch.current, analyser, 'pitch-ribbon');
       }
       if (isCombinedVisualizer(visualizerType)) {
         const canvas = combinedCanvas.current;
@@ -969,7 +970,7 @@ export default function Player({
       if (drawAnimationFrameRef.current !== null) cancelAnimationFrame(drawAnimationFrameRef.current);
       observer.disconnect(); document.removeEventListener("visibilitychange", visibilityChanged); taps.forEach(tap => tap.dispose());
     };
-  }, [amplitudeEnvelopes, amplitudeMaximums, currentPresentationTime, duration, isPlaying, tracks, visualizerType, sceneTravel, visualCanvases, captureOffset, choreo, skinId]);
+  }, [amplitudeEnvelopes, amplitudeMaximums, currentPresentationTime, duration, isPlaying, tracks, visualizerType, sceneTravel, visualCanvases, captureOffset, choreo, skinId, lyricsVisible, vocal]);
 
   useLayoutEffect(() => {
     playbackEnded.current = () => {
@@ -1047,6 +1048,7 @@ export default function Player({
       catch (error) { console.warn("Failed to cache harmony", error); }
     } catch (error) {
       if (harmonicRun.current !== run) return;
+      if (!force && run.signal.aborted) setShowChords(false);
       if (run.signal.aborted) setChordStatus(force ? "" : "Scan canceled");
       else { console.error("Harmony scan failed", error); setChordStatus("Unable to analyze harmony. Try again."); }
     } finally {
@@ -1164,7 +1166,7 @@ export default function Player({
   const handleCanvasSeek = useCallback(
     (event: PointerEvent<HTMLCanvasElement>) => {
       if (
-        visualizerType !== "karaoke" &&
+        event.currentTarget !== vocalPitch.current &&
         visualizerType !== "time-ribbon" &&
         visualizerType !== "super-time-ribbon" &&
         visualizerType !== "pitch-ribbon"
@@ -1246,11 +1248,11 @@ export default function Player({
   );
 
   const stepVisualizer = useCallback((step: number) => {
-    const options = combinedVisualizerExpanded && isCombinedVisualizer(visualizerType)
+    const options = watching
       ? availableVisualizers.filter(option=>isCombinedVisualizer(option.value)) : availableVisualizers;
     const index = options.findIndex(option=>option.value===visualizerType);
     selectVisualizerType(options[index<0 ? 0 : (index+step+options.length)%options.length].value);
-  }, [combinedVisualizerExpanded, selectVisualizerType, visualizerType, availableVisualizers]);
+  }, [watching, selectVisualizerType, visualizerType, availableVisualizers]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -1565,6 +1567,27 @@ export default function Player({
     return () => { harmonicRun.current?.abort(); harmonicRun.current = null; };
   }, [harmonyTracks, record.md5]);
 
+  const canAnalyze = harmonyTracks.length > 0 && harmonyReady;
+  const lyricToggles = <LyricToggles
+    visible={lyricsVisible} chords={showChords} canAnalyze={canAnalyze} hasLyrics={!!lyrics?.lrc}
+    onVisibleChange={visible => {
+      if (requestedVisualizer === 'karaoke') setRequestedVisualizer('ink-tank');
+      setShowLyrics(visible);
+    }}
+    onChordsChange={checked => {
+      setShowChords(checked);
+      if (checked && !chordTimeline.length && !isHarmonicAnalysisRunning) void handleHarmonicAnalyze();
+    }}
+  />;
+  const lyricOverlay = lyricsVisible && <LyricOverlay
+    lyrics={lyrics} title={playerTitle} currentTime={currentTime} duration={duration}
+    tempo={tempo} pitch={pitch} captureOffset={captureOffset}
+    onSave={replaying ? undefined : onSaveLyrics} seek={seekVisual}
+    pitchCanvas={vocal ? vocalPitch : undefined} onRibbonSeek={handleCanvasSeek}
+    timeline={showChords ? chordTimeline : undefined}
+    status={showChords && watching ? chordStatus : ''}
+  />;
+
   return (
     <div
       className={`player-shell${spotlightTrackId ? " player-shell--spotlight" : ""}`}
@@ -1712,35 +1735,36 @@ export default function Player({
               </div>
               {transportError && <p role="status">{transportError}</p>}
               <div className="player-song-heading">
-              <h3>{playerTitle}</h3>
-              {harmonyTracks.length > 0 && <div
-                style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
-              >
-                {chordStatus ? <span role="status">{chordStatus}</span> : currentChord && (
-                  <span
-                    aria-label="Detected chord"
-                    title={currentChord.chord === "Unclear" ? "Not enough tonal evidence for a chord" : `${currentChord.confidence >= .85 ? "Strong" : "Tentative"} chord estimate`}
-                  >
-                    <span>{pitch ? "Source chord" : "Chord"}</span> <strong>{currentChord.chord}</strong>
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => { if (isHarmonicAnalysisRunning) harmonicRun.current?.abort(); else void handleHarmonicAnalyze(chordTimeline.length > 0); }}
-                  disabled={!harmonyReady && !isHarmonicAnalysisRunning}
-                  style={{
-                    fontSize: "0.9em",
-                    height: "32px",
-                    padding: "0 0.6rem",
-                  }}
-                >
-                  {isHarmonicAnalysisRunning
-                    ? "Cancel scan"
-                    : chordTimeline.length
-                      ? "Re-run harmony scan"
-                      : "Analyze harmony"}
-                </button>
-              </div>}
+                <h3>{playerTitle}</h3>
+                <div className="player-harmony">
+                  {harmonyTracks.length > 0 && <>
+                    {chordStatus ? <span role="status">{chordStatus}</span> : currentChord && (
+                      <span
+                        aria-label="Detected chord"
+                        title={currentChord.chord === "Unclear" ? "Not enough tonal evidence for a chord" : `${currentChord.confidence >= .85 ? "Strong" : "Tentative"} chord estimate`}
+                      >
+                        <span>{pitch ? "Source chord" : "Chord"}</span> <strong>{currentChord.chord}</strong>
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => { if (isHarmonicAnalysisRunning) harmonicRun.current?.abort(); else void handleHarmonicAnalyze(chordTimeline.length > 0); }}
+                      disabled={!harmonyReady && !isHarmonicAnalysisRunning}
+                      style={{
+                        fontSize: "0.9em",
+                        height: "32px",
+                        padding: "0 0.6rem",
+                      }}
+                    >
+                      {isHarmonicAnalysisRunning
+                        ? "Cancel scan"
+                        : chordTimeline.length
+                          ? "Re-run harmony scan"
+                          : "Analyze harmony"}
+                    </button>
+                  </>}
+                  {!watching && lyricToggles}
+                </div>
               </div>
             </>
           ) : (
@@ -1759,17 +1783,12 @@ export default function Player({
         <>
           <MixTools value={visualizerType} groups={groups} choreoSkin={choreoSkin} label={visualizerLabel} change={selectVisualizerType} disabled={replaying}
             step={stepVisualizer} watch={isCombinedVisualizer(visualizerType) ? ()=>onCombinedVisualizerExpandedChange(true) : undefined}/>
-          {isCombinedVisualizer(visualizerType) && <CombinedVisualizerPanel type={visualizerType} canvasRef={combinedCanvas}
+          {isCombinedVisualizer(visualizerType) ? <CombinedVisualizerPanel type={visualizerType} canvasRef={combinedCanvas} lyricToggles={lyricToggles}
             label={visualizerLabel} choreoSkin={choreoSkin}
             expanded={combinedVisualizerExpanded} onExpandedChange={onCombinedVisualizerExpandedChange}
             ready={areTracksReady} playing={isPlaying} playback={()=>void handlePlayPause()} cycle={stepVisualizer}>
-            {visualizerType === 'karaoke' ? <Karaoke
-              lyrics={lyrics} title={playerTitle} currentTime={currentTime} tempo={tempo}
-              captureOffset={captureOffset}
-              onSave={replaying ? undefined : onSaveLyrics} seek={seekVisual}
-              timeCanvas={vocalTime} pitchCanvas={vocalPitch} onRibbonSeek={handleCanvasSeek}
-            /> : null}
-          </CombinedVisualizerPanel>}
+            {lyricOverlay}
+          </CombinedVisualizerPanel> : lyricOverlay}
           <div className="player-track-list" style={{ marginTop: "1rem" }}>
             {tracks.filter((track) => !track.isInput).map((track) => (
               <TrackRow

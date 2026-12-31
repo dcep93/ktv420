@@ -58,13 +58,15 @@ Choose Garden for the full concert rig, Fox Theatre for a view through the prosc
 
 Choreo appears only for registered songs, including library tracks titled Out Of The Woods by Taylor Swift. One [song JSON](frontend/app/src/features/stems/player/visuals/choreo/out-of-the-woods.json) controls the moving lights over six fixed backdrops. See [Editing Choreo](docs/choreo.md) to preview cues, adjust the lighting or register a song.
 
-## Karaoke
+## Lyrics and chord sheets
 
 Open **Catalog** once and leave it open while it prepares lyrics for existing songs. You can pause and resume, or use **Retry missing** after a failed lookup. New Spotify captures look up lyrics during separation. Playlist import uses included lyrics first. When lyrics are missing, preparation sends the title, artist and duration to [LRCLIB](https://lrclib.net/docs). Audio stays on your computer. A failed lookup leaves the song playable.
 
-Choose **Scenes → Karaoke** in the mixer, then **Watch** for the full window. The current line is pink. A countdown previews entrances before the first line and after timed breaks. The vocal Pitch Ribbon and Time Ribbon share a playhead and show 15 seconds ahead, even with vocals muted. Click a line or either ribbon to seek. Use **−** or **+** for 0.1-second timing corrections and click the offset to reset. Use **Add LRC** or **Replace LRC** for a local timestamped file, especially for alternate live performances.
+Check **Lyrics** beside **Analyze harmony** in the mixer or beside **Mixer** in **Watch**. The selected visual keeps running. Lyrics and the vocal Pitch Ribbon appear together over a scene or above the individual signal displays. The current line turns pink, and a countdown previews entrances after timed breaks. Click a line or the ribbon to seek, even with vocals muted.
 
-Lyrics and timing adjustments are saved with each track and included in version-2 playlist exports. Older packages still work. Playback reads saved lyrics locally, with no lyrics service request. Loading the website itself still needs a connection. Ink Tank remains available in historical replays.
+With lyrics visible, check **Chords** to place chord changes above the words. This reuses the local harmony analysis or starts a scan if needed. The sheet follows the pitch slider and skips unclear chords and section headings. Enhanced LRC word timestamps guide placement. With line timestamps alone, the player estimates word positions within each line.
+
+Use **−** or **+** for 0.1-second timing corrections and click the offset to reset. Use **Add LRC** or **Replace LRC** to choose a local timestamped file. Lyrics and timing adjustments are saved with each track and included in version-2 playlist exports. Older packages still work. Playback reads saved lyrics locally, with no lyrics service request. Loading the website itself still needs a connection.
 
 ## Development
 
@@ -88,7 +90,7 @@ This stages `dist/extension-candidate`, `dist/ktv420-extension.zip` and `site/pl
 - `/standalone-preview.html`: real browser ZIP/folder import/export and synthetic player fixtures, without an extension.
 - `/benchmark.html`: explicit WebGPU/WASM model verification with cold and warm timings.
 - `/capture-precision-preview.html`: real audio block/boundary checks with synthetic signals; it does not impersonate Spotify.
-- `/ribbon-seek-preview.html`: silent real-player checks for all three ribbon timelines, muted Karaoke guides, lyric seeks and the top seek slider with controlled redraws. Run checks verifies repeated ribbon clicks against the visible frame, plus slider release/cancel, lost capture, element/window focus loss, duplicate completion, unrelated pointers, keyboard-style input and track boundaries while paused and playing. Pointer lifecycle checks use synthetic events; the dev-only `window.sliderProbe` exposes the real transport and recorded seeks for native browser drag checks.
+- `/ribbon-seek-preview.html` runs silent checks for all three ribbon timelines, the lyrics overlay, chord analysis, Ink Tank, Watch and the seek slider. It tests repeated seeks against the visible frame, slider release and cancellation, lost capture, focus loss, keyboard input and track boundaries. Open `?live` for an interactive preview. The development-only `window.sliderProbe` exposes the transport and recorded seeks for native browser drag checks.
 - Existing effect/visualizer preview pages exercise the unchanged mixer.
 
 See [architecture](docs/architecture.md) for databases, protocol and failure handling. Browser verification and outstanding hardware checks are recorded in [verification notes](docs/standalone-library-verification.md). Historical measurements under `docs/` describe their original revisions, not a new performance guarantee.

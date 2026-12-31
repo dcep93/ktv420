@@ -78,7 +78,7 @@ test('related visualizers stay adjacent in the picker and arrow order', () => {
     ['spectrum-safari', 'laser-ladders', 'mirror-peaks', 'hollow-echoes', 'pulse-grid', 'spectrogram'],
     ['spectrogram', 'contour-drift', 'aurora-radar'],
     ['aurora-radar', 'luminous-orbit', 'prism-bloom', 'echo-lantern', 'ember-mandala', 'prismatic-turbine', 'transient-trails', 'highway'],
-    ['beach', 'aquarium', 'scuba'],
+    ['beach', 'aquarium', 'scuba', 'ink-tank', 'stem-garden'],
     ['rock-show', 'disco-ball'],
   ] as const) {
     const index = names.indexOf(group[0]);

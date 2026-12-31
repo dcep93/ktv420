@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createStemSceneState, stemRoles, updateStemScene, type StemVoice } from '../stems/player/visuals/stemScene';
 import { drawStemScene, type NewStemScene } from '../stems/player/visuals/stemScenes';
 import { combinedVisualizers, isCombinedVisualizer } from '../stems/player/visuals/combinedVisualizers';
-import { supportsVisualizer, visualizerOptions } from '../stems/player/visualizerOptions';
+import { supportsVisualizer, visualizerForSong, visualizerOptions } from '../stems/player/visualizerOptions';
 import { drawChoreo, paintChoreo, resetChoreo } from '../stems/player/visuals/choreo/render';
 import { registeredChoreo } from '../stems/player/visuals/choreo/registry';
 import { stage } from '../stems/player/visuals/choreo/stage';
@@ -91,12 +91,23 @@ test('the generic picker excludes song-specific and retired scenes while replays
   for (const [value, scene] of Object.entries(combinedVisualizers)) {
     const option = visualizerOptions.find(option => option.value === value);
     assert.ok(supportsVisualizer(value));
-    if (value === 'choreo' || value === 'ink-tank' || value === 'signal-loom' || value === 'hippie-mirage') assert.equal(option, undefined);
+    if (value === 'choreo' || value === 'signal-loom' || value === 'hippie-mirage') assert.equal(option, undefined);
     else{assert.ok(option); assert.equal(option.label, scene.label); assert.ok(isCombinedVisualizer(option.value));}
     assert.ok(validSnapshot({ visualizer: value, tempo: 1, pitch: 0, spotlight: null,
       stems: [{ name: 'vocals.mp3', input: false, volume: 1, mute: false, deafen: false, effect: 'wah', value: 0 }] }));
   }
   assert.equal(isCombinedVisualizer('time-ribbon'), false);
+});
+
+test('Ink Tank replaces Karaoke in the picker and supplies the scene for legacy recordings', () => {
+  assert.equal(visualizerOptions.some(option => option.value === 'karaoke'), false);
+  assert.equal(isCombinedVisualizer('karaoke'), false);
+  assert.equal(visualizerOptions.find(option => option.value === 'ink-tank')?.label, 'Ink Tank');
+  assert.ok(isCombinedVisualizer('ink-tank'));
+  assert.ok(supportsVisualizer('karaoke'));
+  assert.ok(validSnapshot({ visualizer: 'karaoke', tempo: 1, pitch: 0, spotlight: null,
+    stems: [{ name: 'vocals.mp3', input: false, volume: 1, mute: false, deafen: false, effect: 'wah', value: 0 }] }));
+  assert.equal(visualizerForSong('karaoke'), 'ink-tank');
 });
 
 test('Highway perspective converges at the horizon and widens toward the listener', async () => {

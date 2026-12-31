@@ -38,7 +38,7 @@ export function CatalogLyrics() {
       }
       if (signal.aborted) return;
       setComplete(count === tracks.length);
-      setStatus(`Karaoke · ${count} of ${tracks.length} songs have timed lyrics${errors ? ` · ${errors} failed` : ''}`);
+      setStatus(`${count} of ${tracks.length} songs have timed lyrics${errors ? ` · ${errors} failed` : ''}`);
     }
     void navigator.locks.request('ktv420-lyrics', { signal }, prepare)
       .catch(() => { if (!signal.aborted) setStatus('Lyrics preparation interrupted. Your songs are safe.'); })

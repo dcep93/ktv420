@@ -19,7 +19,7 @@ function readPreferences(storage: StorageAccess, key: string): Preferences {
       (value.mixer !== null && !supportedMixer(value.mixer))) return defaults();
     // Retired scenes remain available for recorded replays only.
     if (value.mixer?.visualizer === 'hippie-mirage') value.mixer.visualizer = 'stem-garden';
-    if (value.mixer?.visualizer === 'ink-tank') value.mixer.visualizer = 'karaoke';
+    if (value.mixer?.visualizer === 'karaoke') value.mixer.visualizer = 'ink-tank';
     return {version:1,mixer:value.mixer,expanded:value.expanded};
   } catch { return defaults(); }
 }

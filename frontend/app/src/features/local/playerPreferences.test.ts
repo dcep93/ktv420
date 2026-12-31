@@ -21,9 +21,11 @@ test('a retired Hippie Mirage preference opens Stem Garden with the same mix', (
   const restored = fixture(JSON.stringify(saved)).create().current;
   assert.deepEqual(restored, {...saved, mixer:{...mixer, visualizer:'stem-garden'}});
 });
-test('retired Ink Tank preferences open Karaoke with the same mix', () => {
-  const saved = {version:1, mixer:{...mixer, visualizer:'ink-tank'}, expanded:true};
-  assert.deepEqual(fixture(JSON.stringify(saved)).create().current, {...saved, mixer:{...mixer, visualizer:'karaoke'}});
+test('Ink Tank and legacy Karaoke preferences open Ink Tank with the same mix and Watch setting', () => {
+  for (const visualizer of ['ink-tank', 'karaoke']) {
+    const saved = {version:1, mixer:{...mixer, visualizer}, expanded:true};
+    assert.deepEqual(fixture(JSON.stringify(saved)).create().current, {...saved, mixer:{...mixer, visualizer:'ink-tank'}});
+  }
 });
 test('a Choreo preference preserves the mix and Watch setting until the player resolves the song', () => {
   const saved = {version:1, mixer:{...mixer, visualizer:'choreo', spotlight:null}, expanded:true};

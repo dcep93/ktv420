@@ -5,7 +5,7 @@ export function bindSpacePlayback(target: EventTarget, toggle: () => void): () =
     if (event.code !== 'Space' && event.key !== ' ') return;
     const field = event.target as HTMLElement | null;
     if (field?.isContentEditable || field?.tagName === 'TEXTAREA' ||
-        (field?.tagName === 'INPUT' && ['text','search','email','url','password','tel'].includes((field as HTMLInputElement).type))) return;
+        (field?.tagName === 'INPUT' && ['text','search','email','url','password','tel','checkbox'].includes((field as HTMLInputElement).type))) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (event.type === 'keydown' && !event.repeat) toggle();

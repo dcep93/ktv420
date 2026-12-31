@@ -1009,7 +1009,7 @@
 
 .player-song-heading { display:flex; align-items:center; justify-content:space-between; flex:0 0 100%; gap:1rem; min-width:0; }
 .player-song-heading h3 { font-size:1em; font-weight:400; margin:0; min-width:0; overflow-wrap:anywhere; }
-.player-song-heading > div { flex-shrink:0; }
+.player-song-heading > div { flex-shrink:0; max-width:100%; }
 .player-tuning { display:flex; align-items:center; gap:.45rem; color:var(--ww-text-soft); font-size:.82rem; }
 .player-tuning label { display:flex; align-items:center; gap:.4rem; }
 .player-tuning input { width:90px; margin:0; }
@@ -1056,7 +1056,7 @@
 .demo-header {width:min(1600px, calc(100% - 48px)); display:flex; gap:20px; align-items:center; flex-wrap:wrap; padding:12px 0}
 .demo-header .app-title {font-size:1.65rem; text-decoration:none}
 .demo-header label {margin-left:auto;display:flex;align-items:center;gap:8px;font-size:.85rem}
-.demo-page .player-record-button, .demo-page .player-song-heading > div, .demo-page .player-transport-button:has(.player-transport-icon--previous), .demo-page .player-transport-button:has(.player-transport-icon--next){display:none}
+.demo-page .player-record-button, .demo-page .player-transport-button:has(.player-transport-icon--previous), .demo-page .player-transport-button:has(.player-transport-icon--next){display:none}
 .combined-visualizer{position:relative;isolation:isolate}
 .scene-world{position:absolute;inset:0;z-index:-1;pointer-events:none}
 /* Keep the previous GPU frame proportional until the resized frame arrives. */
@@ -1085,15 +1085,15 @@
 .watch-controls {position:absolute;bottom:5%;left:50%;transform:translateX(-50%);justify-content:center;background:#0e0c13e6;padding:7px 12px;border-radius:28px;white-space:nowrap;transition:opacity .35s}
 .watch-controls button {font-size:.85rem;padding:6px 10px}
 .watch-controls,.scene-nav {display:grid;grid-template-columns:2.35rem 11rem 2.35rem 4.5rem;align-items:center;gap:6px}
-.watch-controls {grid-template-columns:2.35rem 11rem 2.35rem 4.5rem 4.5rem}
+.watch-controls {grid-template-columns:2.35rem 11rem 2.35rem 4.5rem auto;box-sizing:border-box;z-index:2}
 .watch-controls span,.scene-choice {text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .scene-nav {margin:.65rem 0;width:min(100%,22rem);grid-template-columns:2.35rem minmax(0,11rem) 2.35rem 4.5rem}
 .scene-nav .scene-choice {background:transparent;color:var(--ww-title-pink);border-color:transparent;padding-inline:0}
-.scene-nav button:is(:first-child,:nth-child(3)),.watch-controls button:is(:first-child,:nth-child(3)){padding:0;font:1.45rem/2.1rem system-ui}
-@media(max-width:480px){
-  .watch-controls {width:calc(100% - 16px);grid-template-columns:1.85rem minmax(0,1fr) 1.85rem 3.55rem 3.55rem}
+.scene-nav button:is(:first-child,:nth-child(3)),.watch-controls > button:is(:first-child,:nth-child(3)){padding:0;font:1.45rem/2.1rem system-ui}
+@media(max-width:640px){
+  .watch-controls {width:min(360px,calc(100% - 16px));grid-template-columns:1.85rem minmax(0,1fr) 1.85rem 3.55rem;bottom:12px;border-radius:18px}
 }
-.is-idle .watch-controls:not(:has(:focus-visible)){opacity:0;pointer-events:none}
+.is-idle .watch-controls:not(:hover,:has(:focus-visible)){opacity:0;pointer-events:none}
 .player-track-row:has([aria-label="Vocals volume"]){--stem:#ff8fc2}
 .player-track-row:has([aria-label="Bass volume"]){--stem:#78e3ea}
 .player-track-row:has([aria-label="Other volume"]){--stem:#b99aff}
@@ -1125,7 +1125,7 @@
 .sample-stem-weather{background:linear-gradient(117deg,#433374 44%,#fff79b 48%,#696398 54%,#9bbbce)}
 .sample-stem-orbit,.sample-disco-ball{background:radial-gradient(circle at 46% 47%,#fff,#e17839 19%,#4a2a67 29%,#131131 58%)}
 .sample-disco-ball{filter:hue-rotate(212deg)}
-.sample-karaoke{background:linear-gradient(165deg,#633058,#201932 55%,#143740);box-shadow:inset 0 -3px #ff97c6}
+.sample-ink-tank{background:radial-gradient(ellipse at 27% 72%,#ff8391,transparent 62%),radial-gradient(at 78% 30%,#08caaa,#39245c)}
 .choreo-caption {display:block;margin:-.25rem 0 .5rem;font-size:.8rem;color:var(--ww-text-soft)}
 .player-visualizer-grid.choreo-skins {grid-template-columns:repeat(6,minmax(0,1fr))}
 .choreo-skins button {display:flex;align-items:center;line-height:1.25}
