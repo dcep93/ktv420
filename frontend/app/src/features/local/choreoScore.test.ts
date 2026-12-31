@@ -23,6 +23,7 @@ test('score edits reject bad clocks and identify each invalid lighting cue', () 
     { duration: -1 }, { duration: '2' }, { duration: Infinity }, { pattern: 'typo' }, { color: 'constructor' },
     { power: NaN }, { power: 1.1 }, { reach: -.1 }, { reach: 1.1 }, { pan: -2 }, { hit: 'false' },
     { shutters: '3' }, { shutters: [0] }, { shutters: [1, 1] }, { shutters: [2] }, { bells: 'both' },
+    { pulse: -.1 }, { pulse: 1.1 }, { footlights: [1, 1] }, { footlights: [3.5] },
   ]) {
     assert.throws(() => compileScore({ ...data, figures: [first, { ...first, ...edit }] }), /Choreo figure 2:/);
   }
@@ -139,7 +140,7 @@ test('fixed heads swivel while a pickup flashes the shutters without moving the 
     assert.notEqual(left.aim, right.aim);
   }
   const drums = { ...quiet, drums: .25 };
-  const cue = cueAt(piece, piece.downbeat + 96.25 * piece.beat);
+  const cue = cueAt(piece, piece.downbeat + 160.25 * piece.beat);
   const hit = lighting(cue, drums, { attack: .6, phrase: 0 });
   const rest = lighting(cue, drums, { attack: 0, phrase: 0 });
   assert.ok(hit.strike > .9 && rest.strike < .1);
@@ -161,7 +162,9 @@ test('the singer alone controls the center fan, including the exposed last line'
       }
       assert.equal(vocalHead(singing, i).x, vocalHead(silent, i).x);
     }
-    assert.ok(vocalHead(singing, 3).y < vocalHead(at(t, .76, .1), 3).y - 290);
+    const soft = vocalHead(at(t, .76, .1), 3);
+    if (t === 65) assert.equal(vocalHead(singing, 3).y, soft.y);
+    else assert.ok(vocalHead(singing, 3).y < soft.y - 290);
   }
   assert.ok(vocalHead(at(52.59, 1), 0).aim < 0 && vocalHead(at(53.1, 1), 0).aim > 0);
   const coda = at(230.25, 1);
@@ -309,6 +312,77 @@ test('only the first two bell phrases light three neighboring lamps, mirrored fr
       if (beat < 64) assert.equal(head.y, 194);
       if ((b && b !== bank) || Math.abs(i) > 1) assert.equal(head.strength + head.strip, 0);
     }
+  }
+});
+
+test('the first chorus dips, then spreads in orchid and locks on beat two', () => {
+  const at = (beat: number) => lighting(cueAt(piece, piece.downbeat + beat * piece.beat), full);
+  const center = (beat: number) => fixture(at(beat), 0, 0).y;
+  assert.ok(center(94) > center(80) + 200);
+  assert.equal(center(94), center(95.5));
+  assert.equal(center(105), center(80));
+  const cut = at(105);
+  assert.equal(cut.cue.figure.color, 'orchid');
+  assert.equal(cut.cue.figure.color, cueAt(piece, 65).figure.color);
+  assert.ok(cut.power > at(104.999).power + .2);
+  for (const side of [-1, 1]) {
+    const head = (beat: number) => fixture(at(beat), side, side);
+    assert.ok(head(104.5).aim * side < .1);
+    assert.ok(head(104.9).aim * side < head(105).aim * side);
+    assert.ok(head(105).aim * side > .42);
+    assert.equal(head(105).aim, head(107.9).aim);
+    assert.equal(fixture(at(104.999), 2 * side, side).strength, 0);
+    assert.ok(fixture(cut, 2 * side, side).strength > .3);
+  }
+});
+
+test('pulsed trusses ignore extra attacks and hold their aim through the blue release', () => {
+  for (const beat of [94, 95, 96, 113, 114, 115, 116, 117, 118, 119]) {
+    const sample = (offset: number, drums = 1, vocals = 1) => {
+      const cue = cueAt(piece, piece.downbeat + (beat + offset) * piece.beat);
+      return lighting(cue, { ...full, drums, vocals }, { attack: 1, phrase: vocals });
+    };
+    const s = sample(0), rest = sample(0, 0);
+    const lift = fixture(s, 0, 0).strength - fixture(rest, 0, 0).strength;
+    assert.ok(lift > .07 && lift < .13);
+    assert.equal(sample(.5).pulse, 0);
+    assert.ok(sample(.25).pulse < lift * .4);
+    for (const offset of [0, .25, .5, .75]) {
+      const state = sample(offset);
+      assert.equal(state.strike, 0);
+      assert.equal(state.footlights, 0);
+      const outer = fixture(state, 1, 0);
+      assert.equal(outer.aim, fixture(sample(offset, 0, 0), 1, 0).aim);
+      if (beat >= 113) {
+        assert.equal(state.cue.figure.color, 'polar');
+        assert.ok(outer.aim - fixture(state, -1, 0).aim > .26);
+      }
+    }
+  }
+});
+
+test('five vocal footlight punches cross the cut to blue and survive a slow frame rate', () => {
+  const time = (beat: number) => piece.downbeat + beat * piece.beat;
+  const hits = [110.5, 110.75, 111, 111.5, 112].map(time);
+  const at = (t: number, vocals = 1) => lighting(cueAt(piece, t), { ...quiet, vocals });
+  for (const t of hits) {
+    assert.equal(at(t - .001).footlights, 0);
+    assert.equal(at(t).footlights, 1);
+    assert.ok(at(t + .04, .25).footlights > .95);
+    assert.equal(at(t + .11).footlights, 0);
+    assert.equal(at(t, 0).footlights, 0);
+  }
+  assert.equal(at(time(112)).cue.figure.color, 'polar');
+  for (const fps of [24, 30, 60]) {
+    const flashes = [];
+    let bright = false;
+    for (let t = time(108); t < time(114); t += 1 / fps) {
+      const on = at(t).footlights > .5;
+      if (on && !bright) flashes.push(t);
+      bright = on;
+    }
+    assert.equal(flashes.length, 5);
+    flashes.forEach((t, i) => assert.ok(Math.abs(t - hits[i]) <= 1 / fps));
   }
 });
 

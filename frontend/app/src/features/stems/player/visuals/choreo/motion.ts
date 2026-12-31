@@ -22,11 +22,10 @@ const roof = [
 
 // A shutter holds through a 24 fps frame, then fades completely before
 // the next sixteenth. Seek and pause sample the same envelope as playback.
-function shutterPulse(cue: Cue) {
-  const hits = cue.figure.shutters;
+function shutterPulse(time: number, hits?: number[]) {
   if (!hits) return;
   for (let i = hits.length - 1; i >= 0; i--) {
-    const age = cue.time - hits[i];
+    const age = time - hits[i];
     if (age >= 0) return 1 - smooth(clamp((age - .042) / .066));
   }
   return 0;
@@ -41,17 +40,22 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const phrase = smooth(clamp((gain('vocals', live?.phrase) - .035) / .8));
   const phase = beat * tau;
   const breath = .5 - .5 * Math.cos(phase / 16);
-  const pulse = Math.exp(-12 * (beat - Math.floor(beat)));
+  const quarter = Math.exp(-12 * (beat - Math.floor(beat)));
   const eighth = Math.exp(-16 * (beat - Math.floor(beat * 2) / 2));
   const still = mix(Number(previous.pattern === 'still'), Number(figure.pattern === 'still'), travel);
+  // A soft pulse crests on the beat across the whole roof. Between beats
+  // the winches and pans keep moving independently of drum transients.
+  const pulsed = mix(Number(previous.pulse !== undefined), Number(figure.pulse !== undefined), fade);
+  const pulse = mix(previous.pulse ?? 0, figure.pulse ?? 0, fade) * (.5 + .5 * Math.cos(phase)) ** 2 * clamp(drums * 6);
   const attack = live ? gain('drums', live.attack) : drums ** 2;
-  const reactive = clamp(Math.max(attack * 1.62, drums * (.16 + .91 * eighth + .55 * pulse)));
+  const reactive = clamp(Math.max(attack * 1.62, drums * (.16 + .91 * eighth + .55 * quarter)));
   // In a held passage only the start of a bar gets a soft pulse. Written
   // hits take over both triggers so a quieter attack cannot re-open them.
-  const written = shutterPulse(cue);
+  const written = shutterPulse(cue.time, figure.shutters);
+  const footlights = (shutterPulse(cue.time, figure.footlights) ?? 0) * clamp(gain('vocals') * 6);
   const bar = Math.exp(-4 * (beat - 4 * Math.floor(beat / 4)));
   const strike = written === undefined
-    ? mix(reactive, Math.min(.16, .32 * drums * bar), still)
+    ? (1 - pulsed) * mix(reactive, Math.min(.16, .32 * drums * bar), still)
     : written * clamp(drums * 6) * mix(1, .14, still);
   const step = Math.floor(beat * 4);
   const power = mix(previous.power, figure.power, fade);
@@ -65,7 +69,8 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   // stem silences the written figure, not a dip between successive attacks.
   const bells = figure.bells && other > 0
     ? { bank: figure.bells.bank, age: beat - figure.bells.beat } : undefined;
-  return { cue, power, rig, reach, wings, wash, pan, phase, breath, pulse, step, strike, vocals, phrase, bass, other, climax, still, bells };
+  return { cue, power, rig, reach, wings, wash, pan, phase, breath, pulse, pulsed, step, strike, footlights,
+    vocals, phrase, bass, other, climax, still, bells };
 }
 export type Lighting = ReturnType<typeof lighting>;
 
@@ -94,6 +99,8 @@ function pose(pattern: Figure['pattern'], b: number, i: number, s: Lighting) {
     case 'fold': return { aim: -.68 * x * open, zoom: .67, level: .66 + .34 * ripple };
     case 'wings': return { aim: side * (.48 - .12 * breath) - .067 * b + i * .097 * open,
       zoom: .96, level: d ? 1 : .6 };
+    case 'split': return { aim: side * (.42 - .065 * d) + i * (d ? .09 : .055),
+      zoom: .88, level: d ? 1 : .6 };
     case 'weave': return { aim: x * .5 + .27 * Math.sin(phase / 8 + b * 1.4 + i * .24),
       zoom: .74, level: .7 + .3 * ripple };
     case 'focus': return { aim: x * (.09 + .2 * sway) + i * .014, zoom: .49, level: .73 + .27 * ripple };
@@ -111,7 +118,7 @@ export function fixture(s: Lighting, bank: number, lamp: number) {
   const travel = smooth(clamp((cue.travel - delay) / (1 - delay)));
   const { from, to, travel: motor, fades } = cue.rig;
   const start = from[bank + 3], end = to[bank + 3];
-  const note = (Math.abs(bank) <= 1 ? vocals : other) * (1 - still);
+  const note = mix(Math.abs(bank) <= 1 ? vocals : other, .35 * s.bass + .25 * other, s.pulsed) * (1 - still);
   const chase = .5 + .5 * Math.cos(phase / 4 - Math.abs(bank * 5 + lamp) * .81);
   const dimmer = mix(a.level, b.level, cue.fade);
   const active = reveal(s.reach, roof[Math.abs(bank)][Math.abs(lamp)]);
@@ -127,7 +134,7 @@ export function fixture(s: Lighting, bank: number, lamp: number) {
   const focus = (1 - still) * (1 - reveal(mix(cue.previous.reach, cue.figure.reach, cue.travel), .1, .22));
   const beatBank = Math.abs(Math.floor(step / 2)) % 4;
   const accent = strike * (Math.abs(bank) === beatBank ? 1 : bank === 0 ? .14 + .86 * solo : .14);
-  const aim = mix(a.aim, b.aim, travel) + .28 * pan + lamp * .014 * note;
+  const aim = mix(a.aim, b.aim, travel) + .28 * pan + lamp * .014 * note * (1 - s.pulsed);
   const beam = power * dimmer * (.71 + note * .74) * (.65 + .52 * chase) + accent * .59 + solo * .15;
   const strip = (.19 + power * (.23 + .39 * dimmer + .24 * note) + accent) * (1 - solo * .9);
   // The accompaniment shapes B's footprint. When the bass enters, the
@@ -140,8 +147,8 @@ export function fixture(s: Lighting, bank: number, lamp: number) {
     tilt: mix(start[1], end[1], motor) * Math.PI / 180,
     aim: mix(aim, lamp * .034 + .022 * Math.sin(phase / 16), focus),
     width: bell ? .34 : mix(a.zoom, b.zoom, travel) * (.74 + .38 * note + .22 * breath + .45 * focus + swell),
-    strength: rig * (active * lampGain * mix(beam, held, still) + .38 * bell),
-    strip: active * rig * mix(strip, .025 * lampGain + .72 * strike, still),
+    strength: rig * (active * lampGain * (mix(beam, held, still) + s.pulse) + .38 * bell),
+    strip: active * rig * (mix(strip, .025 * lampGain + .72 * strike, still) + .84 * s.pulse),
   };
 }
 
@@ -152,14 +159,15 @@ export function vocalHead(s: Lighting, index: number) {
   // Stacked backing voices can sustain through line breaks. Close the
   // outer blades on the handoff so the next phrase has room to unfurl.
   const { sweep, arc } = s.cue.rig;
-  const spread = .065 + (.17 + .19 * s.power) * s.phrase * (.56 + .44 * arc);
+  const lift = mix(s.phrase, .32 + .44 * arc, s.pulsed);
+  const spread = .065 + (.17 + .19 * s.power) * lift * (.56 + .44 * arc);
   const open = clamp((s.vocals * .76 + s.phrase * .36 - edge * .37) * 2.1);
   return {
     x: u * .116,
     aim: u * spread + .145 * sweep * (1 - edge * .36),
-    y: 590 - 480 * s.phrase + 129 * edge ** 2 + 117 * (1 - arc) * edge,
+    y: 590 - 480 * lift + 129 * edge ** 2 + 117 * (1 - arc) * edge,
     strength: (1 - s.still) * reveal(s.reach, .13 + .12 * Math.abs(index)) *
-      open * s.vocals * (1.42 - .27 * edge) * (.68 + .32 * arc) * clamp(s.power * 12),
+      open * s.vocals * (1.42 - .27 * edge) * (.68 + .32 * arc) * clamp(s.power * 12) * (1 - .34 * s.pulsed),
   };
 }
 

@@ -201,6 +201,15 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     }
     const lip = water ? floor + 3 : 870;
     const px = mid + span * u * .48;
+    // One row answers the syllables together. Keep the glints low enough
+    // to read against the water even as the overhead lamps change color.
+    if (s.footlights && Math.abs(j) <= 4) {
+      const glow = s.footlights * (.63 - .04 * Math.abs(j));
+      const tint = '#ffda91';
+      beam(c, px, lip, px + span * u * .08, lip - 168, spread * .46, tint, glow * .74, true);
+      lens(c, px, lip, unit * .008, tint, glow);
+      landing(px, tint, glow * .44, spread * .44);
+    }
     const white = j % 3 === 0 ? '#fff3da' : house[2];
     const punch = deck.lip * hit * ((group + step) % 4 === 0 ? 1.6 : primary ? .55 : .08);
     lens(c, px, lip, unit * .008, white, punch);

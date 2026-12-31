@@ -16,6 +16,9 @@ The [silent storyboard](http://localhost:5174/choreo-preview.html) uses simulate
 | [0:10 · Fox Theatre](http://localhost:5174/choreo-preview.html#5/blaze) | On the first vocal downbeat the trio snaps to violet, lilac, violet. Bass broadens the center beam and lifts the outer pair. |
 | [0:31 · Garden](http://localhost:5174/choreo-preview.html#13/ny26) | Three warm lamps light from the inside out on the left truss. The right truss mirrors them at [0:37](http://localhost:5174/choreo-preview.html#15/ny26). The next two bell phrases leave the trio alone. |
 | [0:52 · Garden](http://localhost:5174/choreo-preview.html#21/ny26) | After a slow lift and a return to one dim beam, seven gold lights open across three bars. The vocal fan stays dark until the next cue. |
+| [1:02 · Lagoon](http://localhost:5174/choreo-preview.html#25/echo) | The center truss pauses at the bottom of its descent. A quarter-note pulse runs through the suspended lights as the trusses rise into an arch. |
+| [1:08 · Lagoon](http://localhost:5174/choreo-preview.html#28/echo) | The violet beams open to the sides over one beat. The arch and beams reach their marks together on beat two at 1:08.738. |
+| [1:12 · Lagoon](http://localhost:5174/choreo-preview.html#30/echo) | Five warm flashes run along the waterline. The fifth lands with the cut to blue at 1:13.303. Mute Vocals to remove those flashes. The blue columns keep pulsing with Drums. |
 | [2:00 · Lagoon](http://localhost:5174/choreo-preview.html#51/echo) | The second chorus lights all seven bars and brings in the lower side lights. |
 | [2:55 · Vesper](http://localhost:5174/choreo-preview.html#76/vesper) | The ceiling settles into a low, nearly dark line. The center fan has the stage to itself. |
 | [3:31 · Garden](http://localhost:5174/choreo-preview.html#91/ny26) | The stage contracts to the center before the full rig opens at 3:34. The extra bank of crossing beams reaches full power at 3:36.782. |
@@ -42,7 +45,9 @@ Try removing `hit` at cue 21 to fade from violet to gold. Raise `reach` to 0.4 t
 | --- | --- |
 | `bpm`, `downbeat` | Afterglow uses 92 BPM and a 0.26-second pickup. |
 | `figures` | Each cue needs a name and positive duration in source seconds. To preserve later cues, offset a duration change in the next cue. |
-| `pattern` | Choose `still` (held beams following the instruments), `solitary`, `duet` (paired banks), `columns`, `fold`, `wings`, `weave`, `focus`, `sweep`, `crown` or `burst`. |
+| `pattern` | Choose `still` (held beams following the instruments), `solitary`, `duet` (paired banks), `columns`, `fold`, `wings`, `split` (spread to the sides by the end of the cue), `weave`, `focus`, `sweep`, `crown` or `burst`. |
+| `pulse` | Give the overhead beams and strips a smooth quarter-note pulse. The value sets the lift in brightness from 0 to 1. While active, the pulse replaces automatic drum flashes and keeps syllables from steering the beams. |
+| `footlights` | Vocal accents counted from 1 within the cue. Cue 30 uses `[3.5, 3.75, 4, 4.5]` and cue 31 finishes the phrase with `[1]`. |
 | `shutters` | Optional drum accents in beats counted from 1 within the cue. Cues 4 and 12 use `[3, 3.25, 4, 4.5, 4.75]`. Only these counts can flash, and the drum stem must be audible. Use `[]` for a rest or omit the field for the pattern’s usual drum response. |
 | `bells` | Set to `left` or `right` to light three lamps on the adjacent truss with the Other stem. They enter 0.5, 1 and 1.5 beats after the cue’s downbeat. Each starts at half brightness, rises for a beat and fades away. Omit for no bell lights. |
 | `color` | Choose `polar`, `lilac`, `orchid`, `ruby`, `dusk`, `jade`, `solar`, `prism` or `dawn`. |

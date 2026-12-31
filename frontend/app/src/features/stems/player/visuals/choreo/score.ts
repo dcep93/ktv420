@@ -1,7 +1,7 @@
 import { compileRig } from './rig';
 
 // All distances in the score are relative to the illuminated width of the stage.
-export const patterns = ['still', 'solitary', 'duet', 'columns', 'fold', 'wings', 'weave', 'focus', 'sweep', 'crown', 'burst'] as const;
+export const patterns = ['still', 'solitary', 'duet', 'columns', 'fold', 'wings', 'split', 'weave', 'focus', 'sweep', 'crown', 'burst'] as const;
 export const palettes = {
   polar: ['#2952ff', '#03c9ff', '#8dfffc'],
   lilac: ['#ffe6b4', '#a08bff', '#d9b3ff'],
@@ -25,7 +25,9 @@ export type Figure = {
   rig: number;
   pan: number;
   hit: boolean;
+  pulse?: number;
   shutters?: number[];
+  footlights?: number[];
   bells?: { bank: number; beat: number };
   response: Levels;
 };
@@ -63,20 +65,21 @@ export function compileScore(data: unknown): ChoreoScore {
       }
       // Counts start at one. Anchor them to the source grid, independent
       // of the millisecond rounding of each figure and the opening pickup.
-      let shutters: number[] | undefined;
-      if (f.shutters !== undefined) {
-        const counts = f.shutters;
-        if (!Array.isArray(counts)) throw Error('expected shutter counts');
-        shutters = counts.map((count, i) => {
+      function accents(counts: unknown) {
+        if (counts === undefined) return;
+        if (!Array.isArray(counts)) throw Error('expected beat counts');
+        return counts.map((count, i) => {
           const time = pickup + (firstBeat + number(count, 1, Infinity) - 1) * beat;
           if ((i && count <= counts[i - 1]) || time < start - .001 || time >= duration - .001) {
-            throw Error('expected ascending shutter counts within the cue');
+            throw Error('expected ascending beat counts within the cue');
           }
           return Math.max(start, time);
         });
       }
       return {
-        name: f.name, start, duration: seconds, shutters,
+        name: f.name, start, duration: seconds,
+        pulse: f.pulse === undefined ? undefined : number(f.pulse, 0, 1),
+        shutters: accents(f.shutters), footlights: accents(f.footlights),
         bells: f.bells ? { bank: f.bells === 'left' ? -1 : 1, beat: firstBeat } : undefined,
         pattern: f.pattern as Figure['pattern'], color: f.color as Figure['color'],
         rig: number(f.rig ?? 1, 0, 1),
@@ -116,7 +119,9 @@ export function cueAt(score: ChoreoScore, time: number) {
   const beat = (time - score.downbeat) / score.beat;
   // A snap cue opens the shutters on the downbeat. The motors still have to travel.
   const fade = figure.hit ? 1 : smooth(clamp(u / .72));
-  const travel = smooth(clamp(u / (figure.hit ? .34 : .88)));
+  // A split accelerates into the next count. Each head eases to rest in
+  // fixture(), ready for the simultaneous intensity cut on the landing.
+  const travel = figure.pattern === 'split' ? u * u : smooth(clamp(u / (figure.hit ? .34 : .88)));
   return { figure, previous, beat, u, fade, travel, time, rig: score.rig(beat, time) };
 }
 export type Cue = ReturnType<typeof cueAt>;
