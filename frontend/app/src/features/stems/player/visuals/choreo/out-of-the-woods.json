@@ -1,546 +1,106 @@
 {
+  "bpm": 92,
+  "downbeat": 0.26,
   "figures": [
-    {
-      "name": "First light", "duration": 2.869,
-      "action": { "move": "rock", "arms": "wave", "to": [0, 0], "yaw": 12, "cycles": 1, "size": 0.76 },
-      "camera": [10, 9, 8.7], "cast": "solo", "set": "lake", "light": "jade",
-      "response": { "vocals": 1.65 }
-    },
-    {
-      "name": "Mark the downbeat", "duration": 2.608,
-      "action": { "move": "heel-toe", "arms": "snap", "to": [-0.65, 0.15], "yaw": -15, "cycles": 2, "size": 0.82 },
-      "camera": [3, 7, 9.4], "cast": "solo", "set": "lake", "light": "jade"
-    },
-    {
-      "name": "Sidewalk glide", "duration": 2.609,
-      "action": { "move": "slide", "arms": "sweep", "to": [0.62, 0.1], "yaw": 35, "cycles": 1, "size": 0.9 },
-      "camera": [-14, 6, 9.5], "cast": "solo", "set": "lake", "light": "jade"
-    },
-    {
-      "name": "Answer the call", "duration": 2.609,
-      "action": { "move": "step", "arms": "point", "to": [0, -0.1], "yaw": -27, "cycles": 1, "mirror": true, "size": 0.9 },
-      "camera": [-7, 12, 10.6], "cast": "duet", "set": "lake", "light": "jade",
-      "response": { "other": 1.5 }
-    },
-    {
-      "name": "Into the trees", "duration": 2.608,
-      "action": { "move": "cross-step", "arms": "swing", "to": [-0.28, 0.22], "yaw": 14, "cycles": 2 },
-      "camera": [12, 9, 10.3], "cut": true, "cast": "duet", "set": "grove", "light": "jade"
-    },
-    {
-      "name": "Trade the groove", "duration": 2.609,
-      "action": { "move": "twist", "arms": "snap", "to": [0.44, 0.25], "yaw": -18, "cycles": 2, "mirror": true, "size": 0.9 },
-      "camera": [-10, 10, 10.7], "cast": "duet", "set": "grove", "light": "jade"
-    },
-    {
-      "name": "Bass pocket", "duration": 2.609,
-      "action": { "move": "bounce", "arms": "roll", "to": [-0.02, -0.28], "yaw": 0, "cycles": 2, "size": 1.15 },
-      "camera": [0, 5, 10.2], "cast": "duet", "set": "grove", "light": "jade",
-      "response": { "bass": 1.3 }
-    },
-    {
-      "name": "Look over the shoulder", "duration": 2.609,
-      "action": { "move": "spin", "arms": "salute", "to": [0.2, 0.3], "yaw": 31, "cycles": 1, "mirror": true, "size": 0.95 },
-      "camera": [17, 7, 9], "cast": "solo", "set": "grove", "light": "jade"
-    },
-    {
-      "name": "Freeze frame", "duration": 2.608,
-      "action": { "move": "freeze", "arms": "frame", "to": [-0.25, 0.22], "yaw": 9, "cycles": 0.5 },
-      "camera": [-4, 7, 8.7], "cut": true, "cast": "solo", "set": "lake", "light": "ice",
-      "response": { "vocals": 1.4 }
-    },
-    {
-      "name": "Double exposure", "duration": 2.609,
-      "action": { "move": "knee-pop", "arms": "robot", "to": [-0.08, 0.12], "yaw": -12, "cycles": 2, "size": 0.85 },
-      "camera": [8, 10, 10.8], "cast": "trio", "set": "lake", "light": "ice"
-    },
-    {
-      "name": "Drag the shutter", "duration": 2.609,
-      "action": { "move": "skate", "arms": "pull", "to": [0.56, -0.08], "yaw": 22, "cycles": 1, "size": 1.04 },
-      "camera": [5, 15, 11.1], "cast": "trio", "set": "lake", "light": "ice"
-    },
-    {
-      "name": "Snap back", "duration": 2.608,
-      "action": { "move": "step", "arms": "hit", "to": [0.18, 0.3], "yaw": -21, "cycles": 2, "mirror": true, "size": 0.88 },
-      "camera": [-14, 12, 9.1], "cast": "solo", "set": "lake", "light": "ice"
-    },
-    {
-      "name": "Knock twice", "duration": 2.609,
-      "action": { "move": "stomp", "arms": "punch", "to": [-0.6, 0.1], "yaw": -9, "cycles": 2, "size": 0.9 },
-      "camera": [1, 6, 9.3], "cut": true, "cast": "solo", "set": "gallery", "light": "indigo",
-      "response": { "bass": 1.4 }
-    },
-    {
-      "name": "A second shadow", "duration": 2.609,
-      "action": { "move": "step", "arms": "wave", "to": [-0.27, -0.23], "yaw": 24, "cycles": 1, "mirror": true, "size": 0.9 },
-      "camera": [-10, 8, 10.6], "cast": "duet", "set": "gallery", "light": "indigo"
-    },
-    {
-      "name": "Pass on the right", "duration": 2.608,
-      "action": { "move": "shuffle", "arms": "pump", "to": [0.55, 0.06], "yaw": 46, "cycles": 2, "size": 0.94 },
-      "camera": [18, 11, 11], "cast": "duet", "set": "gallery", "light": "indigo"
-    },
-    {
-      "name": "Meet in the middle", "duration": 2.609,
-      "action": { "move": "lunge", "arms": "reach", "to": [0, 0.18], "yaw": -12, "cycles": 1, "mirror": true, "size": 0.9 },
-      "camera": [8, 10, 10.5], "cast": "duet", "set": "gallery", "light": "indigo",
-      "response": { "vocals": 1.4 }
-    },
-    {
-      "name": "Roll call", "duration": 2.609,
-      "action": { "move": "heel-toe", "arms": "roll", "to": [0, -0.18], "yaw": 0, "cycles": 2 },
-      "camera": [0, 9, 11.8], "cut": true, "cast": "line", "set": "gallery", "light": "lacquer"
-    },
-    {
-      "name": "Echo down the line", "duration": 2.609,
-      "action": { "move": "knee-pop", "arms": "point", "to": [0.19, 0.12], "yaw": 11, "cycles": 2, "mirror": true },
-      "camera": [7, 13, 12], "cast": "line", "set": "gallery", "light": "lacquer"
-    },
-    {
-      "name": "Kick the latch", "duration": 2.608,
-      "action": { "move": "kick", "arms": "cross", "to": [-0.23, 0.17], "yaw": -10, "cycles": 2, "size": 0.98 },
-      "camera": [-8, 6, 11.7], "cast": "chevron", "set": "gallery", "light": "lacquer",
-      "response": { "drums": 1.4 }
-    },
-    {
-      "name": "Coil low", "duration": 2.609,
-      "action": { "move": "squat", "arms": "pull", "to": [0, -0.2], "yaw": 0, "cycles": 1, "size": 1.08 },
-      "camera": [0, 12, 10.7], "cast": "chevron", "set": "gallery", "light": "lacquer"
-    },
-    {
-      "name": "Sunburst", "duration": 2.609,
-      "action": { "move": "jump", "arms": "reach", "to": [0, 0.12], "yaw": 0, "cycles": 2, "size": 1.03 },
-      "camera": [0, 9, 12.4], "cut": true, "cast": "arc", "set": "fan", "light": "ember",
-      "response": { "other": 1.4 }
-    },
-    {
-      "name": "Hit left", "duration": 1.304,
-      "action": { "move": "lunge", "arms": "hit", "to": [-0.44, 0.16], "yaw": -21, "cycles": 1, "mirror": true },
-      "camera": [-9, 8, 11.8], "cast": "arc", "set": "fan", "light": "ember"
-    },
-    {
-      "name": "Hit right", "duration": 1.304,
-      "action": { "move": "lunge", "arms": "hit", "to": [0.44, 0.16], "yaw": 21, "cycles": 1 },
-      "camera": [9, 8, 11.8], "cast": "arc", "set": "fan", "light": "ember",
-      "response": { "drums": 1.3 }
-    },
-    {
-      "name": "Sprint in place", "duration": 2.609,
-      "action": { "move": "running-man", "arms": "pump", "to": [0, 0.29], "yaw": 16, "cycles": 2, "size": 1.1 },
-      "camera": [6, 17, 12.2], "cast": "circle", "set": "fan", "light": "ember"
-    },
-    {
-      "name": "Wheel out", "duration": 2.609,
-      "action": { "move": "spin", "arms": "windmill", "to": [0, -0.22], "yaw": -12, "cycles": 1, "size": 0.95 },
-      "camera": [-10, 20, 12.5], "cast": "circle", "set": "fan", "light": "ember"
-    },
-    {
-      "name": "Fast feet", "duration": 2.608,
-      "action": { "move": "shuffle", "arms": "clap", "to": [-0.18, 0.14], "yaw": 0, "cycles": 2, "size": 1.12 },
-      "camera": [0, 8, 11.9], "cut": true, "cast": "stagger", "set": "bloom", "light": "plum",
-      "response": { "other": 1.4 }
-    },
-    {
-      "name": "Catch the beat", "duration": 1.305,
-      "action": { "move": "knee-pop", "arms": "pull", "to": [-0.34, 0.22], "yaw": -10, "cycles": 1, "mirror": true, "size": 0.96 },
-      "camera": [-8, 7, 11.2], "cast": "stagger", "set": "bloom", "light": "plum",
-      "response": { "vocals": 1.2 }
-    },
-    {
-      "name": "Throw it high", "duration": 1.304,
-      "action": { "move": "kick", "arms": "point", "to": [0.34, 0.22], "yaw": 10, "cycles": 1, "size": 1.05 },
-      "camera": [8, 7, 11.2], "cast": "stagger", "set": "bloom", "light": "plum"
-    },
-    {
-      "name": "The ripple", "duration": 2.609,
-      "action": { "move": "skate", "arms": "wave", "to": [0, 0.05], "yaw": 0, "cycles": 2, "mirror": true, "size": 1.14 },
-      "camera": [0, 13, 12.1], "cast": "arc", "set": "bloom", "light": "plum"
-    },
-    {
-      "name": "Cut the circle", "duration": 2.608,
-      "action": { "move": "cross-step", "arms": "sweep", "to": [0.18, 0.08], "yaw": 17, "cycles": 2, "size": 1.06 },
-      "camera": [7, 11, 11.8], "cast": "split", "set": "bloom", "light": "plum"
-    },
-    {
-      "name": "Drop on one", "duration": 1.305,
-      "action": { "move": "stomp", "arms": "lock", "to": [0, 0.12], "yaw": 0, "cycles": 1, "size": 1.15 },
-      "camera": [0, 6, 11.9], "cut": true, "cast": "split", "set": "eclipse", "light": "indigo",
-      "response": { "drums": 1.6 }
-    },
-    {
-      "name": "Pop on two", "duration": 1.304,
-      "action": { "move": "knee-pop", "arms": "hit", "to": [-0.42, 0.25], "yaw": -19, "cycles": 1, "mirror": true, "size": 0.95 },
-      "camera": [-11, 8, 9.7], "cast": "solo", "set": "eclipse", "light": "indigo",
-      "response": { "drums": 1.4 }
-    },
-    {
-      "name": "Stop the clock", "duration": 2.609,
-      "action": { "move": "freeze", "arms": "point", "to": [-0.42, 0.25], "yaw": -19, "cycles": 0.5, "size": 0.87 },
-      "camera": [2, 12, 8.6], "cast": "solo", "set": "eclipse", "light": "indigo"
-    },
-    {
-      "name": "Daybreak step", "duration": 2.609,
-      "action": { "move": "rock", "arms": "wave", "to": [0.23, 0.29], "yaw": -12, "cycles": 1, "mirror": true, "size": 0.79 },
-      "camera": [-10, 10, 9.2], "cut": true, "cast": "solo", "set": "grove", "light": "dawn"
-    },
-    {
-      "name": "Hide and seek", "duration": 2.608,
-      "action": { "move": "heel-toe", "arms": "frame", "to": [-0.47, 0.02], "yaw": 15, "cycles": 2, "size": 0.91 },
-      "camera": [4, 13, 11.2], "cast": "trio", "set": "grove", "light": "dawn"
-    },
-    {
-      "name": "Side to side", "duration": 2.609,
-      "action": { "move": "slide", "arms": "snap", "to": [0.66, 0.05], "yaw": 21, "cycles": 1, "size": 1.1 },
-      "camera": [9, 9, 11], "cast": "trio", "set": "grove", "light": "dawn"
-    },
-    {
-      "name": "Check the brakes", "duration": 2.609,
-      "action": { "move": "stomp", "arms": "cross", "to": [0.27, -0.23], "yaw": -15, "cycles": 2, "mirror": true, "size": 0.82 },
-      "camera": [14, 8, 10.6], "cast": "duet", "set": "grove", "light": "dawn"
-    },
-    {
-      "name": "Skim the lake", "duration": 2.608,
-      "action": { "move": "skate", "arms": "swing", "to": [-0.62, -0.13], "yaw": -27, "cycles": 2, "mirror": true, "size": 0.99 },
-      "camera": [-7, 6, 10.9], "cut": true, "cast": "duet", "set": "lake", "light": "dawn"
-    },
-    {
-      "name": "Follow my feet", "duration": 2.609,
-      "action": { "move": "heel-toe", "arms": "clap", "to": [0.22, 0.2], "yaw": 0, "cycles": 2, "size": 1.11 },
-      "camera": [0, 10, 10.5], "cast": "duet", "set": "lake", "light": "dawn",
-      "response": { "drums": 1.45 }
-    },
-    {
-      "name": "Lift the sun", "duration": 2.609,
-      "action": { "move": "knee-pop", "arms": "reach", "to": [0.38, 0.08], "yaw": 22, "cycles": 1, "size": 0.95 },
-      "camera": [-8, 13, 10.7], "cast": "duet", "set": "lake", "light": "dawn"
-    },
-    {
-      "name": "Twin grooves", "duration": 2.608,
-      "action": { "move": "twist", "arms": "roll", "to": [-0.14, 0.23], "yaw": -8, "cycles": 2, "mirror": true, "size": 0.98 },
-      "camera": [-3, 8, 10.1], "cast": "duet", "set": "lake", "light": "dawn"
-    },
-    {
-      "name": "Neon corridor", "duration": 2.609,
-      "action": { "move": "slide", "arms": "robot", "to": [-0.21, 0.15], "yaw": 16, "cycles": 1, "size": 0.97 },
-      "camera": [8, 10, 11.8], "cut": true, "cast": "stagger", "set": "gallery", "light": "jade",
-      "response": { "bass": 1.45 }
-    },
-    {
-      "name": "Pass the pulse", "duration": 2.609,
-      "action": { "move": "step", "arms": "wave", "to": [0.2, 0.22], "yaw": -16, "cycles": 2, "size": 1.13 },
-      "camera": [-8, 10, 11.8], "cast": "stagger", "set": "gallery", "light": "jade"
-    },
-    {
-      "name": "Break formation", "duration": 2.609,
-      "action": { "move": "cross-step", "arms": "punch", "to": [-0.2, -0.19], "yaw": 10, "cycles": 2, "mirror": true, "size": 0.97 },
-      "camera": [6, 12, 12.3], "cast": "line", "set": "gallery", "light": "jade"
-    },
-    {
-      "name": "Raise the roof", "duration": 2.608,
-      "action": { "move": "bounce", "arms": "reach", "to": [0, 0.18], "yaw": 0, "cycles": 2, "size": 1.1 },
-      "camera": [0, 6, 12.2], "cast": "line", "set": "gallery", "light": "jade"
-    },
-    {
-      "name": "Watch the trail", "duration": 2.609,
-      "action": { "move": "rock", "arms": "salute", "to": [0.41, 0.14], "yaw": 15, "cycles": 1, "size": 0.87 },
-      "camera": [16, 11, 10.5], "cut": true, "cast": "duet", "set": "grove", "light": "indigo"
-    },
-    {
-      "name": "Outrun the echo", "duration": 2.609,
-      "action": { "move": "running-man", "arms": "swing", "to": [-0.42, 0.22], "yaw": -27, "cycles": 2, "mirror": true, "size": 1.05 },
-      "camera": [-12, 8, 10.8], "cast": "duet", "set": "grove", "light": "indigo",
-      "response": { "drums": 1.5 }
-    },
-    {
-      "name": "Hush", "duration": 2.608,
-      "action": { "move": "freeze", "arms": "cross", "to": [-0.35, 0.26], "yaw": -30, "cycles": 1, "size": 0.76 },
-      "camera": [-18, 7, 8.6], "cast": "solo", "set": "grove", "light": "indigo",
-      "response": { "other": 1.55 }
-    },
-    {
-      "name": "Wind the spring", "duration": 1.305,
-      "action": { "move": "squat", "arms": "roll", "to": [-0.14, 0.05], "yaw": -12, "cycles": 1, "mirror": true, "size": 0.92 },
-      "camera": [-9, 11, 9], "cast": "solo", "set": "grove", "light": "indigo"
-    },
-    {
-      "name": "Release", "duration": 1.304,
-      "action": { "move": "step", "arms": "snap", "to": [0, 0.12], "yaw": 0, "cycles": 1, "size": 1.08 },
-      "camera": [0, 9, 9.4], "cast": "solo", "set": "grove", "light": "indigo"
-    },
-    {
-      "name": "Second sunrise", "duration": 2.609,
-      "action": { "move": "jump", "arms": "reach", "to": [0, 0.15], "yaw": 0, "cycles": 2, "mirror": true, "size": 1.1 },
-      "camera": [0, 8, 12.3], "cut": true, "cast": "chevron", "set": "fan", "light": "gold",
-      "response": { "vocals": 1.25 }
-    },
-    {
-      "name": "Strike right", "duration": 1.304,
-      "action": { "move": "lunge", "arms": "hit", "to": [0.39, 0.2], "yaw": 24, "cycles": 1, "size": 1.08 },
-      "camera": [7, 11, 12.3], "cast": "line", "set": "fan", "light": "gold"
-    },
-    {
-      "name": "Strike left", "duration": 1.304,
-      "action": { "move": "lunge", "arms": "hit", "to": [-0.39, 0.2], "yaw": -24, "cycles": 1, "mirror": true, "size": 1.08 },
-      "camera": [-7, 11, 12.3], "cast": "line", "set": "fan", "light": "gold"
-    },
-    {
-      "name": "Sprint in reverse", "duration": 2.609,
-      "action": { "move": "running-man", "arms": "pump", "to": [0, -0.4], "yaw": -18, "cycles": 2, "mirror": true, "size": 1.15 },
-      "camera": [-9, 16, 12.4], "cast": "circle", "set": "fan", "light": "gold"
-    },
-    {
-      "name": "Counterturn", "duration": 2.609,
-      "action": { "move": "spin", "arms": "windmill", "to": [0.1, 0.04], "yaw": 9, "cycles": 1, "mirror": true, "size": 1.02 },
-      "camera": [10, 20, 12.5], "cast": "circle", "set": "fan", "light": "gold",
-      "response": { "other": 1.35 }
-    },
-    {
-      "name": "Red flash", "duration": 2.608,
-      "action": { "move": "shuffle", "arms": "clap", "to": [0.15, 0.11], "yaw": -12, "cycles": 2, "mirror": true, "size": 1.16 },
-      "camera": [-8, 8, 11.9], "cut": true, "cast": "cascade", "set": "bloom", "light": "lacquer",
-      "response": { "drums": 1.5 }
-    },
-    {
-      "name": "Deep cut", "duration": 2.609,
-      "action": { "move": "squat", "arms": "sweep", "to": [0, -0.17], "yaw": 0, "cycles": 2 },
-      "camera": [0, 14, 12.2], "cast": "cascade", "set": "bloom", "light": "lacquer"
-    },
-    {
-      "name": "Turn the key", "duration": 1.305,
-      "action": { "move": "twist", "arms": "robot", "to": [-0.21, 0.14], "yaw": -17, "cycles": 1, "mirror": true, "size": 0.95 },
-      "camera": [8, 9, 11.3], "cast": "stagger", "set": "bloom", "light": "lacquer"
-    },
-    {
-      "name": "Break the lock", "duration": 1.304,
-      "action": { "move": "kick", "arms": "punch", "to": [0.21, 0.18], "yaw": 17, "cycles": 1, "size": 1.1 },
-      "camera": [-8, 9, 11.3], "cast": "stagger", "set": "bloom", "light": "lacquer",
-      "response": { "vocals": 1.3 }
-    },
-    {
-      "name": "Through the gap", "duration": 2.609,
-      "action": { "move": "cross-step", "arms": "wave", "to": [0, 0.35], "yaw": 0, "cycles": 2, "mirror": true, "size": 1.12 },
-      "camera": [0, 7, 12.1], "cast": "split", "set": "bloom", "light": "lacquer"
-    },
-    {
-      "name": "Lights down", "duration": 1.304,
-      "action": { "move": "stomp", "arms": "lock", "to": [0, -0.11], "yaw": -10, "cycles": 1, "mirror": true, "size": 1.18 },
-      "camera": [-6, 6, 12.1], "cut": true, "cast": "arc", "set": "eclipse", "light": "plum",
-      "response": { "drums": 1.6 }
-    },
-    {
-      "name": "Lights up", "duration": 1.304,
-      "action": { "move": "jump", "arms": "point", "to": [0, 0.2], "yaw": 10, "cycles": 1 },
-      "camera": [6, 6, 12.3], "cast": "arc", "set": "eclipse", "light": "plum",
-      "response": { "drums": 1.6 }
-    },
-    {
-      "name": "Pair off", "duration": 2.609,
-      "action": { "move": "rock", "arms": "frame", "to": [0.35, 0.21], "yaw": 19, "cycles": 1, "size": 0.86 },
-      "camera": [14, 11, 10.4], "cast": "duet", "set": "eclipse", "light": "plum"
-    },
-    {
-      "name": "Headwind", "duration": 2.609,
-      "action": { "move": "lunge", "arms": "pull", "to": [-0.52, -0.18], "yaw": -42, "cycles": 1, "mirror": true, "size": 1.15 },
-      "camera": [-14, 6, 10.6], "cut": true, "cast": "duet", "set": "storm", "light": "ice",
-      "response": { "bass": 1.25 }
-    },
-    {
-      "name": "Change of course", "duration": 2.608,
-      "action": { "move": "slide", "arms": "windmill", "to": [0.58, 0.08], "yaw": 38, "cycles": 1 },
-      "camera": [18, 10, 11], "cast": "duet", "set": "storm", "light": "ice",
-      "response": { "other": 1.5 }
-    },
-    {
-      "name": "Under cover", "duration": 2.609,
-      "action": { "move": "squat", "arms": "frame", "to": [0.13, 0.02], "yaw": 9, "cycles": 2, "size": 0.96 },
-      "camera": [5, 15, 11.9], "cast": "split", "set": "storm", "light": "ice"
-    },
-    {
-      "name": "Stampede", "duration": 2.609,
-      "action": { "move": "running-man", "arms": "punch", "to": [0, 0.32], "yaw": 0, "cycles": 2, "size": 1.18 },
-      "camera": [0, 7, 12], "cast": "split", "set": "storm", "light": "ice"
-    },
-    {
-      "name": "Thunder rolls", "duration": 2.608,
-      "action": { "move": "stomp", "arms": "roll", "to": [0, -0.21], "yaw": 0, "cycles": 2, "size": 1.14 },
-      "camera": [0, 13, 12.1], "cut": true, "cast": "cascade", "set": "storm", "light": "indigo",
-      "response": { "other": 1.3 }
-    },
-    {
-      "name": "Miss a step", "duration": 1.305,
-      "action": { "move": "cross-step", "arms": "hit", "to": [-0.31, 0.05], "yaw": -20, "cycles": 1, "mirror": true, "size": 1.08 },
-      "camera": [-8, 8, 11.9], "cast": "cascade", "set": "storm", "light": "indigo",
-      "response": { "drums": 1.55 }
-    },
-    {
-      "name": "Regain the beat", "duration": 1.304,
-      "action": { "move": "jump", "arms": "clap", "to": [0.14, 0.11], "yaw": 5, "cycles": 1, "size": 0.92 },
-      "camera": [0, 8, 11], "cast": "duet", "set": "storm", "light": "indigo"
-    },
-    {
-      "name": "Thread the pass", "duration": 2.609,
-      "action": { "move": "shuffle", "arms": "swing", "to": [-0.53, 0.27], "yaw": -29, "cycles": 2, "mirror": true, "size": 1.08 },
-      "camera": [-18, 9, 10.7], "cast": "duet", "set": "storm", "light": "indigo"
-    },
-    {
-      "name": "Split apart", "duration": 2.609,
-      "action": { "move": "spin", "arms": "sweep", "to": [-1.05, 0.06], "yaw": 54, "cycles": 1, "size": 1.1 },
-      "camera": [13, 13, 9.8], "cast": "solo", "set": "storm", "light": "indigo",
-      "response": { "vocals": 1.4 }
-    },
-    {
-      "name": "Hold the line", "duration": 2.608,
-      "action": { "move": "freeze", "arms": "lock", "to": [-0.84, -0.11], "yaw": 46, "cycles": 0.5, "size": 0.92 },
-      "camera": [16, 6, 9], "cut": true, "cast": "solo", "set": "eclipse", "light": "ice",
-      "response": { "drums": 1.55 }
-    },
-    {
-      "name": "Orbit", "duration": 2.609,
-      "action": { "move": "twist", "arms": "wave", "to": [-0.36, -0.24], "yaw": 10, "cycles": 1, "mirror": true, "size": 0.78 },
-      "camera": [-12, 15, 9.4], "cast": "solo", "set": "eclipse", "light": "ice",
-      "response": { "vocals": 1.6 }
-    },
-    {
-      "name": "Signal flare", "duration": 2.609,
-      "action": { "move": "step", "arms": "reach", "to": [0.49, -0.07], "yaw": -12, "cycles": 1, "size": 0.92 },
-      "camera": [-19, 12, 9.6], "cast": "solo", "set": "eclipse", "light": "ice",
-      "response": { "vocals": 1.6 }
-    },
-    {
-      "name": "Search the dark", "duration": 2.608,
-      "action": { "move": "rock", "arms": "salute", "to": [0.79, 0.32], "yaw": -57, "cycles": 1, "mirror": true, "size": 0.81 },
-      "camera": [-8, 8, 8.9], "cast": "solo", "set": "eclipse", "light": "ice"
-    },
-    {
-      "name": "Back to shore", "duration": 2.609,
-      "action": { "move": "slide", "arms": "pull", "to": [-0.51, -0.15], "yaw": -32, "cycles": 1, "mirror": true, "size": 0.9 },
-      "camera": [14, 8, 9.3], "cut": true, "cast": "solo", "set": "lake", "light": "indigo"
-    },
-    {
-      "name": "An answering light", "duration": 2.609,
-      "action": { "move": "heel-toe", "arms": "point", "to": [-0.12, 0.13], "yaw": 19, "cycles": 1, "size": 0.93 },
-      "camera": [-7, 9, 10.4], "cast": "duet", "set": "lake", "light": "indigo",
-      "response": { "vocals": 1.5 }
-    },
-    {
-      "name": "Quiet count", "duration": 2.608,
-      "action": { "move": "freeze", "arms": "frame", "to": [0, 0.15], "yaw": -8, "cycles": 0.5, "mirror": true, "size": 0.8 },
-      "camera": [0, 7, 10.1], "cast": "duet", "set": "lake", "light": "indigo",
-      "response": { "drums": 0.6 }
-    },
-    {
-      "name": "Wake the room", "duration": 2.609,
-      "action": { "move": "bounce", "arms": "clap", "to": [0, -0.15], "yaw": 0, "cycles": 2, "size": 1.15 },
-      "camera": [0, 13, 11], "cast": "duet", "set": "lake", "light": "indigo",
-      "response": { "drums": 1.45 }
-    },
-    {
-      "name": "All doors open", "duration": 2.609,
-      "action": { "move": "jump", "arms": "reach", "to": [0, 0.29], "yaw": 0, "cycles": 2, "size": 1.2 },
-      "camera": [0, 8, 12.5], "cut": true, "cast": "chevron", "set": "gallery", "light": "ember",
-      "response": { "drums": 1.55, "other": 1.3 }
-    },
-    {
-      "name": "Down the aisle", "duration": 2.608,
-      "action": { "move": "running-man", "arms": "pump", "to": [0, 0.38], "yaw": 0, "cycles": 2, "size": 1.2 },
-      "camera": [0, 6, 12.4], "cast": "line", "set": "gallery", "light": "ember"
-    },
-    {
-      "name": "Double take", "duration": 1.305,
-      "action": { "move": "knee-pop", "arms": "snap", "to": [-0.29, 0.1], "yaw": -18, "cycles": 1, "mirror": true, "size": 1.08 },
-      "camera": [-8, 11, 12.1], "cast": "line", "set": "gallery", "light": "ember"
-    },
-    {
-      "name": "Kick the lights", "duration": 1.304,
-      "action": { "move": "kick", "arms": "hit", "to": [0.29, 0.1], "yaw": 18, "cycles": 1, "size": 1.16 },
-      "camera": [8, 11, 12.1], "cast": "line", "set": "gallery", "light": "ember",
-      "response": { "drums": 1.7 }
-    },
-    {
-      "name": "Hold the V", "duration": 2.609,
-      "action": { "move": "shuffle", "arms": "clap", "to": [0, -0.22], "yaw": 0, "cycles": 2, "size": 1.2 },
-      "camera": [0, 15, 12.2], "cast": "chevron", "set": "gallery", "light": "ember"
-    },
-    {
-      "name": "Flare out", "duration": 2.609,
-      "action": { "move": "skate", "arms": "windmill", "to": [0.29, 0.12], "yaw": 6, "cycles": 2, "size": 1.1 },
-      "camera": [0, 7, 12.2], "cut": true, "cast": "split", "set": "fan", "light": "lacquer"
-    },
-    {
-      "name": "Outside turn", "duration": 2.608,
-      "action": { "move": "spin", "arms": "lock", "to": [0.12, -0.14], "yaw": 20, "cycles": 1, "size": 1.05 },
-      "camera": [13, 18, 12.5], "cast": "circle", "set": "fan", "light": "lacquer"
-    },
-    {
-      "name": "Inside turn", "duration": 2.609,
-      "action": { "move": "spin", "arms": "lock", "to": [-0.12, -0.14], "yaw": -20, "cycles": 1, "mirror": true, "size": 1.05 },
-      "camera": [-13, 18, 12.5], "cast": "circle", "set": "fan", "light": "lacquer",
-      "response": { "vocals": 1.2 }
-    },
-    {
-      "name": "Swing wide", "duration": 2.609,
-      "action": { "move": "lunge", "arms": "sweep", "to": [0, 0.09], "yaw": 0, "cycles": 2, "size": 1.16 },
-      "camera": [0, 11, 12.2], "cast": "arc", "set": "fan", "light": "lacquer"
-    },
-    {
-      "name": "Golden hour", "duration": 2.608,
-      "action": { "move": "running-man", "arms": "roll", "to": [0, 0.21], "yaw": 0, "cycles": 2, "size": 1.12 },
-      "camera": [0, 10, 12.2], "cut": true, "cast": "stagger", "set": "bloom", "light": "gold",
-      "response": { "other": 1.3 }
-    },
-    {
-      "name": "Gather the light", "duration": 1.305,
-      "action": { "move": "squat", "arms": "pull", "to": [-0.14, -0.12], "yaw": -9, "cycles": 1, "mirror": true, "size": 1.1 },
-      "camera": [-9, 15, 11.9], "cast": "stagger", "set": "bloom", "light": "gold"
-    },
-    {
-      "name": "Scatter the light", "duration": 1.304,
-      "action": { "move": "jump", "arms": "reach", "to": [0.14, 0.1], "yaw": 9, "cycles": 1, "size": 1.1 },
-      "camera": [9, 8, 12.4], "cast": "cascade", "set": "bloom", "light": "gold",
-      "response": { "other": 1.45 }
-    },
-    {
-      "name": "Every window lit", "duration": 2.609,
-      "action": { "move": "heel-toe", "arms": "wave", "to": [0, 0.06], "yaw": 0, "cycles": 2, "size": 1.16 },
-      "camera": [0, 12, 12.2], "cast": "cascade", "set": "bloom", "light": "gold"
-    },
-    {
-      "name": "Big finish", "duration": 2.608,
-      "action": { "move": "kick", "arms": "clap", "to": [0, 0.2], "yaw": 0, "cycles": 2, "size": 1.18 },
-      "camera": [0, 7, 12.2], "cast": "arc", "set": "bloom", "light": "gold"
-    },
-    {
-      "name": "Back through the pines", "duration": 2.609,
-      "action": { "move": "cross-step", "arms": "pump", "to": [-0.29, -0.04], "yaw": -12, "cycles": 2, "mirror": true, "size": 0.96 },
-      "camera": [-7, 13, 12], "cut": true, "cast": "chevron", "set": "grove", "light": "jade",
-      "response": { "bass": 1.4 }
-    },
-    {
-      "name": "Part the trees", "duration": 2.609,
-      "action": { "move": "slide", "arms": "sweep", "to": [0.28, 0.19], "yaw": 12, "cycles": 1, "size": 1.02 },
-      "camera": [6, 8, 11.6], "cast": "chevron", "set": "grove", "light": "jade"
-    },
-    {
-      "name": "Return the call", "duration": 2.609,
-      "action": { "move": "step", "arms": "point", "to": [0.14, -0.1], "yaw": 27, "cycles": 1, "size": 0.95 },
-      "camera": [-12, 11, 10.6], "cut": true, "cast": "duet", "set": "lake", "light": "jade"
-    },
-    {
-      "name": "Last turn together", "duration": 2.608,
-      "action": { "move": "spin", "arms": "salute", "to": [-0.25, 0.08], "yaw": -17, "cycles": 1, "size": 0.88 },
-      "camera": [8, 10, 10.9], "cast": "duet", "set": "lake", "light": "jade"
-    },
-    {
-      "name": "Take a bow", "duration": 2.609,
-      "action": { "move": "squat", "arms": "cross", "to": [-0.13, 0.21], "yaw": 8, "cycles": 1, "size": 0.72 },
-      "camera": [10, 8, 9.1], "cut": true, "cast": "solo", "set": "lake", "light": "dawn",
-      "response": { "vocals": 1.3 }
-    },
-    {
-      "name": "Afterglow", "duration": 3.366,
-      "action": { "move": "freeze", "arms": "wave", "to": [0, 0.12], "yaw": 0, "cycles": 0.5, "size": 0.88 },
-      "camera": [0, 10, 10.4], "cast": "solo", "set": "lake", "light": "dawn",
-      "response": { "other": 0.7 }
-    }
+    {"name": "First light", "duration": 2.869, "pattern": "solitary", "color": "polar", "power": 0.26, "response": {"vocals": 1.45, "drums": 0.45}},
+    {"name": "A question", "duration": 2.608, "pattern": "solitary", "color": "polar", "power": 0.32, "pan": -0.2},
+    {"name": "An answer", "duration": 2.609, "pattern": "duet", "color": "polar", "power": 0.37, "pan": 0.2},
+    {"name": "Suspended", "duration": 2.609, "pattern": "fold", "color": "orchid", "power": 0.32},
+    {"name": "Two paths", "duration": 2.608, "pattern": "duet", "color": "orchid", "power": 0.35, "pan": -0.4, "response": {"vocals": 1.45, "drums": 0.45}},
+    {"name": "Across the clearing", "duration": 2.609, "pattern": "sweep", "color": "orchid", "power": 0.38, "pan": 0.4},
+    {"name": "Under the pulse", "duration": 2.609, "pattern": "columns", "color": "polar", "power": 0.43, "response": {"bass": 1.5, "other": 0.65}},
+    {"name": "Lost in blue", "duration": 2.609, "pattern": "fold", "color": "polar", "power": 0.31, "pan": -0.2},
+    {"name": "A held breath", "duration": 2.608, "pattern": "solitary", "color": "polar", "power": 0.23, "pan": 0.3, "response": {"vocals": 1.45, "drums": 0.45}},
+    {"name": "Double exposure", "duration": 2.609, "pattern": "duet", "color": "jade", "power": 0.34, "pan": -0.3, "response": {"vocals": 1.45, "drums": 0.45}},
+    {"name": "Thread the green", "duration": 2.609, "pattern": "weave", "color": "jade", "power": 0.42},
+    {"name": "Draw close", "duration": 2.608, "pattern": "focus", "color": "jade", "power": 0.38},
+    {"name": "Knock twice", "duration": 2.609, "pattern": "columns", "color": "orchid", "power": 0.47, "pan": -0.2, "response": {"drums": 1.4}},
+    {"name": "A second shadow", "duration": 2.609, "pattern": "duet", "color": "orchid", "power": 0.43, "pan": 0.2},
+    {"name": "Passing on the right", "duration": 2.608, "pattern": "sweep", "color": "dusk", "power": 0.49, "pan": 0.5},
+    {"name": "Meet in the middle", "duration": 2.609, "pattern": "focus", "color": "dusk", "power": 0.53},
+    {"name": "The first knot", "duration": 2.609, "pattern": "weave", "color": "dusk", "power": 0.55, "response": {"drums": 1.4}},
+    {"name": "Echo down the line", "duration": 2.609, "pattern": "wings", "color": "dusk", "power": 0.6},
+    {"name": "Behind the door", "duration": 2.608, "pattern": "fold", "color": "ruby", "power": 0.51},
+    {"name": "Wind the spring", "duration": 2.609, "pattern": "focus", "color": "ruby", "power": 0.19, "response": {"bass": 1.5, "other": 0.65}},
+    {"name": "Sunburst", "duration": 2.609, "pattern": "wings", "color": "solar", "power": 0.69, "hit": true},
+    {"name": "Strike left", "duration": 1.304, "pattern": "sweep", "color": "solar", "power": 0.61, "pan": -0.7, "hit": true, "response": {"drums": 1.4}},
+    {"name": "Strike right", "duration": 1.304, "pattern": "sweep", "color": "solar", "power": 0.61, "pan": 0.7, "hit": true, "response": {"drums": 1.4}},
+    {"name": "In the current", "duration": 2.609, "pattern": "weave", "color": "dusk", "power": 0.59},
+    {"name": "Wheel out", "duration": 2.609, "pattern": "crown", "color": "dusk", "power": 0.65},
+    {"name": "Violet rain", "duration": 2.608, "pattern": "columns", "color": "orchid", "power": 0.55},
+    {"name": "Catch the beat", "duration": 1.305, "pattern": "fold", "color": "orchid", "power": 0.5, "pan": -0.3, "response": {"drums": 1.4}},
+    {"name": "Throw it high", "duration": 1.304, "pattern": "wings", "color": "prism", "power": 0.65, "hit": true},
+    {"name": "The ripple", "duration": 2.609, "pattern": "weave", "color": "prism", "power": 0.62},
+    {"name": "Cut the circle", "duration": 2.608, "pattern": "focus", "color": "prism", "power": 0.56},
+    {"name": "Drop on one", "duration": 1.305, "pattern": "columns", "color": "polar", "power": 0.33, "hit": true, "response": {"drums": 1.4}},
+    {"name": "Open on two", "duration": 1.304, "pattern": "wings", "color": "polar", "power": 0.55, "hit": true, "response": {"drums": 1.4}},
+    {"name": "Stop the clock", "duration": 2.609, "pattern": "duet", "color": "polar", "power": 0.27},
+    {"name": "Shallows", "duration": 2.609, "pattern": "solitary", "color": "jade", "power": 0.29, "pan": -0.5, "response": {"vocals": 1.45, "drums": 0.45}},
+    {"name": "Hide and seek", "duration": 2.608, "pattern": "duet", "color": "jade", "power": 0.33, "pan": 0.4},
+    {"name": "Low tide", "duration": 2.609, "pattern": "sweep", "color": "jade", "power": 0.41, "pan": -0.4},
+    {"name": "Undercurrent", "duration": 2.609, "pattern": "fold", "color": "polar", "power": 0.36},
+    {"name": "Skim the lake", "duration": 2.608, "pattern": "columns", "color": "polar", "power": 0.42, "pan": 0.2, "response": {"bass": 1.5, "other": 0.65}},
+    {"name": "Follow the thread", "duration": 2.609, "pattern": "weave", "color": "orchid", "power": 0.46, "pan": -0.2},
+    {"name": "Lift the sky", "duration": 2.609, "pattern": "wings", "color": "orchid", "power": 0.5},
+    {"name": "Twin signals", "duration": 2.608, "pattern": "duet", "color": "orchid", "power": 0.41, "pan": 0.3},
+    {"name": "Neon corridor", "duration": 2.609, "pattern": "columns", "color": "dusk", "power": 0.49},
+    {"name": "Pass the pulse", "duration": 2.609, "pattern": "sweep", "color": "dusk", "power": 0.55, "pan": -0.6},
+    {"name": "Break formation", "duration": 2.609, "pattern": "weave", "color": "dusk", "power": 0.58, "pan": 0.6},
+    {"name": "Red sky", "duration": 2.608, "pattern": "crown", "color": "ruby", "power": 0.63},
+    {"name": "Closing in", "duration": 2.609, "pattern": "fold", "color": "ruby", "power": 0.5, "pan": -0.3},
+    {"name": "Last warning", "duration": 2.609, "pattern": "focus", "color": "ruby", "power": 0.56},
+    {"name": "Hush", "duration": 2.608, "pattern": "solitary", "color": "ruby", "power": 0.15, "hit": true, "response": {"vocals": 1.45, "drums": 0.45}},
+    {"name": "Inhale", "duration": 1.305, "pattern": "duet", "color": "ruby", "power": 0.24, "pan": -0.2, "response": {"bass": 1.5, "other": 0.65}},
+    {"name": "Hold", "duration": 1.304, "pattern": "focus", "color": "ruby", "power": 0.37, "response": {"bass": 1.5, "other": 0.65}},
+    {"name": "Second sunrise", "duration": 2.609, "pattern": "crown", "color": "prism", "power": 0.76, "hit": true},
+    {"name": "Answer right", "duration": 1.304, "pattern": "sweep", "color": "prism", "power": 0.68, "pan": 0.8, "hit": true, "response": {"drums": 1.4}},
+    {"name": "Answer left", "duration": 1.304, "pattern": "sweep", "color": "prism", "power": 0.68, "pan": -0.8, "hit": true, "response": {"drums": 1.4}},
+    {"name": "The second knot", "duration": 2.609, "pattern": "weave", "color": "prism", "power": 0.67},
+    {"name": "Counterturn", "duration": 2.609, "pattern": "wings", "color": "jade", "power": 0.73},
+    {"name": "Red flash", "duration": 2.608, "pattern": "columns", "color": "ruby", "power": 0.68, "hit": true, "response": {"drums": 1.4}},
+    {"name": "Deep cut", "duration": 2.609, "pattern": "fold", "color": "ruby", "power": 0.57},
+    {"name": "Turn the key", "duration": 1.305, "pattern": "focus", "color": "ruby", "power": 0.47, "response": {"bass": 1.5, "other": 0.65}},
+    {"name": "Break the lock", "duration": 1.304, "pattern": "wings", "color": "solar", "power": 0.78, "hit": true},
+    {"name": "Through the gap", "duration": 2.609, "pattern": "crown", "color": "solar", "power": 0.71},
+    {"name": "Lights down", "duration": 1.304, "pattern": "fold", "color": "orchid", "power": 0.35, "hit": true, "response": {"drums": 1.4}},
+    {"name": "Lights up", "duration": 1.304, "pattern": "weave", "color": "orchid", "power": 0.65, "hit": true, "response": {"drums": 1.4}},
+    {"name": "Pair off", "duration": 2.609, "pattern": "duet", "color": "polar", "power": 0.43, "response": {"vocals": 1.45, "drums": 0.45}},
+    {"name": "Headwind", "duration": 2.609, "pattern": "sweep", "color": "polar", "power": 0.49, "pan": -0.7},
+    {"name": "Change of course", "duration": 2.608, "pattern": "sweep", "color": "polar", "power": 0.56, "pan": 0.7},
+    {"name": "Under cover", "duration": 2.609, "pattern": "columns", "color": "orchid", "power": 0.58},
+    {"name": "Run for shelter", "duration": 2.609, "pattern": "weave", "color": "orchid", "power": 0.65, "response": {"drums": 1.4}},
+    {"name": "Thunder rolls", "duration": 2.608, "pattern": "crown", "color": "dusk", "power": 0.71, "response": {"drums": 1.4}},
+    {"name": "The stumble", "duration": 1.305, "pattern": "fold", "color": "dusk", "power": 0.44, "pan": -0.4, "hit": true},
+    {"name": "Catch", "duration": 1.304, "pattern": "focus", "color": "dusk", "power": 0.59, "pan": 0.4},
+    {"name": "Thread the pass", "duration": 2.609, "pattern": "weave", "color": "ruby", "power": 0.67},
+    {"name": "Split apart", "duration": 2.609, "pattern": "wings", "color": "ruby", "power": 0.73},
+    {"name": "Hold the line", "duration": 2.608, "pattern": "columns", "color": "ruby", "power": 0.7},
+    {"name": "The walls close", "duration": 2.609, "pattern": "fold", "color": "ruby", "power": 0.61, "response": {"bass": 1.5, "other": 0.65}},
+    {"name": "Signal flare", "duration": 2.609, "pattern": "focus", "color": "solar", "power": 0.74},
+    {"name": "Search the dark", "duration": 2.608, "pattern": "solitary", "color": "polar", "power": 0.12, "pan": -0.3, "hit": true, "response": {"vocals": 1.45, "drums": 0.45}},
+    {"name": "On the far shore", "duration": 2.609, "pattern": "solitary", "color": "polar", "power": 0.17, "pan": 0.3, "response": {"vocals": 1.45, "drums": 0.45}},
+    {"name": "An answering light", "duration": 2.609, "pattern": "duet", "color": "polar", "power": 0.26, "response": {"vocals": 1.45, "drums": 0.45}},
+    {"name": "Quiet count", "duration": 2.608, "pattern": "focus", "color": "orchid", "power": 0.18, "response": {"vocals": 1.45, "drums": 0.45}},
+    {"name": "Wake the room", "duration": 2.609, "pattern": "fold", "color": "orchid", "power": 0.42},
+    {"name": "All doors open", "duration": 2.609, "pattern": "wings", "color": "dawn", "power": 0.8, "hit": true},
+    {"name": "Down the aisle", "duration": 2.608, "pattern": "columns", "color": "dawn", "power": 0.72},
+    {"name": "Double take", "duration": 1.305, "pattern": "sweep", "color": "dusk", "power": 0.7, "pan": -0.8, "hit": true, "response": {"drums": 1.4}},
+    {"name": "The reply", "duration": 1.304, "pattern": "sweep", "color": "dusk", "power": 0.75, "pan": 0.8, "hit": true, "response": {"drums": 1.4}},
+    {"name": "Hold the V", "duration": 2.609, "pattern": "focus", "color": "dusk", "power": 0.69},
+    {"name": "Flare out", "duration": 2.609, "pattern": "crown", "color": "prism", "power": 0.84, "hit": true},
+    {"name": "Outside turn", "duration": 2.608, "pattern": "weave", "color": "prism", "power": 0.77},
+    {"name": "Inside turn", "duration": 2.609, "pattern": "fold", "color": "prism", "power": 0.72},
+    {"name": "Swing wide", "duration": 2.609, "pattern": "wings", "color": "solar", "power": 0.86},
+    {"name": "Golden hour", "duration": 2.608, "pattern": "crown", "color": "solar", "power": 0.89},
+    {"name": "Gather the light", "duration": 1.305, "pattern": "focus", "color": "ruby", "power": 0.46, "response": {"bass": 1.5, "other": 0.65}},
+    {"name": "Scatter the light", "duration": 1.304, "pattern": "wings", "color": "dawn", "power": 0.86, "hit": true},
+    {"name": "Every window lit", "duration": 2.609, "pattern": "burst", "color": "prism", "power": 0.97, "hit": true, "response": {"drums": 1.4}},
+    {"name": "The sky breaks", "duration": 2.608, "pattern": "burst", "color": "dawn", "power": 1, "hit": true},
+    {"name": "Falling stars", "duration": 2.609, "pattern": "crown", "color": "dawn", "power": 0.83},
+    {"name": "Part the trees", "duration": 2.609, "pattern": "wings", "color": "dusk", "power": 0.69},
+    {"name": "Return the call", "duration": 2.609, "pattern": "duet", "color": "dusk", "power": 0.54, "response": {"vocals": 1.45, "drums": 0.45}},
+    {"name": "One last turn", "duration": 2.608, "pattern": "weave", "color": "orchid", "power": 0.44},
+    {"name": "Two become one", "duration": 2.609, "pattern": "duet", "color": "polar", "power": 0.3, "response": {"vocals": 1.45, "drums": 0.45}},
+    {"name": "Afterglow", "duration": 3.366, "pattern": "solitary", "color": "polar", "power": 0}
   ]
 }

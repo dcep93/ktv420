@@ -6,7 +6,6 @@ import { combinedVisualizers, isCombinedVisualizer } from '../stems/player/visua
 import { supportsVisualizer, visualizerOptions } from '../stems/player/visualizerOptions';
 import { drawChoreo, paintChoreo, resetChoreo } from '../stems/player/visuals/choreo/render';
 import { registeredChoreo } from '../stems/player/visuals/choreo/registry';
-import { cueAt } from '../stems/player/visuals/choreo/score';
 import { stage } from '../stems/player/visuals/choreo/stage';
 import { skins, type SkinId } from '../stems/player/visuals/choreo/skins';
 import { validSnapshot } from './recording';
@@ -387,8 +386,7 @@ test('Scuba keeps the moray in the wreck opening when the viewport changes shape
   }
 });
 
-test('each skin draws its own animated setting behind the same choreography', () => {
-  const { score } = registeredChoreo('demo-v1')!;
+test('each venue has a distinct, repeatable backdrop independent of the performance', () => {
   const s = surface(1600, 1000);
   const paths: number[] = [];
   const ctx = new Proxy(s.canvas.getContext('2d')!, {
@@ -397,20 +395,17 @@ test('each skin draws its own animated setting behind the same choreography', ()
       return Reflect.get(target, key);
     },
   });
-  const backdrop = (skin: SkinId, time: number) => {
+  const backdrop = (skin: SkinId) => {
     paths.length = 0;
-    stage(ctx, 1600, cueAt(score, time), { bass: .5, drums: .65, other: .4, vocals: .6 }, skin);
+    stage(ctx, 1600, skin);
     assert.equal(s.read().depth, 0);
     assert.ok(paths.length > 0);
     return paths.slice();
   };
-  for (const time of [0, 53.4]) {
-    const shots = skins.map(({ id }) => backdrop(id, time));
-    for (const [i, { id }] of skins.entries()) {
-      for (const other of shots.slice(0, i)) assert.notDeepEqual(shots[i], other, id);
-      assert.notDeepEqual(backdrop(id, time + .25), shots[i], id);
-      assert.deepEqual(backdrop(id, time), shots[i], id);
-    }
+  const shots = skins.map(({ id }) => backdrop(id));
+  for (const [i, { id }] of skins.entries()) {
+    for (const other of shots.slice(0, i)) assert.notDeepEqual(shots[i], other, id);
+    assert.deepEqual(backdrop(id), shots[i], id);
   }
 });
 
@@ -423,20 +418,20 @@ test('all Choreo skins render every figure on portrait, mixer and Watch canvases
       paintChoreo(s.canvas, score, f.start + f.duration / 2, { drums: 1, bass: .5, vocals: .8, other: .7 }, skin);
       const { depth, operations, marks } = s.read();
       assert.equal(depth, 0, f.name);
-      // Include the scenery and all seven dancers in the Canvas fallback budget.
+      // Include the scenery and all seven moving banks in the Canvas fallback budget.
       assert.ok(operations < 42000 && marks > 500, `${f.name} (${skin}, ${width}px) drew ${marks} marks in ${operations} operations`);
     }
   }
 });
 
-test('paused Choreo can switch skins, mute and restore the same projected pose without advancing', () => {
+test('paused Choreo can switch skins, mute and restore the same lighting cue without advancing', () => {
   const { score } = registeredChoreo('demo-v1')!;
   const ctx = surface(720, 405).canvas.getContext('2d')!;
   let coordinates: number[] = [];
-  // Counted marks alone would miss a changed hand or head position.
+  // Counted marks alone would miss a change in beam aim.
   const recorder = new Proxy(ctx, {
     get(target, key) {
-      if (key === 'moveTo' || key === 'lineTo') return (x: number, y: number) => coordinates.push(x, y);
+      if (key === 'moveTo' || key === 'lineTo' || key === 'transform') return (x: number, y: number) => coordinates.push(x, y);
       return Reflect.get(target, key);
     },
   });

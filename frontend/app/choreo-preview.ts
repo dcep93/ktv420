@@ -1,8 +1,8 @@
-import { drawPortrait } from './src/features/stems/player/visuals/choreo/costumes';
+import { proscenium } from './src/features/stems/player/visuals/sceneImage';
 import data from './src/features/stems/player/visuals/choreo/out-of-the-woods.json';
 import { compileScore, cueAt } from './src/features/stems/player/visuals/choreo/score';
 import { paintChoreo } from './src/features/stems/player/visuals/choreo/render';
-import { defaultSkin, skins, type SkinId } from './src/features/stems/player/visuals/choreo/skins';
+import { defaultSkin, drawSwatch, skins, type SkinId } from './src/features/stems/player/visuals/choreo/skins';
 
 const score = compileScore(data);
 const { figures, duration } = score;
@@ -32,7 +32,7 @@ function timestamp(t: number) {
 function levels(t: number, preview = false) {
   return {
     vocals: !preview || vocals.checked ? .36 + .24 * Math.sin(t * 4) : 0,
-    drums: !preview || drums.checked ? .6 * Math.exp(-6 * (t * 2 % 1)) : 0,
+    drums: !preview || drums.checked ? .6 * Math.exp(-6 * ((((t - score.downbeat) / score.beat % 1) + 1) % 1)) : 0,
     bass: !preview || bass.checked ? .35 + .18 * Math.cos(t * 3) : 0,
     other: !preview || other.checked ? .28 + .16 * Math.cos(t * 2) : 0,
   };
@@ -110,7 +110,7 @@ const choices = skins.map(({ id, label, colors, setting }) => {
   const portrait = document.createElement('canvas');
   portrait.width = portrait.height = 96;
   portrait.style.background = `linear-gradient(135deg, ${colors[0]}66, ${colors[1]}33)`;
-  drawPortrait(portrait, id);
+  drawSwatch(portrait, id);
   const caption = document.createElement('span');
   const scene = document.createElement('small');
   scene.textContent = setting;
@@ -179,6 +179,16 @@ function openPosition() {
 }
 window.addEventListener('hashchange', openPosition);
 openPosition();
+if (!proscenium.prepare()) {
+  function refreshFox() {
+    if (!proscenium.prepare()) return void requestAnimationFrame(refreshFox);
+    if (skin === 'blaze') {
+      draw();
+      nearby.forEach(canvas => { delete canvas.dataset.skin; paintThumbnail(canvas); });
+    }
+  }
+  requestAnimationFrame(refreshFox);
+}
 new ResizeObserver(() => {
   const scale = Math.min(devicePixelRatio, 1920 / stage.clientWidth);
   stage.width = Math.round(stage.clientWidth * scale);

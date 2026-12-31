@@ -3,13 +3,12 @@ import { getVisualizerButtonStyle } from './playerStyles';
 import type { VisualizerType } from './types';
 import type { ChoreoSkinControl } from './useChoreoSkin';
 import { visualizerGroups } from './visualizerOptions';
-import { drawPortrait } from './visuals/choreo/costumes';
-import { skins } from './visuals/choreo/skins';
+import { drawSwatch, skins } from './visuals/choreo/skins';
 
 export function SkinPortrait({ skin }: { skin: typeof skins[number] }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (ref.current) drawPortrait(ref.current, skin.id);
+    if (ref.current) drawSwatch(ref.current, skin.id);
   }, [skin]);
   return <canvas aria-hidden="true" className="skin-portrait" ref={ref} width={96} height={96}
     style={{ background: `linear-gradient(135deg, ${skin.colors[0]}66, ${skin.colors[1]}33)` }} />;
@@ -25,7 +24,7 @@ export function VisualizerPicker({ value, onChange, hidden = false, groups = vis
       const piece = group.options.find(option => option.value === 'choreo');
       return <div className="player-visualizer-group" role="group" aria-label={group.label} key={group.label}>
         <h3>{group.label}</h3>
-        {piece && <span className="choreo-caption">{piece.label} · Each skin changes the stage</span>}
+        {piece && <span className="choreo-caption">{piece.label} · Choose a venue</span>}
         <div className={piece && choreoSkin ? 'player-visualizer-grid choreo-skins' : 'player-visualizer-grid'}>
           {piece && choreoSkin ? skins.map(skin => {
             const selected = value === 'choreo' && choreoSkin.current.id === skin.id;
