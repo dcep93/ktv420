@@ -7,9 +7,19 @@ export type SheetLine = LyricLine & { words: { text: string; chords: string[] }[
 const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const section = /^\[(?:(?:pre|post)[- ]?)?(?:intro|verse|chorus|bridge|hook|interlude|instrumental|breakdown|break|refrain|outro|(?:guitar )?solo)\b[^\]]*\]\s*/i;
 
-function transpose(chord: string, semitones: number) {
+export function transposeChord(chord: string, semitones: number) {
   if (!semitones) return chord;
   return chord.replace(/^[A-G]#?/, note => notes[transposedTonic({ tonic: notes.indexOf(note) }, semitones)]);
+}
+
+function lyricText(line: LyricLine) {
+  const text = line.text.replace(section, '');
+  // Some instrumental LRCs consist entirely of timed music symbols or labels.
+  return /^(?:[♪♫♬🎵🎶….\s]*|\[music\]|\(?instrumental\)?)$/iu.test(text) ? '' : text;
+}
+
+export function hasLyricText(lrc?: string) {
+  return !!lrc && parseLrc(lrc).some(lyricText);
 }
 
 // Enhanced LRC may time individual words, parts of words, or the end of
@@ -43,7 +53,7 @@ export function buildLyricSheet(lrc: string, timeline: readonly ChordSnapshot[],
   const lines = parseLrc(lrc, timeline.length > 0);
   let cursor = -1;
   return lines.map((line, index) => {
-    const text = line.text.replace(section, '');
+    const text = lyricText(line);
     const result: SheetLine = { time: line.time, text, words: [] };
     if (!text || !timeline.length) return result;
     const starts: number[] = [];
@@ -69,7 +79,7 @@ export function buildLyricSheet(lrc: string, timeline: readonly ChordSnapshot[],
       // new phrase if it changes within half a hop of the line boundary.
       if (time < start && timeline[j + 1]?.time < Math.min(end, start + .1)) continue;
       while (word + 1 < starts.length && time + shift >= (times[word] + times[word + 1]) / 2) word++;
-      result.words[word].chords.push(transpose(chord, semitones));
+      result.words[word].chords.push(transposeChord(chord, semitones));
       last = chord;
     }
     return result;

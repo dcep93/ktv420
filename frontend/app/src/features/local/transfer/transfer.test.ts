@@ -73,12 +73,16 @@ test('only missing lyrics use the preparation service and an offline import keep
   const found = {source:'lrclib' as const, id:55, lrc:'[00:00.1]A cue'};
   bundle.tracks[0].lyrics = local;
   for (const offline of [false, true]) {
-    const lookedUp: string[] = [], saved: unknown[] = [];
+    const lookedUp: string[] = [], saved: unknown[] = [], harmony: string[] = [];
     const client: TransferClient = {
       async prepareLyrics(track) {
         lookedUp.push(track.title);
         if (offline) throw Error('Offline');
         return found;
+      },
+      queueTrackHarmony(id) {
+        harmony.push(id);
+        assert.equal(saved.length, harmony.length);
       },
       async request<T>(method: string, args?:unknown[]) {
         if (method === 'beginImport') return [] as T;
@@ -89,6 +93,7 @@ test('only missing lyrics use the preparation service and an offline import keep
     await importPlaylist(client, {bundle,read:async () => blob,close:async () => {}}, signal(), () => {});
     assert.deepEqual(lookedUp,['songB']);
     assert.deepEqual(saved,[local,offline ? undefined : found]);
+    assert.deepEqual(harmony,['spotify-songA', 'spotify-songB']);
   }
   bundle.tracks[0].lyrics = {...local,lrc:'No timing'};
   assert.throws(() => parseBundle(bundle), /Invalid timed lyrics/);

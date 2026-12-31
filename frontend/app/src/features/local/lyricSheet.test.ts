@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildLyricSheet } from '../stems/player/lyricSheet';
+import { buildLyricSheet, hasLyricText } from '../stems/player/lyricSheet';
 import { activeLine, parseLrc } from './lyrics';
 
 const chord = (time: number, chord: string) => ({ time, chord, confidence: chord === 'Unclear' ? 0 : .95 });
+
+test('instrumental placeholders do not displace the chord timeline', () => {
+  const lrc = '[00:00][Intro]\n[00:02]♪ ♪\n[00:08][Instrumental]\n[00:10](Instrumental)';
+  assert.equal(hasLyricText(lrc), false);
+  assert.ok(buildLyricSheet(lrc, [], 0, 30, 0).every(line => !line.text));
+  assert.equal(hasLyricText(lrc + '\n[00:12]Instrumental music'), true);
+});
 
 test('repeated cues cannot expand a small LRC into an unbounded number of word markers', () => {
   const lrc = '[00:01]'.repeat(1000) + '<00:01>hello '.repeat(100);

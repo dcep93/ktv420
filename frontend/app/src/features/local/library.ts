@@ -123,6 +123,7 @@ export function getPlaybackRecord(id: string): Promise<PlaybackRecord> {
     request.onsuccess = () =>
       done({
         md5: id,
+        createdAt: track.result?.createdAt,
         playbackGain: track.result?.playbackGain,
         artwork: (request.result as StoredAudio[]).find((file) => file.name === 'artwork')?.blob,
         files: (request.result as StoredAudio[])

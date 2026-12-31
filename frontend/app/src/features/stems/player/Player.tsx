@@ -38,10 +38,8 @@ import {
   useState,
 } from "react";
 
-import {
-  cacheChordTimeline,
-  getCachedChordTimeline,
-} from "../services/indexedDbClient";
+import { harmonySources, recordingHarmony } from '../../local/harmonyPreparation';
+import { hasLyricText } from './lyricSheet';
 import {
   applyAudioEffect, setStemGain, transposedTonic,
   audioEffectOptions,
@@ -52,7 +50,6 @@ import {
 } from "./audioEffects";
 import {
   analyzeChordTimeline,
-  CHORD_ANALYZER_VERSION,
   chordAtTime,
   type ChordSnapshot,
 } from "./chordAnalyzer";
@@ -261,12 +258,8 @@ export default function Player({
     [tracks]
   );
   const vocal = useMemo(() => tracks.find(t => stemRole(t.name, t.isInput) === 'vocals'), [tracks]);
-  const harmonyTracks = useMemo(() => {
-    const backing = tracks.find(t => !t.isInput && /^other\.(mp3|wav)$/i.test(t.name));
-    const bass = tracks.find(t => !t.isInput && /^bass\.(mp3|wav)$/i.test(t.name));
-    if (backing && bass) return [backing, bass];
-    return inputTrack ? [inputTrack] : [];
-  }, [tracks, inputTrack]);
+  const harmonyTracks = useMemo(() => harmonySources(tracks), [tracks]);
+  const hasLyrics = useMemo(() => hasLyricText(lyrics?.lrc), [lyrics?.lrc]);
   const spotlightTrack = useMemo(() => {
     const spotlightIntent = spotlightState?.intent;
 
@@ -289,7 +282,7 @@ export default function Player({
   const primaryTrack = tracks.find((track) => track.isInput) ?? tracks[0];
   const playerTitle = title ?? primaryTrack?.name ?? "Playback";
   const currentChord = chordAtTime(chordTimeline, currentTime);
-  const harmonyReady = harmonyTracks.every(track => readyTrackIds.includes(track.id));
+  const harmonyReady = harmonyTracks.length > 0 && harmonyTracks.every(track => readyTrackIds.includes(track.id));
 
   const trackLookup = useMemo(() => {
     return tracks.reduce<Record<string, Track>>((lookup, track) => {
@@ -1021,31 +1014,23 @@ export default function Player({
     const run = new AbortController(); harmonicRun.current = run;
     const current = () => harmonicRun.current === run && !run.signal.aborted;
     setIsHarmonicAnalysisRunning(true);
-    setChordStatus("Checking harmony...");
-    const showTimeline = (timeline: ChordSnapshot[]) => {
-      setChordTimeline(timeline);
-      setChordStatus(timeline.some(frame => frame.chord !== "Unclear") ? "" : "No clear chords detected");
-    };
+    setChordStatus("Preparing harmony…");
     try {
-      if (!force) {
-        try {
-          const cached = await getCachedChordTimeline(record.md5);
-          if (!current()) return;
-          if (cached?.analyzerVersion === CHORD_ANALYZER_VERSION) {
-            showTimeline(cached.timeline); return;
-          }
-        } catch (error) { console.warn("Failed to load cached harmony", error); }
-      }
-      if (!current()) return;
-      const timeline = await analyzeChordTimeline(audioBuffer, {
-        bass,
-        signal: run.signal,
-        onProgress: fraction => { if (current()) setChordStatus(`Analyzing harmony… ${Math.round(fraction * 100)}%`); },
+      // An unseparated recording must not seed the later stem analysis.
+      const sourceOnly = record.createdAt !== undefined && harmonyTracks[0].isInput;
+      const timeline = await recordingHarmony({
+        id: sourceOnly ? record.md5 + '/input' : record.md5,
+        createdAt: record.createdAt, signal: run.signal, force,
+        scan: () => analyzeChordTimeline(audioBuffer, {
+          bass, signal: run.signal,
+          onProgress: fraction => {
+            if (current()) setChordStatus(`Analyzing harmony… ${Math.round(fraction * 100)}%`);
+          },
+        }),
       });
       if (!current()) return;
-      showTimeline(timeline);
-      try { await cacheChordTimeline(record.md5, timeline, CHORD_ANALYZER_VERSION); }
-      catch (error) { console.warn("Failed to cache harmony", error); }
+      setChordTimeline(timeline);
+      setChordStatus(timeline.some(frame => frame.chord !== "Unclear") ? "" : "No clear chords detected");
     } catch (error) {
       if (harmonicRun.current !== run) return;
       if (!force && run.signal.aborted) setShowChords(false);
@@ -1054,7 +1039,7 @@ export default function Player({
     } finally {
       if (harmonicRun.current === run) { harmonicRun.current = null; setIsHarmonicAnalysisRunning(false); }
     }
-  }, [harmonyTracks, record.md5]);
+  }, [harmonyTracks, record.md5, record.createdAt]);
 
   const schedulePlayback = useCallback(
     async (offsetSeconds: number) => {
@@ -1559,17 +1544,17 @@ export default function Player({
   ]);
 
   useEffect(() => {
-    // Track changes/unmounts cancel analysis before stale results can update the UI.
-    harmonicRun.current?.abort(); harmonicRun.current = null;
+    // An already prepared song loads from cache. Playback never waits for
+    // a scan, and canceling one does not automatically restart it.
     setChordTimeline([]);
     setChordStatus("");
     setIsHarmonicAnalysisRunning(false);
+    if (harmonyReady) void handleHarmonicAnalyze();
     return () => { harmonicRun.current?.abort(); harmonicRun.current = null; };
-  }, [harmonyTracks, record.md5]);
+  }, [harmonyReady, handleHarmonicAnalyze]);
 
-  const canAnalyze = harmonyTracks.length > 0 && harmonyReady;
   const lyricToggles = <LyricToggles
-    visible={lyricsVisible} chords={showChords} canAnalyze={canAnalyze} hasLyrics={!!lyrics?.lrc}
+    visible={lyricsVisible} chords={showChords} canAnalyze={harmonyReady} hasLyrics={hasLyrics}
     onVisibleChange={visible => {
       if (requestedVisualizer === 'karaoke') setRequestedVisualizer('ink-tank');
       setShowLyrics(visible);
@@ -1584,8 +1569,9 @@ export default function Player({
     tempo={tempo} pitch={pitch} captureOffset={captureOffset}
     onSave={replaying ? undefined : onSaveLyrics} seek={seekVisual}
     pitchCanvas={vocal ? vocalPitch : undefined} onRibbonSeek={handleCanvasSeek}
-    timeline={showChords ? chordTimeline : undefined}
-    status={showChords && watching ? chordStatus : ''}
+    timeline={!hasLyrics || showChords ? chordTimeline : undefined}
+    status={!hasLyrics ? chordStatus || (!harmonyReady && harmonyTracks.length ? 'Preparing harmony…' : '') :
+      showChords && watching ? chordStatus : ''}
   />;
 
   return (

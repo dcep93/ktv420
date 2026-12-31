@@ -60,11 +60,16 @@ Choreo appears only for registered songs, including library tracks titled Out Of
 
 ## Lyrics and chord sheets
 
-Open **Catalog** once and leave it open while it prepares lyrics for existing songs. You can pause and resume, or use **Retry missing** after a failed lookup. New Spotify captures look up lyrics during separation. Playlist import uses included lyrics first. When lyrics are missing, preparation sends the title, artist and duration to [LRCLIB](https://lrclib.net/docs). Audio stays on your computer. A failed lookup leaves the song playable.
+Open **Catalog** to prepare lyrics and harmony for existing songs. The two counts advance independently. You can pause and resume, or use **Retry missing** after a failed lookup. New Spotify captures look up lyrics during separation. Playlist import uses included lyrics first. When lyrics are missing, preparation sends the title, artist and duration to [LRCLIB](https://lrclib.net/docs). Audio stays on your computer.
 
-Check **Lyrics** beside **Analyze harmony** in the mixer or beside **Mixer** in **Watch**. The selected visual keeps running. Lyrics and the vocal Pitch Ribbon appear together over a scene or above the individual signal displays. The current line turns pink, and a countdown previews entrances after timed breaks. Click a line or the ribbon to seek, even with vocals muted.
+Captures and imports queue local harmony analysis once the stems are saved. The player loads a cached scan or automatically starts one when the audio is ready. Playback can start immediately, and a failed lyric lookup never blocks harmony.
 
-With lyrics visible, check **Chords** to place chord changes above the words. This reuses the local harmony analysis or starts a scan if needed. The sheet follows the pitch slider and skips unclear chords and section headings. Enhanced LRC word timestamps guide placement. With line timestamps alone, the player estimates word positions within each line.
+Check **Lyrics** beside the harmony controls in the mixer or beside **Mixer** in **Watch**. The selected visual keeps running. Lyrics and the vocal Pitch Ribbon appear together over a scene or above the individual signal displays. The current line turns pink, and a countdown previews entrances after timed breaks. Click a line or the ribbon to seek, even with vocals muted.
+
+- With synced words, check **Chords** to place chord changes above them. Enhanced LRC word timestamps guide placement. With line timestamps alone, the player estimates word positions within each line.
+- On instrumentals and songs without synced lyrics, **Lyrics** opens a chord timeline automatically. Click a chord to jump to its start. The strip shows five seconds behind the playhead and fifteen seconds ahead. Gaps indicate that the analyzer couldn't identify a chord.
+
+Both displays follow the pitch slider. If the entire scan is unclear, the player shows elapsed time and song progress.
 
 Use **−** or **+** for 0.1-second timing corrections and click the offset to reset. Use **Add LRC** or **Replace LRC** to choose a local timestamped file. Lyrics and timing adjustments are saved with each track and included in version-2 playlist exports. Older packages still work. Playback reads saved lyrics locally, with no lyrics service request. Loading the website itself still needs a connection.
 
@@ -87,10 +92,10 @@ This stages `dist/extension-candidate`, `dist/ktv420-extension.zip` and `site/pl
 `npm run dev` serves the website on port 5174. Localhost storage is independent of production. Top-level website pages can receive pending captures from the extension. Spotify controls are available only through the packaged overlay frame, bound to its enclosing Spotify tab. The hosted origin must be exactly `https://ktv420.web.app`; the production relay is intentionally unavailable on localhost. Development harnesses are excluded from the published build:
 
 - `/choreo-preview.html` shows the 100 cues of Afterglow in ten chapters with simulated stem levels. Switch venues on a paused frame or press **F** to watch the silent performance.
-- `/standalone-preview.html`: real browser ZIP/folder import/export and synthetic player fixtures, without an extension.
+- `/standalone-preview.html` checks ZIP and folder transfers and automatic harmony caching on two synthetic tracks without lyrics.
 - `/benchmark.html`: explicit WebGPU/WASM model verification with cold and warm timings.
 - `/capture-precision-preview.html`: real audio block/boundary checks with synthetic signals; it does not impersonate Spotify.
-- `/ribbon-seek-preview.html` runs silent checks for all three ribbon timelines, the lyrics overlay, chord analysis, Ink Tank, Watch and the seek slider. It tests repeated seeks against the visible frame, slider release and cancellation, lost capture, focus loss, keyboard input and track boundaries. Open `?live` for an interactive preview. The development-only `window.sliderProbe` exposes the transport and recorded seeks for native browser drag checks.
+- `/ribbon-seek-preview.html` runs silent checks for all three ribbon timelines, the lyrics overlay, chord analysis, Ink Tank, Watch and the seek slider. It tests repeated seeks against the visible frame, slider release and cancellation, lost capture, focus loss, keyboard input and track boundaries. Open `?live` for lyrics or `?live&instrumental` for the chord timeline. The development-only `window.sliderProbe` exposes the transport and recorded seeks for native browser drag checks.
 - Existing effect/visualizer preview pages exercise the unchanged mixer.
 
 See [architecture](docs/architecture.md) for databases, protocol and failure handling. Browser verification and outstanding hardware checks are recorded in [verification notes](docs/standalone-library-verification.md). Historical measurements under `docs/` describe their original revisions, not a new performance guarantee.

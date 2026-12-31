@@ -4,12 +4,20 @@ import {connectTransfer} from './src/features/local/transfer/client';
 import {digest,bundleAssets,MANIFEST,type Bundle} from './src/features/local/transfer/manifest';
 import {openZip,openFolder} from './src/features/local/transfer/archive';
 import {exportPlaylist,importPlaylist} from './src/features/local/transfer/transfer';
+import {getCachedChordTimeline} from './src/features/stems/services/indexedDbClient';
+import {CHORD_ANALYZER_VERSION} from './src/features/stems/player/chordAnalyzer';
 import {ZipWriter,BlobWriter,BlobReader} from '@zip.js/zip.js';
 const report=document.querySelector('#status')!,button=document.querySelector<HTMLButtonElement>('#run')!;
 button.onclick=async()=>{
  button.disabled=true;try {
-  const client=connectTransfer(),signal=new AbortController().signal;
-  const rate=44100,frames=rate*8,left=Float32Array.from({length:frames},(_,i)=>.1*Math.sin(2*Math.PI*220*i/rate)*Math.sin(Math.PI*i/frames)**2),audio={left,right:left,sampleRate:rate};
+  // Simulate a confirmed lyric miss without making an external request.
+  const client={...connectTransfer(),prepareLyrics:async()=>null},signal=new AbortController().signal;
+  const rate=44100,frames=rate*8;
+  const left=Float32Array.from({length:frames},(_,i)=>{
+    const phase=2*Math.PI*i/rate;
+    return .08*(Math.sin(220*phase)+Math.sin(261.63*phase)+Math.sin(329.63*phase));
+  });
+  const audio={left,right:left,sampleRate:rate};
   report.textContent='Encoding synthetic audio…';
   const encoded=await encodeMp3Set(audio,{drums:audio,bass:audio,other:audio,vocals:audio});
   const ids=['standaloneA','standaloneB'];const bundle:Bundle={format:'ktv420-playlist',version:2,collection:{path:'album/0000000000000000000007',title:'Standalone verification',artwork:'',trackIds:ids,complete:true},tracks:[]};
@@ -23,6 +31,16 @@ button.onclick=async()=>{
   for(const asset of bundleAssets(exported.bundle)){const blob=await exported.read(asset,signal);if(await digest(blob)!==asset.sha256)throw new Error('Bytes changed');const file=new File([blob],asset.path);Object.defineProperty(file,'webkitRelativePath',{value:`Playlist/${asset.path}`});files.push(file);}
   const manifest=new File([JSON.stringify(exported.bundle)],MANIFEST);Object.defineProperty(manifest,'webkitRelativePath',{value:`Playlist/${MANIFEST}`});files.push(manifest);
   const folder=await openFolder(files,signal);const result=await importPlaylist(client,folder,signal,()=>{});await exported.close();await folder.close();
-  report.textContent=`PASS: real browser IndexedDB; ZIP imported two songs; export bytes verified; extracted folder accepted (${result.skipped} already ready). No extension or model used. Open catalog to test playback.`;
+  report.textContent='Checking automatic harmony without lyrics…';
+  for (const id of ids) {
+    const read=()=>getCachedChordTimeline('spotify-'+id);
+    let cache=await read();
+    for(let tries=0;tries<150 && cache?.analyzerVersion!==CHORD_ANALYZER_VERSION;tries++) {
+      await new Promise(resolve=>setTimeout(resolve,100));
+      cache=await read();
+    }
+    if(!cache?.timeline.length || cache.analyzerVersion!==CHORD_ANALYZER_VERSION)throw Error('Missing harmony for '+id);
+  }
+  report.textContent=`PASS · Automatic harmony cached for both songs without lyrics. ZIP import, export bytes and extracted folder verified (${result.skipped} already ready). Open Catalog to test playback.`;
  }catch(error){report.textContent=`FAIL: ${error instanceof Error?error.stack:error}`;}finally{button.disabled=false;}
 };

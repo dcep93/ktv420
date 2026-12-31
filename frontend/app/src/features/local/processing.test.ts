@@ -56,7 +56,7 @@ test('cancellation after encoding and a failed commit both retain captured state
 test('lyrics start before separation and commit with audio, including when the provider fails', async () => {
   const timed = {source: 'lrclib' as const, id: 123, lrc: '[00:00]Fixture'};
   for (const failure of [false, true]) {
-    let started = false, committed = false;
+    let started = false, committed = false, queued = false;
     await processLocalTrack('id', {separateStereo: async () => {
       assert.ok(started);
       return result;
@@ -72,7 +72,12 @@ test('lyrics start before separation and commit with audio, including when the p
         assert.deepEqual(lyrics, failure ? undefined : timed);
         committed = true;
       },
+      queueTrackHarmony(id) {
+        assert.equal(id, 'id');
+        assert.ok(committed);
+        queued = true;
+      },
     }, encode);
-    assert.ok(committed);
+    assert.ok(committed && queued);
   }
 });

@@ -7,6 +7,7 @@ import { archiveWriter, type PackageSource } from './archive';
 import { MANIFEST, MAX_ART, MAX_AUDIO, MAX_MANIFEST, artworkUrl, digest, parseBundle, raster, type Asset, type Bundle, type BundleTrack } from './manifest';
 export type TransferClient = {
   prepareLyrics?: typeof import('../lyrics').fetchLyrics;
+  queueTrackHarmony?: (id: string) => void;
   request:<T>(method:string,args?:unknown[])=>Promise<T>};
 export type Progress = {song:number;songs:number;bytes:number;total:number;label:string};
 export type Report = (value:Progress)=>void;
@@ -57,7 +58,10 @@ export async function importPlaylist(client:TransferClient,source:PackageSource,
   let bytes=0,saved=0,skipped=0;
   for (const [index,track] of bundle.tracks.entries()) {
     signal.throwIfAborted();const size=Object.values(track.files).reduce((n,a)=>n+a.bytes,0)+(track.artwork?.bytes||0);
-    if(existing.has(track.id)){bytes+=size;skipped++;report({song:index+1,songs:bundle.tracks.length,bytes,total,label:`Already ready · ${track.title}`});continue;}
+    if(existing.has(track.id)){
+      client.queueTrackHarmony?.(`spotify-${track.id}`);
+      bytes+=size;skipped++;report({song:index+1,songs:bundle.tracks.length,bytes,total,label:`Already ready · ${track.title}`});continue;
+    }
     const files={} as Mp3Files;
     const lookup = !track.lyrics && client.prepareLyrics && track.frames >= track.sampleRate
       ? client.prepareLyrics(track,signal).catch(() => undefined) : undefined;
@@ -67,6 +71,7 @@ export async function importPlaylist(client:TransferClient,source:PackageSource,
     const lyrics = await lookup;
     signal.throwIfAborted();report({song:index+1,songs:bundle.tracks.length,bytes,total,label:`Verifying and saving ${track.title}`});
     const result=await client.request<'saved'|'skipped'>('importTrack',[{track: lyrics !== undefined ? {...track, lyrics} : track,collection:bundle.collection},files,artwork]);
+    client.queueTrackHarmony?.(`spotify-${track.id}`);
     if(result==='saved')saved++;else skipped++;
     signal.throwIfAborted();
   }

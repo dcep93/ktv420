@@ -1,4 +1,5 @@
 import { captureLyrics } from './lyricStorage';
+import { queueTrackHarmony } from './harmonyPreparation';
 import { analyzeInWorker } from '../stems/player/effects/musicClient';
 import { sampleMusic } from '../stems/player/effects/songAnalysis';
 import { encodeMp3InWorker } from './audio/mp3Client';
@@ -13,8 +14,9 @@ type ProcessingStorage = {
   saveMp3: typeof saveMp3;
   setTrackStatus: typeof setTrackStatus;
   captureLyrics?: typeof captureLyrics;
+  queueTrackHarmony?: typeof queueTrackHarmony;
 };
-const defaultStorage = { getInput, saveMp3, setTrackStatus, captureLyrics };
+const defaultStorage = { getInput, saveMp3, setTrackStatus, captureLyrics, queueTrackHarmony };
 /** A commit is the point of no return: cancellation must never downgrade completed stems. */
 export async function processLocalTrack(id: string, separator: Separator,
   cancelled: () => boolean, onProgress: ProgressCallback,
@@ -43,6 +45,7 @@ export async function processLocalTrack(id: string, separator: Separator,
     if (cancelled()) return;
     await storage.saveMp3(id, encoded.files, { ...result.metadata, music }, encoded.encoding, timed);
     committed = true;
+    storage.queueTrackHarmony?.(id);
   } catch (error) {
     if (!cancelled()) {
       await storage.setTrackStatus(id, 'error', error instanceof Error ? error.message : String(error));

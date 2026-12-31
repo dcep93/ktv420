@@ -2,6 +2,8 @@ import { Fragment, memo, useLayoutEffect, useMemo, useRef, useState, type Pointe
 import { activeLine, validLyrics, type Lyrics } from '../../local/lyrics';
 import type { PlayerProps } from './types';
 import { buildLyricSheet, type SheetLine } from './lyricSheet';
+import { ChordTimeline } from './ChordTimeline';
+import { formatPlaybackTime } from './time';
 import type { ChordSnapshot } from './chordAnalyzer';
 import './lyricOverlay.css';
 
@@ -15,8 +17,8 @@ export function LyricToggles({ visible, chords, canAnalyze, hasLyrics, onVisible
 }) {
   return <div className="lyric-toggles">
     <label><input type="checkbox" checked={visible} onChange={event => onVisibleChange(event.target.checked)} />Lyrics</label>
-    {visible && <label title={hasLyrics ? 'Show analyzed chords above the words' : 'Add timed lyrics to show chords'}>
-      <input type="checkbox" disabled={!hasLyrics || !canAnalyze} checked={chords && hasLyrics}
+    {visible && hasLyrics && <label title="Show analyzed chords above the words">
+      <input type="checkbox" disabled={!canAnalyze} checked={chords}
         onChange={event => onChordsChange(event.target.checked)} />Chords
     </label>}
   </div>;
@@ -151,15 +153,24 @@ export function LyricOverlay({ lyrics, title, currentTime, captureOffset, tempo,
     [lines, index, singing]);
   const countdown = !singing && focus >= 0 ? Math.ceil((lines[focus].time - position) / tempo) : 0;
   const hasWords = useMemo(() => lines.some(line => line.text), [lines]);
+  const showTimeline = !hasWords && chords && timeline !== undefined;
+  const showStatus = !!status && (hasWords || showTimeline);
   return <div className="lyric-overlay">
-    {(onSave || status) && <div className="lyric-meta">
-      {status && <span role="status">{status}</span>}
+    {(onSave || showStatus) && <div className="lyric-meta">
+      {showStatus && <span role="status">{status}</span>}
       <LyricTools lyrics={lyrics} onSave={onSave} />
     </div>}
     {hasWords ? <Sheet lines={lines} focus={focus} singing={singing} countdown={countdown}
-      chords={chords} shift={shift} seek={seek} /> : <div className="lyric-empty">
+      chords={chords} shift={shift} seek={seek} /> :
+      showTimeline ? <ChordTimeline timeline={timeline} currentTime={currentTime}
+        duration={duration} pitch={pitch} seek={seek} /> : <div className="lyric-empty">
       <strong>{title}</strong>
-      <span>{onSave ? 'Add an LRC file or retry missing lyrics in Catalog.' : 'No synced lyrics saved.'}</span>
+      <span role="status">{status || (onSave ? 'Add an LRC file or retry missing lyrics in Catalog.' : 'No synced lyrics saved.')}</span>
+      {duration > 0 && <div className="lyric-position">
+        {formatPlaybackTime(currentTime)}
+        <progress aria-label="Song progress" value={currentTime} max={duration} />
+        {formatPlaybackTime(duration)}
+      </div>}
     </div>}
     {pitchCanvas && <div className="lyric-pitch">
       <canvas ref={pitchCanvas} tabIndex={-1} aria-label="Vocals Pitch Ribbon" onPointerDown={onRibbonSeek} />

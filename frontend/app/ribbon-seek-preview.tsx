@@ -10,7 +10,9 @@ import './src/index.css';
 if (!import.meta.env.DEV) throw new Error('Development fixture only');
 // The live preview uses the browser clock. Checks control redraws so a second
 // click can deliberately arrive before the frame from the first seek.
-const live = new URLSearchParams(location.search).has('live');
+const params = new URLSearchParams(location.search);
+const live = params.has('live');
+const instrumentalPreview = live && params.has('instrumental');
 const frames = new Map<number, FrameRequestCallback>();
 if (!live) {
   let frameId = 0;
@@ -23,19 +25,22 @@ async function paint() {
   pending.forEach(callback => callback(performance.now()));
   await settle();
 }
-// The real harmony worker should resolve one sustained Am triad everywhere.
-// The vocal stem is a single pitch so the muted pitch guide has a visible trace.
+// Checks use a sustained Am calibration signal and one vocal pitch. The live
+// instrumental preview separates test signals with gaps and has no vocal stem.
 function testSignal(input: boolean) {
   const sampleRate = 44100, samples = new Float32Array(sampleRate * 60);
   for (let i = 0; i < samples.length; i++) {
-    const a = i * 2 * Math.PI / sampleRate;
-    samples[i] = .08 * (Math.sin(220 * a) + (input ? Math.sin(261.63 * a) + Math.sin(329.63 * a) : 0));
+    const seconds = i / sampleRate;
+    if (instrumentalPreview && seconds % 8 >= 6) continue;
+    const a = seconds * 2 * Math.PI * (instrumentalPreview && seconds % 16 >= 8 ? 1.5 : 1);
+    samples[i] = .08 * (Math.sin(220 * a) + (input || instrumentalPreview ? Math.sin(261.63 * a) + Math.sin(329.63 * a) : 0));
   }
   return new Blob([encodeFloat32Wav({ left: samples, right: samples, sampleRate })], { type: 'audio/wav' });
 }
-const names = ['input', 'vocals'];
-const record = { md5: 'ribbon-seek-tones', files: names.map(name => ({
-  name: `${name}.mp3`, path: `ribbon-seek-tones/${name === 'input' ? 'input' : 'output'}/${name}.mp3`,
+const names = ['input', instrumentalPreview ? 'other' : 'vocals'];
+const md5 = instrumentalPreview ? 'ribbon-seek-instrumental' : 'ribbon-seek-tones';
+const record = { md5, files: names.map(name => ({
+  name: `${name}.mp3`, path: `${md5}/${name === 'input' ? 'input' : 'output'}/${name}.mp3`,
   blob: testSignal(name === 'input'),
 })) };
 const lrc = `[00:00]Lanterns flicker in the rain
@@ -120,13 +125,16 @@ async function checkSlider() {
     slider.setPointerCapture = capture;
   }
 }
-async function run() {
+async function run(setMissing: (missing: boolean) => void) {
   const output = document.querySelector('output')!;
   output.textContent = 'Running…';
   const startCount = seeks.length;
   try {
     for (let tries = 0; !controls?.ready && tries < 250; tries++) await settle();
     if (!controls?.ready || !controls.playing) throw new Error('Player did not become ready');
+    const detected = () => document.querySelector('[aria-label="Detected chord"] strong')?.textContent;
+    for (let tries = 0; !detected() && tries < 375; tries++) await settle();
+    if (detected() !== 'Am') throw Error('Expected automatic harmony before opening Lyrics or Chords');
     const checkbox = (name: string, scope: ParentNode = document) =>
       [...scope.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find(input =>
         (input.getAttribute('aria-label') ?? input.labels?.[0]?.textContent?.trim()) === name);
@@ -209,11 +217,21 @@ async function run() {
     const annotation = '.lyric[aria-current="true"] .lyric-chord';
     for (let i = 0; i < 250 && !document.querySelector(annotation); i++) await settle();
     if (document.querySelector(annotation)?.textContent?.trim() !== 'Am') throw Error('Missing analyzed chord over active lyric');
-    const watch = [...document.querySelectorAll<HTMLButtonElement>('.scene-nav button')].find(b => b.textContent === 'Watch');
-    if (!watch) throw Error('Missing Watch button on Ink Tank');
-    watch.click(); await settle(); await paint();
-    const panel = document.querySelector('.watch-controls');
-    if (!panel || !checkbox('Lyrics', panel)?.checked || !checkbox('Chords', panel)?.checked) {
+    const enterWatch = async () => {
+      const watch = [...document.querySelectorAll<HTMLButtonElement>('.scene-nav button')].find(b => b.textContent === 'Watch');
+      if (!watch) throw Error('Missing Watch button on Ink Tank');
+      watch.click(); await settle(); await paint();
+      const panel = document.querySelector('.watch-controls');
+      if (!panel) throw Error('Missing Watch controls');
+      return panel;
+    };
+    const returnToMixer = async (panel: Element) => {
+      const mixer = [...panel.querySelectorAll('button')].find(b => b.textContent === 'Mixer');
+      if (!mixer) throw Error('Missing Mixer button');
+      mixer.click(); await settle(); await paint();
+    };
+    const panel = await enterWatch();
+    if (!checkbox('Lyrics', panel)?.checked || !checkbox('Chords', panel)?.checked) {
       throw Error('Watch did not preserve Lyrics and Chords');
     }
     await toggle('Chords', false, panel);
@@ -222,26 +240,44 @@ async function run() {
     if (document.querySelector('.lyric-overlay') || checkbox('Chords', panel) || document.querySelector(scene) !== original) {
       throw Error('Watch did not return to Ink Tank');
     }
-    const mixer = [...panel.querySelectorAll('button')].find(b => b.textContent === 'Mixer');
-    if (!mixer) throw Error('Missing Mixer button');
-    mixer.click(); await settle();
+    await returnToMixer(panel);
     check(controls.position(), 19.2, 'Toggling lyrics, chords and Watch must preserve position');
+    setMissing(true); await settle();
+    const watchPanel = await enterWatch();
+    await toggle('Lyrics', true, watchPanel);
+    const timeline = '[aria-label="Chord timeline"]';
+    const active = document.querySelector<HTMLButtonElement>(`${timeline} button[aria-current="true"]`);
+    if (checkbox('Chords', watchPanel) || !active?.textContent?.includes('Am')) {
+      throw Error('Missing lyrics should show the active chord timeline automatically');
+    }
+    const before = seeks.length;
+    active.click(); await settle(); await paint();
+    check(seeks.length, before + 1, 'A chord click records one seek');
+    check(controls.position(), 0, 'Chord seek uses source time without lyric or crop offsets');
+    await returnToMixer(watchPanel);
+    if (!document.querySelector(timeline) || checkbox('Chords') || document.querySelector(scene) !== original) {
+      throw Error('Mixer did not keep the chord timeline on Ink Tank');
+    }
+    await toggle('Lyrics', false);
+    if (document.querySelector(timeline)) throw Error('Chord timeline remained after hiding Lyrics');
     controls.apply(settings); await settle(); await paint();
     const ribbonCount = seeks.length - startCount;
     await checkSlider();
-    output.textContent = `PASS · ${ribbonCount} seeks across three ribbons and the lyrics overlay. Ink Tank, chords, Watch and slider checks passed.`;
+    output.textContent = `PASS · ${ribbonCount} seeks across ribbons, lyrics and the chord timeline. Automatic harmony, Ink Tank, Watch and slider checks passed.`;
   } catch (error) { output.textContent = `FAIL: ${String(error)}`; }
+  finally { setMissing(false); }
 }
 export function Fixture() {
   const [expanded, setExpanded] = useState(false);
+  const [missing, setMissing] = useState(instrumentalPreview);
   return <main style={{ padding: 'clamp(10px, 3vw, 24px)' }}>
     {!live && <>
-      <h1>Ribbon seek regression</h1><button onClick={() => void run()}>Run checks</button>
+      <h1>Ribbon seek regression</h1><button onClick={() => void run(setMissing)}>Run checks</button>
       <output style={{ display: 'block' }}>Ready to check</output>
-      <a href="?live">Live lyrics preview</a>
+      <a href="?live">Live lyrics preview</a> · <a href="?live&instrumental">Instrumental preview</a>
     </>}
     <Player record={record} title="Corner Light" initialSettings={settings} masterVolume={0} mediaPlayback={false} isRecording={!live}
-      lyrics={{source:'local', offsetMs:300, lrc}}
+      lyrics={missing ? null : {source:'local', offsetMs:300, lrc}}
       trackMetadata={{crop:'0.1-0'}} combinedVisualizerExpanded={expanded} onCombinedVisualizerExpandedChange={setExpanded}
       onControls={onControls} onRecordingEvent={onEvent} />
   </main>;
