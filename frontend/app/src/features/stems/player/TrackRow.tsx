@@ -1,8 +1,9 @@
-import { type CSSProperties, type PointerEvent } from "react";
+import { useRef, type CSSProperties, type PointerEvent, type TouchEvent } from "react";
 
 import { type AudioEffectOption, type AudioEffectType, type EffectSettings, getEffectOption, effectAmountLabel, effectPercent, normalizedAmount, effectGroups, getDefaultEffectValue } from "./audioEffects";
 import { type Track } from "./types";
 import { storedVolumeToSlider } from "./stemVolumeControl";
+import { isVolumeDoubleTap, type VolumeTaps } from "./volumeTap";
 
 type TrackRowProps = {
   track: Track;
@@ -51,6 +52,13 @@ export function TrackRow({
   registerCanvas,
   onCanvasSeek,
 }: TrackRowProps) {
+  const volumeTaps = useRef<VolumeTaps>({});
+  const handleVolumeTouch = (event: TouchEvent<HTMLInputElement>) => {
+    if (isVolumeDoubleTap(volumeTaps.current, event)) {
+      event.preventDefault();
+      onVolumeReset(track.id);
+    }
+  };
   const label = track.isInput
     ? "Original"
     : track.name.replace(/\.(wav|mp3)$/i, "").replace(/^./, (letter) => letter.toUpperCase());
@@ -127,6 +135,7 @@ export function TrackRow({
           <input
             type="range"
             aria-label={`${label} volume`}
+            title="Double-tap or double-click to reset to 100%"
             min={0}
             max={2}
             step={0.01}
@@ -135,7 +144,11 @@ export function TrackRow({
               onVolumeChange(track.id, Number(event.target.value))
             }
             onDoubleClick={() => onVolumeReset(track.id)}
-            style={{ flex: "0 1 187px", minWidth: "119px" }}
+            onTouchStart={handleVolumeTouch}
+            onTouchMove={handleVolumeTouch}
+            onTouchEnd={handleVolumeTouch}
+            onTouchCancel={handleVolumeTouch}
+            style={{ flex: "0 1 187px", minWidth: "119px", touchAction: "manipulation" }}
           />
           <button
             type="button"
