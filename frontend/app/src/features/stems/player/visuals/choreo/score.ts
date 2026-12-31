@@ -20,6 +20,7 @@ export type Figure = {
   pattern: typeof patterns[number];
   color: keyof typeof palettes;
   power: number;
+  reach: number;
   rig: number;
   pan: number;
   hit: boolean;
@@ -55,6 +56,7 @@ export function compileScore(data: unknown): ChoreoScore {
         name: f.name, start, duration: seconds,
         pattern: f.pattern as Figure['pattern'], color: f.color as Figure['color'],
         rig: number(f.rig ?? 1, 0, 1),
+        reach: number(f.reach ?? 1, 0, 1),
         power: number(f.power, 0, 1), pan: number(f.pan ?? 0, -1, 1), hit: f.hit === true,
         response: {
           vocals: number(response.vocals ?? 1, 0, 3), drums: number(response.drums ?? 1, 0, 3),

@@ -1,6 +1,6 @@
 import { beam, pool, stageHaze } from '../stageLight';
 import { seed } from '../stemScene';
-import { fixture, sideHead, vocalHead, type Lighting } from './motion';
+import { deckHead, fixture, sideHead, vocalHead, type Lighting } from './motion';
 import { clamp, mix, palettes, smooth, tau } from './score';
 import { floor, layout } from './stage';
 import { skins, type SkinId } from './skins';
@@ -82,7 +82,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   const { mid, span, unit, water } = layout(w, skin);
   const { phase, cue, pan, breath, bass, strike, other, vocals, rig, climax, step } = s;
   const power = s.power * rig;
-  c.fillStyle = 'rgba(1, 1, 10, ' + (.08 + (1 - rig) * .61) + ')';
+  c.fillStyle = 'rgba(1, 1, 10, ' + (.08 + (1 - rig) * .61 + rig * (1 - s.wash) * .46) + ')';
   c.fillRect(0, 0, w, 1000);
   const { previous, figure, fade } = cue;
   const house = skins.find(item => item.id === skin)!.colors;
@@ -100,8 +100,8 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     return '#' + channels.join('');
   });
   const spread = Math.min(span * .076, 97);
-  const wide = smooth(clamp((s.power - .25) / .54)) * rig;
-  const swell = power * (.64 + .36 * breath);
+  const wide = smooth(clamp((s.power - .25) / .54)) * rig * s.wings;
+  const swell = power * (.64 + .36 * breath) * s.wash;
   const waterline = water ? floor : 836;
   function landing(x: number, tint: string, level: number, width: number) {
     pool(c, x, waterline, width * 1.4, 12, tint, level);
@@ -126,17 +126,21 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
 
   // Fixed side booms. The housings pivot, but their anchors never fly.
   for (const side of [-1, 1]) {
+    if (!s.wings) continue;
+    c.save();
+    c.globalAlpha = s.wings;
     const rail = mid + side * span * .519;
     c.fillStyle = '#111122';
     c.fillRect(rail - .009 * unit, 409, .018 * unit, floor - 409);
     c.fillStyle = '#353148';
     c.fillRect(rail - side * unit * .008, 409, 1.8, floor - 409);
+    c.restore();
     for (let i = 0; i < 5; i++) {
       const head = sideHead(s, side, i);
       const x = mid + head.x * span, target = mid + head.aim * span;
       const channel = i % 3 === 0 ? 1 : 0;
       shaft(x, head.y, target, head.top, spread * .62, channel, head.strength);
-      housing(c, x, head.y, Math.atan2(x - target, head.top - head.y), .013 * unit);
+      if (head.strength > .003) housing(c, x, head.y, Math.atan2(x - target, head.top - head.y), .013 * unit);
       lens(c, x, head.y, .008 * unit, colors[channel], head.strength * 1.6);
     }
   }
@@ -149,23 +153,24 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
       const x = mid + side * span * (.463 - .094 * u);
       const end = mid + side * span * (.6 - u * (.38 + .52 * breath + .24 * wide) + .09 * pan);
       const ridge = .5 + .5 * Math.cos(phase / 4 - j * .82);
-      const level = rig * (.1 + .9 * wide) * (.11 + 1.05 * bass) * (.22 + .78 * ridge);
+      const level = rig * (.1 * s.wings + .9 * wide) * (.11 + 1.05 * bass) * (.22 + .78 * ridge);
       const gel = j % 4 ? 0 : 1;
       shaft(x, floor, end, 262 - 309 * wide, spread * (.37 + .37 * bass), gel, level);
       lens(c, x, floor, unit * .006, colors[gel], level);
     }
-    landing(mid + side * span * .414, colors[0], rig * (.15 + wide) * (.26 + bass), spread * 1.1);
+    landing(mid + side * span * .414, colors[0], rig * (.15 * s.wings + wide) * (.26 + bass), spread * 1.1);
   }
 
   // Switch shutters in banks on the sixteenth grid. An attack illuminates
   // a short, high-contrast section of the deck, never the whole screen.
   const hit = rig * strike;
   for (let j = -12; j <= 12; j++) {
+    const deck = deckHead(s, j);
     const u = j / 12, x = mid + span * u * .42;
     const running = .5 + .5 * Math.cos(phase / 2 - Math.abs(j) * .91);
     const group = Math.floor(Math.abs(j) / 3) % 4;
     const primary = (group + Math.floor(step / 2)) % 2 === 0;
-    const flash = hit * (primary ? 1.35 : .07);
+    const flash = deck.back * hit * (primary ? 1.35 : .07);
     const end = mid + span * (u * (.3 + .28 * breath) + pan * .2);
     const gel = j % 3 === 0 ? 2 : 1;
     shaft(x, floor, end, 587 - 158 * running - 145 * wide, spread * .55, gel, flash);
@@ -177,9 +182,9 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     }
     // Dotted arches of light rise from the lagoon. Their reflections share
     // the same fixed ripple positions as the overhead lamps.
-    if (skin === 'echo' && j % 2 === 0) {
+    if (skin === 'echo' && j % 2 === 0 && deck.water) {
       const height = (94 + 365 * wide + 82 * bass) * (.53 + .47 * running);
-      const intensity = power * (.22 + .53 * strike + .33 * other);
+      const intensity = deck.water * power * (.22 + .53 * strike + .33 * other);
       const tint = house[(Math.abs(j) / 2) % 3];
       c.save();
       c.globalCompositeOperation = 'lighter';
@@ -197,7 +202,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     const lip = water ? floor + 3 : 870;
     const px = mid + span * u * .48;
     const white = j % 3 === 0 ? '#fff3da' : house[2];
-    const punch = hit * ((group + step) % 4 === 0 ? 1.6 : primary ? .55 : .08);
+    const punch = deck.lip * hit * ((group + step) % 4 === 0 ? 1.6 : primary ? .55 : .08);
     lens(c, px, lip, unit * .008, white, punch);
     c.save();
     c.globalAlpha = clamp(punch * 1.42);
@@ -229,7 +234,10 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     const x = mid + span * center.x;
     const tilt = center.tilt * Math.min(1, 1700 / span);
     const gel = Math.abs(b) === 3 ? 0 : b === 0 ? 2 : 1;
+    c.save();
+    c.globalAlpha = clamp(center.strip * 3 + center.strength);
     truss(c, x, center.y, span * .124, tilt, unit, colors[gel], center.strip);
+    c.restore();
     for (let i = -2; i <= 2; i++) {
       const head = i === 0 ? center : fixture(s, b, i);
       const dx = span * (head.x - center.x);
@@ -238,7 +246,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
       const end = mid + span * head.aim;
       const channel = i === 0 ? gel : (Math.abs(b) + Math.abs(i)) % 2 ? gel : Math.max(0, gel - 1);
       const tint = colors[channel];
-      housing(c, origin, top, Math.atan2(origin - end, waterline - top), unit * .011);
+      if (head.strength > .003) housing(c, origin, top, Math.atan2(origin - end, waterline - top), unit * .011);
       const level = head.strength * (1 - .23 * wide);
       shaft(origin, top, end, waterline, spread * head.width * (1 - .28 * wide), channel, level);
       landing(end, tint, level * .52, spread * head.width * .85);

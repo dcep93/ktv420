@@ -2,6 +2,19 @@ import { clamp, mix, smooth, tau, type Cue, type Figure, type Levels } from './s
 
 export type Articulation = { attack: number; phrase: number };
 
+// A cue controls the footprint separately from its intensity. Shutters
+// open from the center out, after the music has modulated the dimmers.
+function reveal(reach: number, start: number, range = .06) {
+  return smooth(clamp((reach - start) / range));
+}
+
+const roof = [
+  [-.06, .05, .19], // center bar, from the middle lamp out to the tips
+  [.22, .32, .47],
+  [.41, .5, .69],
+  [.63, .75, .9],
+];
+
 export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const { beat, previous, figure, fade, travel } = cue;
   const gain = (key: keyof Levels, value = levels[key]) =>
@@ -20,9 +33,12 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const step = Math.floor(beat * 4);
   const power = mix(previous.power, figure.power, fade);
   const rig = mix(previous.rig, figure.rig, fade);
+  const reach = mix(previous.reach, figure.reach, fade);
+  const wings = reveal(reach, .62, .34);
+  const wash = reveal(reach, .22, .62);
   const pan = mix(previous.pan, figure.pan, travel);
-  const climax = smooth(clamp((power - .87) / .13));
-  return { cue, power, rig, pan, phase, breath, pulse, step, strike, vocals, phrase, bass, other, climax };
+  const climax = smooth(clamp((power - .87) / .13)) * reveal(reach, .92);
+  return { cue, power, rig, reach, wings, wash, pan, phase, breath, pulse, step, strike, vocals, phrase, bass, other, climax };
 }
 export type Lighting = ReturnType<typeof lighting>;
 
@@ -62,15 +78,21 @@ export function fixture(s: Lighting, bank: number, lamp: number) {
   const note = Math.abs(bank) <= 1 ? vocals : other;
   const chase = .5 + .5 * Math.cos(phase / 4 - Math.abs(bank * 5 + lamp) * .81);
   const dimmer = mix(a.level, b.level, cue.fade);
-  const accent = strike * (Math.abs(bank) === Math.abs(Math.floor(step / 2)) % 4 ? 1 : .14);
+  const active = reveal(s.reach, roof[Math.abs(bank)][Math.abs(lamp)]);
+  // In the opening, the lone downlight carries every accent itself.
+  const solo = 1 - reveal(s.reach, .1, .22);
+  const focus = 1 - reveal(mix(cue.previous.reach, cue.figure.reach, cue.travel), .1, .22);
+  const beatBank = Math.abs(Math.floor(step / 2)) % 4;
+  const accent = strike * (Math.abs(bank) === beatBank ? 1 : bank === 0 ? .14 + .86 * solo : .14);
+  const aim = mix(a.aim, b.aim, travel) + .28 * pan + lamp * .014 * note;
   return {
     x: bank * .135 + lamp * .024,
     y: mix(start[0], end[0], motor),
     tilt: mix(start[1], end[1], motor) * Math.PI / 180,
-    aim: mix(a.aim, b.aim, travel) + .28 * pan + lamp * .014 * note,
-    width: mix(a.zoom, b.zoom, travel) * (.74 + .38 * note + .22 * breath),
-    strength: rig * (power * dimmer * (.71 + note * .74) * (.65 + .52 * chase) + accent * .59),
-    strip: rig * (.19 + power * (.23 + .39 * dimmer + .24 * note) + accent),
+    aim: mix(aim, lamp * .034 + .022 * Math.sin(phase / 16), focus),
+    width: mix(a.zoom, b.zoom, travel) * (.74 + .38 * note + .22 * breath + .45 * focus),
+    strength: active * rig * (power * dimmer * (.71 + note * .74) * (.65 + .52 * chase) + accent * .59 + solo * .15),
+    strip: active * rig * (.19 + power * (.23 + .39 * dimmer + .24 * note) + accent) * (1 - solo * .9),
   };
 }
 
@@ -87,7 +109,8 @@ export function vocalHead(s: Lighting, index: number) {
     x: u * .116,
     aim: u * spread + .145 * sweep * (1 - edge * .36),
     y: 590 - 480 * s.phrase + 129 * edge ** 2 + 117 * (1 - arc) * edge,
-    strength: open * s.vocals * (1.42 - .27 * edge) * (.68 + .32 * arc) * clamp(s.power * 12),
+    strength: reveal(s.reach, .13 + .12 * Math.abs(index)) *
+      open * s.vocals * (1.42 - .27 * edge) * (.68 + .32 * arc) * clamp(s.power * 12),
   };
 }
 
@@ -99,7 +122,17 @@ export function sideHead(s: Lighting, side: number, index: number) {
     x: side * .519, y: 442 + 71 * index,
     aim: side * (.04 + .42 * swing - .19 * u) + .17 * s.pan,
     top: 65 + 295 * u + 94 * Math.cos(s.phase / 12 + u),
-    strength: s.rig * (s.power * (.24 + .63 * s.other) * (.5 + .5 * Math.cos(s.phase / 4 - index)) +
+    strength: reveal(s.reach, .62 + .07 * (4 - index)) * s.rig *
+      (s.power * (.24 + .63 * s.other) * (.5 + .5 * Math.cos(s.phase / 4 - index)) +
       s.strike * (Math.floor(s.step / 2) % 2 === (side > 0 ? 1 : 0) ? .84 : .04)),
+  };
+}
+
+export function deckHead(s: Lighting, index: number) {
+  const edge = Math.abs(index) / 12;
+  return {
+    back: reveal(s.reach, .31 + .6 * edge),
+    lip: reveal(s.reach, .51 + .42 * edge),
+    water: reveal(s.reach, .62 + .3 * edge),
   };
 }

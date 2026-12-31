@@ -10,12 +10,12 @@ The [silent storyboard](http://localhost:5174/choreo-preview.html) uses simulate
 
 | Passage | What to look for |
 | --- | --- |
-| [Opening · Garden](http://localhost:5174/choreo-preview.html#1/ny26) | The ceiling starts as a straight rail. The center comes down while the side towers stay in place. |
-| [0:10 · Fox Theatre](http://localhost:5174/choreo-preview.html#5/blaze) | Follow the warm fan at center stage. Mute Vocals in the mixer and the fan goes dark. |
-| [0:52 · Garden](http://localhost:5174/choreo-preview.html#21/ny26) | Watch the outer bars form two sharp corners. The footlights and strips change much faster than the roof. |
-| [2:00 · Lagoon](http://localhost:5174/choreo-preview.html#51/echo) | The second chorus opens a high arch above the water. |
+| [Opening · Garden](http://localhost:5174/choreo-preview.html#1/ny26) | One downlight carries the beat. Two more answer on the same bar. The ceiling holds still for 16 beats. |
+| [0:10 · Fox Theatre](http://localhost:5174/choreo-preview.html#5/blaze) | A warm beam rises from the floor with the first line. Mute Vocals in the mixer and it goes dark. |
+| [0:52 · Garden](http://localhost:5174/choreo-preview.html#21/ny26) | Five bars form the first arch. The outer trusses, towers and bass fans stay dark. |
+| [2:00 · Lagoon](http://localhost:5174/choreo-preview.html#51/echo) | The second chorus lights all seven bars and brings in the lower side lights. |
 | [2:55 · Vesper](http://localhost:5174/choreo-preview.html#76/vesper) | The ceiling settles into a low, nearly dark line. The center fan has the stage to itself. |
-| [3:34 · Garden](http://localhost:5174/choreo-preview.html#93/ny26) | The roof tilts into its widest arch. The extra bank of crossing beams reaches full power at 3:36.782. |
+| [3:31 · Garden](http://localhost:5174/choreo-preview.html#91/ny26) | The stage contracts to the center before the full rig opens at 3:34. The extra bank of crossing beams reaches full power at 3:36.782. |
 | [3:49 · Midnight](http://localhost:5174/choreo-preview.html#99/midnight) | The band lights cut out. Only the singing keeps the remaining beams alive. |
 
 ## Shape the rig
@@ -29,7 +29,7 @@ The [lighting score](../frontend/app/src/features/stems/player/visuals/choreo/ou
 ## Change a cue
 
 ```json
-{"name": "Sunburst", "duration": 2.609, "pattern": "wings", "color": "solar", "power": 0.69, "hit": true}
+{"name": "Sunburst", "duration": 2.609, "pattern": "wings", "color": "solar", "power": 0.57, "reach": 0.55, "hit": true}
 ```
 
 Try changing `wings` to `weave` at cue 21. The amber beams now pass through each other. Remove `hit` to fade in the color and intensity. Neither change moves the trusses.
@@ -40,7 +40,8 @@ Try changing `wings` to `weave` at cue 21. The amber beams now pass through each
 | `figures` | Each cue needs a name and positive duration in source seconds. To preserve later cues, offset a duration change in the next cue. |
 | `pattern` | Choose `solitary`, `duet` (paired banks), `columns`, `fold`, `wings`, `weave`, `focus`, `sweep`, `crown` or `burst`. |
 | `color` | Choose `polar`, `orchid`, `ruby`, `dusk`, `jade`, `solar`, `prism` or `dawn`. |
-| `power` | Intensity from 0 to 1. Higher values bring in the bass fans. Above 0.87 a second back line opens. |
+| `power` | Intensity from 0 to 1. The extra back line needs power above 0.87 and reach above 0.92. |
+| `reach` | Controls how much of the stage can light up, even on the loudest hit. At 0 only the center downlight is available. At 0.55 five bars can light up. At 1 every fixture is available. Defaults to 1. |
 | `rig` | Optional dimmer from 0 to 1 for the band lights. Leave at 1 for normal operation. At 0 only the vocal fan can light up. |
 | `pan` | Optional horizontal offset from −1 to 1. The default is centered. |
 | `hit` | Set to true to snap color and intensity on entry. The default is a crossfade. |
