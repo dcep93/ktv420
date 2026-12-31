@@ -102,6 +102,9 @@ test('rig moves and line cues must be ordered and name real poses', () => {
     assert.throws(() => compileScore({ ...data, moves }), /rig move/);
   }
   for (const lines of [[0, NaN], [-1], [3, 2], [1, 1]]) assert.throws(() => compileScore({ ...data, lines }), /vocal/);
+  for (const relight of [null, {}, { blackout: 8, left: 7, center: 9, right: 13 }]) {
+    assert.throws(() => compileScore({ ...data, relight }), /relight/);
+  }
   assert.throws(() => compileScore({ ...data, figures: [{ ...first, rig: 1.2 }] }), /figure 1/);
 });
 
@@ -147,21 +150,20 @@ test('fixed heads swivel while a pickup flashes the shutters without moving the 
 test('the singer alone controls the center fan, including the exposed last line', () => {
   const at = (time: number, vocals: number, phrase = .56) =>
     lighting(cueAt(piece, time), { ...full, vocals }, { attack: .5, phrase });
-  for (const t of [11.8, 65, 178, 216.9, 230.25]) {
+  for (const t of [65, 178, 216.9, 230.25]) {
     const silent = at(t, 0), singing = at(t, .76);
     assert.ok(vocalHead(singing, 0).strength > .5);
     for (let i = -6; i <= 6; i++) {
       assert.equal(vocalHead(silent, i).strength, 0);
       if (t === 216.9) assert.ok(vocalHead(singing, i).strength > .5);
-      if (t === 11.8 || t === 178 || t === 230.25) {
+      if (t === 178 || t === 230.25) {
         if (i !== 0) assert.equal(vocalHead(singing, i).strength, 0);
       }
       assert.equal(vocalHead(singing, i).x, vocalHead(silent, i).x);
     }
-    if (t === 11.8) assert.equal(vocalHead(singing, 0).y, vocalHead(at(t, .76, .1), 0).y);
-    else assert.ok(vocalHead(singing, 3).y < vocalHead(at(t, .76, .1), 3).y - 290);
+    assert.ok(vocalHead(singing, 3).y < vocalHead(at(t, .76, .1), 3).y - 290);
   }
-  assert.ok(vocalHead(at(10.59, 1), 0).aim < 0 && vocalHead(at(14.65, 1), 0).aim > 0);
+  assert.ok(vocalHead(at(52.59, 1), 0).aim < 0 && vocalHead(at(53.1, 1), 0).aim > 0);
   const coda = at(230.25, 1);
   assert.equal(coda.rig, 0);
   assert.equal(sideHead(coda, 1, 2).strength, 0);
@@ -179,53 +181,80 @@ test('successive lines open and gather the vocal fan even over sustained backing
   assert.ok(vocalHead(line(middle), 0).strength > vocalHead(line(end), 0).strength);
 });
 
-test('the opening fill gives six distinct flashes even with extra drum attacks or slow rendering', () => {
-  const hits = [14, 14.25, 14.75, 15, 15.5, 15.75].map(b => piece.downbeat + b * piece.beat);
-  const light = (time: number, drums = 1) =>
-    lighting(cueAt(piece, time), { ...full, drums }, { attack: 1, phrase: 1 });
-  for (const t of hits) {
-    const peak = fixture(light(t), 0, 0);
-    assert.ok(peak.strength > .98 && peak.strip > .7);
-    assert.equal(light(t + .04, .3).strike, 1);
-    assert.equal(light(t + .11).strike, 0);
-    assert.equal(light(t - .01).strike, 0);
-    assert.equal(light(t, 0).strike, 0);
-  }
-  for (const fps of [24, 30, 60, 120]) {
-    const flashes: number[] = [];
-    let bright = false;
-    for (let t = 9; t < 11; t += 1 / fps) {
-      const on = fixture(light(t), 0, 0).strength > .65;
-      if (on && !bright) flashes.push(t);
-      bright = on;
+test('the strip marks the blackout, then B, A and C each snap to half and rise for one beat', () => {
+  const head = (beat: number, lamp: number, levels = quiet) =>
+    fixture(lighting(cueAt(piece, piece.downbeat + beat * piece.beat), levels), 0, lamp);
+  assert.ok(head(7.99, 0).strength > 0);
+  assert.ok(head(8, 0, full).strip > .08 && head(8, 0, full).strip < .14);
+  assert.equal(head(8, 0).strip, 0);
+  for (const [lamp, start] of [[0, 9], [-1, 11], [1, 13]]) {
+    for (let b = 8; b < start; b += .125) assert.equal(head(b, lamp, full).strength, 0);
+    const target = head(start + 1, lamp).strength;
+    assert.ok(target > .2);
+    for (const [elapsed, expected] of [[0, .5], [.25, .578125], [.5, .75], [.75, .921875], [1, 1]]) {
+      assert.ok(Math.abs(head(start + elapsed, lamp).strength / target - expected) < 1e-7);
     }
-    assert.equal(flashes.length, 6);
-    flashes.forEach((time, i) => assert.ok(Math.abs(time - hits[i]) <= 1 / fps));
+    assert.equal(head(start - .001, lamp).strength, 0);
   }
 });
 
-test('only the center bar and one vocal light can wake before the end of the opening phrase', () => {
+test('both fills give five soft accents and skip the third even with extra attacks or slow rendering', () => {
+  const light = (time: number, drums = 1) =>
+    lighting(cueAt(piece, time), { ...full, drums }, { attack: 1, phrase: 1 });
+  for (const start of [14, 46]) {
+    const time = (offset: number) => piece.downbeat + (start + offset) * piece.beat;
+    const hits = [0, .25, 1, 1.5, 1.75].map(time);
+    assert.equal(light(time(.75)).strike, 0);
+    for (const t of hits) {
+      const peak = fixture(light(t), 0, 0);
+      const lift = peak.strength - fixture(light(t, 0), 0, 0).strength;
+      assert.ok(lift > .09 && lift < .14 && peak.strip < .14);
+      assert.ok(light(t + .04, .3).strike > .1);
+      assert.equal(light(t + .11).strike, 0);
+      assert.equal(light(t - .01).strike, 0);
+      assert.equal(light(t, 0).strike, 0);
+    }
+    for (const fps of [24, 30, 60, 120]) {
+      const flashes: number[] = [];
+      let bright = false;
+      for (let t = time(-.4); t < time(2); t += 1 / fps) {
+        const on = fixture(light(t), 0, 0).strip > .08;
+        if (on && !bright) flashes.push(t);
+        bright = on;
+      }
+      assert.equal(flashes.length, 5);
+      flashes.forEach((t, i) => assert.ok(Math.abs(t - hits[i]) <= 1 / fps));
+    }
+  }
+});
+
+test('only the instrumental trio lights up before the end of the opening phrase', () => {
   for (let t = 0; t < piece.figures[12].start; t += .025) {
     const s = lighting(cueAt(piece, t), full);
     assert.equal(s.wings + s.wash + s.climax, 0);
-    assert.ok(Math.abs(vocalHead(s, 0).aim) <= .015);
     for (let j = -12; j <= 12; j++) {
       const deck = deckHead(s, j);
       assert.equal(deck.back + deck.lip + deck.water, 0);
-      if (Math.abs(j) <= 6 && (j || t < piece.figures[4].start)) assert.equal(vocalHead(s, j).strength, 0);
+      if (Math.abs(j) <= 6) assert.equal(vocalHead(s, j).strength, 0);
     }
     for (const side of [-1, 1]) for (let i = 0; i < 5; i++) assert.equal(sideHead(s, side, i).strength, 0);
     for (let b = -3; b <= 3; b++) for (let i = -2; i <= 2; i++) {
       const head = fixture(s, b, i);
       assert.equal(head.y, 194);
       assert.equal(head.tilt, 0);
-      if (b || Math.abs(i) > (t < piece.figures[8].start ? 0 : 1)) {
+      if (b || Math.abs(i) > 1) {
         assert.equal(head.strength + head.strip, 0);
       } else assert.ok(Math.abs(head.aim - head.x) <= .0061);
     }
   }
-  const cue = cueAt(piece, 2);
-  assert.ok(Math.abs(fixture(lighting(cue, full), 0, 0).strength - fixture(lighting(cue, quiet), 0, 0).strength) < .01);
+  const cue = cueAt(piece, 12.3);
+  const bare = lighting(cue, quiet), bass = lighting(cue, { ...quiet, bass: 1 });
+  assert.ok(fixture(bass, 0, 1).strength > fixture(bare, 0, 1).strength);
+  assert.ok(fixture(bass, 0, 0).width > fixture(bare, 0, 0).width);
+  assert.ok(fixture(lighting(cue, { ...quiet, other: 1 }), 0, 0).width > fixture(bare, 0, 0).width);
+  for (const lamp of [-1, 0, 1]) {
+    assert.deepEqual(fixture(bare, 0, lamp), fixture(lighting(cue, { ...quiet, vocals: 1 }), 0, lamp));
+  }
 });
 
 test('successive choruses widen, with a contraction before the only full-stage release', () => {
@@ -240,9 +269,11 @@ test('successive choruses widen, with a contraction before the only full-stage r
     return [roof, towers, vocals];
   };
   assert.deepEqual(count(2), [1, 0, 0]);
-  assert.deepEqual(count(7.7), [1, 0, 0]);
-  assert.deepEqual(count(12), [1, 0, 1]);
-  assert.deepEqual(count(25), [3, 0, 1]);
+  assert.deepEqual(count(5.5), [0, 0, 0]);
+  assert.deepEqual(count(6.5), [1, 0, 0]);
+  assert.deepEqual(count(7.7), [2, 0, 0]);
+  assert.deepEqual(count(9), [3, 0, 0]);
+  assert.deepEqual(count(25), [3, 0, 0]);
   assert.deepEqual(count(53), [21, 0, 7]);
   assert.deepEqual(count(121), [31, 4, 11]);
   assert.deepEqual(count(211.9), [5, 0, 1]);

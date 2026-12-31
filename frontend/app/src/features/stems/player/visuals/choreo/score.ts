@@ -39,7 +39,7 @@ function number(value: unknown, min: number, max: number): number {
 }
 
 export function compileScore(data: unknown): ChoreoScore {
-  const { figures, bpm, downbeat, moves, lines } = object(data);
+  const { figures, bpm, downbeat, moves, lines, relight } = object(data);
   if (!Array.isArray(figures) || !figures.length) throw Error('Choreo requires a nonempty figures array');
   const beat = 60 / number(bpm, 1, 500);
   const pickup = number(downbeat, 0, Infinity);
@@ -87,7 +87,7 @@ export function compileScore(data: unknown): ChoreoScore {
   });
   return {
     duration, figures: timeline, beat, downbeat: number(pickup, 0, duration),
-    rig: compileRig(moves, lines),
+    rig: compileRig(moves, lines, relight),
   };
 }
 

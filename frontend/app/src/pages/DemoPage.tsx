@@ -10,9 +10,10 @@ const title = 'Out Of The Woods';
 // Bind the timed lyrics to this exact recording without any runtime lookup.
 const lyrics: Lyrics = { source: 'local', lrc };
 
-// Measured from the bundled drums and accompaniment at 48 kHz.
 const metadata = {
-  trackArtworkSrc: import.meta.env.BASE_URL + 'demo-v1/woods.svg',
+  // Original 2014 sleeve, Apple Music album 1440935467.
+  trackArtworkSrc: import.meta.env.BASE_URL + 'demo-v1/1989-2014.jpg',
+  // Measured from the bundled drums and accompaniment at 48 kHz.
   separation: { music: { bpm: 122.5, tonic: 0, minor: false, keyChanges: [] } },
 };
 const defaults = { visualizer: 'beach', stems: [], spotlight: null };

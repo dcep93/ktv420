@@ -52,7 +52,9 @@ Choose a scene and click **Watch** for a full window. The arrows change scenes, 
 
 ## Choreo
 
-Open [Out Of The Woods](https://ktv420.web.app/demo), choose **Choreo** under Scenes, pick a venue and enter **Watch**. *Afterglow* opens with a single blue downlight. A warm beam answers the first vocal line. Each chorus brings more of the stage into play until the entire rig opens in the final chorus.
+Open [Out Of The Woods](https://ktv420.web.app/demo), choose **Choreo** under Scenes, pick a venue and enter **Watch**. *Afterglow* opens with a single blue downlight. After a beat in the dark, three lamps come up one by one and follow the instruments. Each chorus brings more of the stage into play until the entire rig opens in the final chorus.
+
+The demo’s **Resonance Plate** uses the [original 2014 *1989* cover](https://music.apple.com/us/album/1989/1440935467). Library tracks use their own artwork.
 
 Choose Garden for the full concert rig, Fox Theatre for a view through the proscenium or Lagoon for reflections on water. Nova, Vesper and Midnight take the show outdoors. In **Watch**, click the venue name between the arrows to switch without restarting. The mixer remembers your choice on this device.
 

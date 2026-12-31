@@ -17,7 +17,19 @@ const poses = {
   ceiling: [[113,0],[113,0],[113,0],[113,0],[113,0],[113,0],[113,0]],
 } as const satisfies Record<string, readonly Bar[]>;
 
-export function compileRig(moves: unknown = [[0, 'rail']], lines: unknown = []) {
+// One cut, followed by independent one-beat fades on the three center lamps.
+function compileRelight(value: unknown) {
+  if (value === undefined) return;
+  const { blackout, left, center, right } = (value ?? {}) as Record<string, number>;
+  const starts = [left, center, right];
+  if (!Number.isFinite(blackout) || blackout < 0 || starts.some(t => !Number.isFinite(t) || t < blackout)) {
+    throw Error('Invalid center bar relight beats');
+  }
+  return { blackout, starts, end: Math.max(...starts) + 1 };
+}
+
+export function compileRig(moves: unknown = [[0, 'rail']], lines: unknown = [], relight?: unknown) {
+  const trio = compileRelight(relight);
   if (!Array.isArray(moves) || !moves.length) throw Error('Expected rig moves');
   const stops = moves.map((row, i) => {
     if (!Array.isArray(row) || row.length !== 2 || !Number.isFinite(row[0]) ||
@@ -44,6 +56,7 @@ export function compileRig(moves: unknown = [[0, 'rail']], lines: unknown = []) 
     const progress = Math.min(1, (time - start) / duration);
     const sweep = voiceMarks.length ? Math.cos(Math.PI * progress) * (line % 2 ? 1 : -1) : 0;
     const arc = voiceMarks.length ? Math.sin(Math.PI * progress) : 1;
-    return { from: a.bars, to: b.bars, travel, sweep, arc };
+    const fades = trio && beat >= trio.blackout && beat < trio.end ? trio.starts : undefined;
+    return { from: a.bars, to: b.bars, travel, sweep, arc, fades };
   };
 }
