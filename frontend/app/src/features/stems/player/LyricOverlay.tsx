@@ -1,10 +1,10 @@
 import { Fragment, memo, useLayoutEffect, useMemo, useRef, useState, type PointerEventHandler, type RefObject } from 'react';
 import { activeLine, validLyrics, type Lyrics } from '../../local/lyrics';
 import type { PlayerProps } from './types';
-import { buildLyricSheet, type SheetLine } from './lyricSheet';
+import { buildLyricSheet, transposeChord, type SheetLine } from './lyricSheet';
 import { ChordTimeline } from './ChordTimeline';
 import { formatPlaybackTime } from './time';
-import type { ChordSnapshot } from './chordAnalyzer';
+import { chordAtTime, type ChordSnapshot } from './chordAnalyzer';
 import './lyricOverlay.css';
 
 export function LyricToggles({ visible, chords, canAnalyze, hasLyrics, onVisibleChange, onChordsChange }: {
@@ -36,8 +36,27 @@ type Props = Pick<PlayerProps, 'lyrics'> & {
   pitch: number;
   timeline?: readonly ChordSnapshot[];
   status: string;
+  scanning: boolean;
+  onScan?: () => void;
   onRibbonSeek: PointerEventHandler<HTMLCanvasElement>;
 };
+
+function ChordTools({ timeline, currentTime, pitch, status, scanning, onScan }: Pick<Props,
+  'currentTime' | 'pitch' | 'status' | 'scanning' | 'onScan'> & { timeline: readonly ChordSnapshot[] }) {
+  const current = chordAtTime(timeline, currentTime);
+  return <div className="chord-tools">
+    {status ? <span role="status">{status}</span> : current && (
+      <span aria-label="Detected chord" title={current.chord === 'Unclear'
+        ? 'Not enough tonal evidence for a chord'
+        : `${current.confidence >= .85 ? 'Strong' : 'Tentative'} chord estimate`}>
+        Chord <strong>{transposeChord(current.chord, pitch)}</strong>
+      </span>
+    )}
+    <button type="button" onClick={onScan} disabled={!onScan}>
+      {scanning ? 'Cancel scan' : timeline.length ? 'Re-run harmony scan' : 'Analyze harmony'}
+    </button>
+  </div>;
+}
 
 function LyricTools({ lyrics, onSave }: Pick<Props, 'lyrics' | 'onSave'>) {
   const input = useRef<HTMLInputElement>(null);
@@ -110,8 +129,7 @@ const Sheet = memo(function Sheet({ lines, focus, singing, countdown, chords, se
     return () => observer.disconnect();
   }, [focus, lines, chords]);
   const tabStop = focus >= 0 ? focus : lines.reduce((last, line, i) => line.text ? i : last, -1);
-  return <div className={'lyric-sheet' + (chords ? ' with-chords' : '')}
-    role="region" aria-label={chords ? 'Chord sheet' : 'Timed lyrics'} ref={viewport}
+  return <div className="lyric-lines" ref={viewport}
     onKeyDown={event => {
       // One tab stop for the whole song. Arrow through lines and press Enter to seek.
       if (!(event.target instanceof HTMLButtonElement)) return;
@@ -140,7 +158,7 @@ const Sheet = memo(function Sheet({ lines, focus, singing, countdown, chords, se
 });
 
 export function LyricOverlay({ lyrics, title, currentTime, captureOffset, tempo, duration, pitch,
-  seek, onSave, pitchCanvas, onRibbonSeek, timeline, status }: Props) {
+  seek, onSave, pitchCanvas, onRibbonSeek, timeline, status, scanning, onScan }: Props) {
   const lrc = lyrics?.lrc;
   const shift = captureOffset - (lyrics?.offsetMs ?? 0) / 1000;
   const lines = useMemo(() => lrc ? buildLyricSheet(lrc, timeline ?? [], shift, duration, pitch) : [],
@@ -153,11 +171,13 @@ export function LyricOverlay({ lyrics, title, currentTime, captureOffset, tempo,
     [lines, index, singing]);
   const countdown = !singing && focus >= 0 ? Math.ceil((lines[focus].time - position) / tempo) : 0;
   const hasWords = useMemo(() => lines.some(line => line.text), [lines]);
+  const chordSheet = hasWords && timeline !== undefined;
   const showTimeline = !hasWords && chords && timeline !== undefined;
-  const showStatus = !!status && (hasWords || showTimeline);
-  return <div className="lyric-overlay">
-    {(onSave || showStatus) && <div className="lyric-meta">
-      {showStatus && <span role="status">{status}</span>}
+  return <div className={'lyric-overlay' + (hasWords ? ' lyric-sheet' : '') + (chordSheet && chords ? ' with-chords' : '')}
+    role={hasWords ? 'region' : undefined} aria-label={hasWords ? (chordSheet ? 'Chord sheet' : 'Timed lyrics') : undefined}>
+    {(onSave || chordSheet) && <div className="lyric-meta">
+      {chordSheet && <ChordTools timeline={timeline} currentTime={currentTime} pitch={pitch}
+        status={status} scanning={scanning} onScan={onScan} />}
       <LyricTools lyrics={lyrics} onSave={onSave} />
     </div>}
     {hasWords ? <Sheet lines={lines} focus={focus} singing={singing} countdown={countdown}

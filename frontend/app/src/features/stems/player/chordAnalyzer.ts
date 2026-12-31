@@ -52,7 +52,7 @@ export async function analyzeChordTimeline(buffer: AudioBuffer, { bass, signal, 
   }
 }
 
-export function chordAtTime(timeline: ChordSnapshot[], time: number): ChordSnapshot | undefined {
+export function chordAtTime(timeline: readonly ChordSnapshot[], time: number): ChordSnapshot | undefined {
   let low = 0, high = timeline.length - 1, result: ChordSnapshot | undefined;
   while (low <= high) {
     const mid = (low + high) >>> 1;

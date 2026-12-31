@@ -1,9 +1,8 @@
-.lyric-toggles, .lyric-toggles label, .watch-options, .player-harmony {
+.lyric-toggles, .lyric-toggles label, .watch-options {
   display: flex;
   align-items: center;
   gap: .65rem;
 }
-.player-harmony { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
 .lyric-toggles label { gap: .32rem; cursor: pointer; font-size: .9em; min-height: 32px; }
 .lyric-toggles input { width: 1em; height: 1em; accent-color: var(--ww-title-pink); margin: 0; cursor: inherit; }
 .lyric-toggles label:has(:disabled) { opacity: .6; cursor: not-allowed; }
@@ -45,16 +44,18 @@
   width: min(calc(100% - 32px), max(57%, 41rem), 64rem);
   height: min(62dvh, 47rem);
 }
-.lyric-meta, .lyric-tools { display: flex; align-items: center; justify-content: center; gap: .42rem; }
-.lyric-meta { padding: 7px 8px 4px; font-size: .85rem; flex-wrap: wrap; }
+.lyric-meta, .lyric-tools, .chord-tools { display: flex; align-items: center; justify-content: center; gap: .55rem; }
+.lyric-meta { padding: 7px 8px 4px; font-size: .85rem; flex-wrap: wrap; row-gap: 4px; }
+.chord-tools { flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.chord-tools strong { color: #ffdf99; font: 700 1.1em ui-monospace, monospace; }
 .lyric-tools { gap: 4px; font-variant-numeric: tabular-nums; }
-.lyric-tools button {
+.lyric-meta button {
   border: 1px solid #ffffff30; color: #ede4f4; background: #120f205c;
   border-radius: 7px; font: 500 13px system-ui; padding: 4px 8px;
 }
-.lyric-tools button:hover { background: #ffffff23; }
+.lyric-meta button:hover { background: #ffffff23; }
 .lyric-tools [role=alert] { position: absolute; inset: .5rem .5rem auto; background: #39122c; color: #ffe3dd; padding: .5rem; z-index: 2; }
-.lyric-sheet {
+.lyric-lines {
   flex: 1;
   min-height: 0;
   container-type: inline-size;
@@ -120,7 +121,6 @@
   .lyric-pitch { min-height: 44px; height: 24%; }
 }
 @media (max-width: 640px) {
-  .player-harmony { justify-content: flex-start; gap: .25rem .6rem; }
   .lyric-sheet.with-chords .lyric { padding-inline: .33em; }
   .watch-options { grid-column: 1/-1; justify-content: center; }
 }

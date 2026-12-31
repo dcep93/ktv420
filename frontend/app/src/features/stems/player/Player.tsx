@@ -50,7 +50,6 @@ import {
 } from "./audioEffects";
 import {
   analyzeChordTimeline,
-  chordAtTime,
   type ChordSnapshot,
 } from "./chordAnalyzer";
 import { formatPlaybackTime } from "./time";
@@ -281,7 +280,6 @@ export default function Player({
   const spotlightModeKey = spotlightTrackId ?? "default";
   const primaryTrack = tracks.find((track) => track.isInput) ?? tracks[0];
   const playerTitle = title ?? primaryTrack?.name ?? "Playback";
-  const currentChord = chordAtTime(chordTimeline, currentTime);
   const harmonyReady = harmonyTracks.length > 0 && harmonyTracks.every(track => readyTrackIds.includes(track.id));
 
   const trackLookup = useMemo(() => {
@@ -1033,7 +1031,6 @@ export default function Player({
       setChordStatus(timeline.some(frame => frame.chord !== "Unclear") ? "" : "No clear chords detected");
     } catch (error) {
       if (harmonicRun.current !== run) return;
-      if (!force && run.signal.aborted) setShowChords(false);
       if (run.signal.aborted) setChordStatus(force ? "" : "Scan canceled");
       else { console.error("Harmony scan failed", error); setChordStatus("Unable to analyze harmony. Try again."); }
     } finally {
@@ -1570,8 +1567,12 @@ export default function Player({
     onSave={replaying ? undefined : onSaveLyrics} seek={seekVisual}
     pitchCanvas={vocal ? vocalPitch : undefined} onRibbonSeek={handleCanvasSeek}
     timeline={!hasLyrics || showChords ? chordTimeline : undefined}
-    status={!hasLyrics ? chordStatus || (!harmonyReady && harmonyTracks.length ? 'Preparing harmony…' : '') :
-      showChords && watching ? chordStatus : ''}
+    status={chordStatus || (!harmonyReady && harmonyTracks.length ? 'Preparing harmony…' : '')}
+    scanning={isHarmonicAnalysisRunning}
+    onScan={harmonyReady ? () => {
+      if (isHarmonicAnalysisRunning) harmonicRun.current?.abort();
+      else void handleHarmonicAnalyze(chordTimeline.length > 0);
+    } : undefined}
   />;
 
   return (
@@ -1722,35 +1723,7 @@ export default function Player({
               {transportError && <p role="status">{transportError}</p>}
               <div className="player-song-heading">
                 <h3>{playerTitle}</h3>
-                <div className="player-harmony">
-                  {harmonyTracks.length > 0 && <>
-                    {chordStatus ? <span role="status">{chordStatus}</span> : currentChord && (
-                      <span
-                        aria-label="Detected chord"
-                        title={currentChord.chord === "Unclear" ? "Not enough tonal evidence for a chord" : `${currentChord.confidence >= .85 ? "Strong" : "Tentative"} chord estimate`}
-                      >
-                        <span>{pitch ? "Source chord" : "Chord"}</span> <strong>{currentChord.chord}</strong>
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => { if (isHarmonicAnalysisRunning) harmonicRun.current?.abort(); else void handleHarmonicAnalyze(chordTimeline.length > 0); }}
-                      disabled={!harmonyReady && !isHarmonicAnalysisRunning}
-                      style={{
-                        fontSize: "0.9em",
-                        height: "32px",
-                        padding: "0 0.6rem",
-                      }}
-                    >
-                      {isHarmonicAnalysisRunning
-                        ? "Cancel scan"
-                        : chordTimeline.length
-                          ? "Re-run harmony scan"
-                          : "Analyze harmony"}
-                    </button>
-                  </>}
-                  {!watching && lyricToggles}
-                </div>
+                {!watching && lyricToggles}
               </div>
             </>
           ) : (

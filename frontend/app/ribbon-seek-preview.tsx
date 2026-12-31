@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Player from './src/features/stems/player/Player';
+import { CHORD_ANALYZER_VERSION } from './src/features/stems/player/chordAnalyzer';
+import { getCachedChordTimeline } from './src/features/stems/services/indexedDbClient';
 import { encodeFloat32Wav } from './src/features/local/audio/wav';
 import type { MixerControl, MixerSnapshot } from './src/features/local/recording';
 import type { RecordingEvent } from './src/features/stems/player/types';
@@ -125,6 +127,23 @@ async function checkSlider() {
     slider.setPointerCapture = capture;
   }
 }
+function checkHarmonyControls(open: boolean) {
+  const sheet = document.querySelector('.lyric-sheet[aria-label="Chord sheet"]');
+  const readouts = document.querySelectorAll('[aria-label="Detected chord"]');
+  const scans = [...document.querySelectorAll('button')].filter(button =>
+    /^(Analyze harmony|Re-run harmony scan|Cancel scan)$/.test(button.textContent.trim()));
+  if (open !== !!sheet || readouts.length !== Number(open) || scans.length !== Number(open)) {
+    throw Error('The chord readout and scan controls must appear only on the chord sheet');
+  }
+  if (sheet && (!sheet.contains(readouts[0]) || !sheet.contains(scans[0]) ||
+      readouts[0].querySelector('strong')?.textContent !== 'Am' || scans[0].textContent.trim() !== 'Re-run harmony scan')) {
+    throw Error('Missing current chord or rescan button inside the chord sheet');
+  }
+  if (/harmony|scan canceled|no clear chords/i.test(document.querySelector('.player-song-heading')?.textContent ?? '')) {
+    throw Error('Harmony status must not appear in the Mixer heading');
+  }
+}
+
 async function run(setMissing: (missing: boolean) => void) {
   const output = document.querySelector('output')!;
   output.textContent = 'Running…';
@@ -132,9 +151,14 @@ async function run(setMissing: (missing: boolean) => void) {
   try {
     for (let tries = 0; !controls?.ready && tries < 250; tries++) await settle();
     if (!controls?.ready || !controls.playing) throw new Error('Player did not become ready');
-    const detected = () => document.querySelector('[aria-label="Detected chord"] strong')?.textContent;
-    for (let tries = 0; !detected() && tries < 375; tries++) await settle();
-    if (detected() !== 'Am') throw Error('Expected automatic harmony before opening Lyrics or Chords');
+    // Check the worker result directly so the idle Mixer needs no visible harmony UI.
+    for (let tries = 0; ; tries++) {
+      checkHarmonyControls(false);
+      const cached = await getCachedChordTimeline(md5);
+      if (cached?.analyzerVersion === CHORD_ANALYZER_VERSION && cached.timeline[0]?.chord === 'Am') break;
+      if (tries >= 150) throw Error('Expected automatic harmony before opening Lyrics or Chords');
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
     const checkbox = (name: string, scope: ParentNode = document) =>
       [...scope.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find(input =>
         (input.getAttribute('aria-label') ?? input.labels?.[0]?.textContent?.trim()) === name);
@@ -194,6 +218,7 @@ async function run(setMissing: (missing: boolean) => void) {
     await controls.seek(10); await settle(); await paint();
     const original = document.querySelector(scene);
     await toggle('Lyrics', true);
+    checkHarmonyControls(false);
     if (!original || document.querySelector(scene) !== original || controls.snapshot().visualizer !== 'ink-tank') {
       throw Error('Lyrics replaced Ink Tank');
     }
@@ -217,6 +242,7 @@ async function run(setMissing: (missing: boolean) => void) {
     const annotation = '.lyric[aria-current="true"] .lyric-chord';
     for (let i = 0; i < 250 && !document.querySelector(annotation); i++) await settle();
     if (document.querySelector(annotation)?.textContent?.trim() !== 'Am') throw Error('Missing analyzed chord over active lyric');
+    checkHarmonyControls(true);
     const enterWatch = async () => {
       const watch = [...document.querySelectorAll<HTMLButtonElement>('.scene-nav button')].find(b => b.textContent === 'Watch');
       if (!watch) throw Error('Missing Watch button on Ink Tank');
@@ -231,10 +257,12 @@ async function run(setMissing: (missing: boolean) => void) {
       mixer.click(); await settle(); await paint();
     };
     const panel = await enterWatch();
+    checkHarmonyControls(true);
     if (!checkbox('Lyrics', panel)?.checked || !checkbox('Chords', panel)?.checked) {
       throw Error('Watch did not preserve Lyrics and Chords');
     }
     await toggle('Chords', false, panel);
+    checkHarmonyControls(false);
     if (document.querySelector('.lyric-chord')) throw Error('Chords still visible');
     await toggle('Lyrics', false, panel);
     if (document.querySelector('.lyric-overlay') || checkbox('Chords', panel) || document.querySelector(scene) !== original) {
@@ -245,6 +273,7 @@ async function run(setMissing: (missing: boolean) => void) {
     setMissing(true); await settle();
     const watchPanel = await enterWatch();
     await toggle('Lyrics', true, watchPanel);
+    checkHarmonyControls(false);
     const timeline = '[aria-label="Chord timeline"]';
     const active = document.querySelector<HTMLButtonElement>(`${timeline} button[aria-current="true"]`);
     if (checkbox('Chords', watchPanel) || !active?.textContent?.includes('Am')) {
@@ -255,6 +284,7 @@ async function run(setMissing: (missing: boolean) => void) {
     check(seeks.length, before + 1, 'A chord click records one seek');
     check(controls.position(), 0, 'Chord seek uses source time without lyric or crop offsets');
     await returnToMixer(watchPanel);
+    checkHarmonyControls(false);
     if (!document.querySelector(timeline) || checkbox('Chords') || document.querySelector(scene) !== original) {
       throw Error('Mixer did not keep the chord timeline on Ink Tank');
     }
