@@ -564,7 +564,8 @@
   flex: none;
 }
 
-.iframe-page--player > .iframe-content:not(:has(.combined-visualizer--expanded)) {
+/* Between tracks, let PlayerViewport's placeholder preserve the scroll range. */
+.iframe-page--player > .iframe-content:has(.player-shell):not(:has(.combined-visualizer--expanded)) {
   flex: 1 0 0;
   margin-bottom: calc(10dvh / var(--mixer-scale, 1));
   container-type: size;
