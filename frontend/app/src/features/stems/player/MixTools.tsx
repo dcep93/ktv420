@@ -53,10 +53,7 @@ export function MixTools({
           value={value}
           groups={groups}
           choreoSkin={choreoSkin}
-          onChange={(next) => {
-            change(next);
-            setOpen(false);
-          }}
+          onChange={change}
         />
       )}
     </div>

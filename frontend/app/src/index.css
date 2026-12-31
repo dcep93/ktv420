@@ -554,29 +554,46 @@
   background: transparent;
 }
 
-.player-shell--spotlight {
-  background: var(--ww-bg-bottom) !important;
+/* The header takes its natural height. The mixer fills the rest of the
+   first 90% of the viewport, with queue and export following below. */
+.iframe-page--player {
+  padding-bottom: 0;
+}
+
+.iframe-page--player > header {
+  flex: none;
+}
+
+.iframe-page--player > .iframe-content:not(:has(.combined-visualizer--expanded)) {
+  flex: 1 0 0;
+  margin-bottom: calc(10dvh / var(--mixer-scale, 1));
+  container-type: size;
+}
+
+/* Use the same available height through the demo and library wrappers.
+   A tall picker or extra controls can still extend the scrollable page. */
+.iframe-page--player .player-shell:not(:has(.combined-visualizer--expanded)) {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
-  inset: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 18px 20px 32px !important;
-  position: fixed;
-  width: 100dvw;
-  z-index: 1000;
+  min-height: 100cqh;
 }
 
-.player-shell--spotlight .player-main-controls {
-  flex: 0 0 auto;
-}
-
-.player-shell--spotlight .player-track-list {
+.player-track-list:has(.player-track-row__canvas),
+.player-track-row:has(.player-track-row__canvas),
+.player-track-row__canvas,
+.player-shell > .combined-visualizer:not(.combined-visualizer--expanded) {
   display: flex;
-  flex: 1 1 auto;
-  margin-top: 12px !important;
-  min-height: 0;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+
+.mix-tools .scene-nav:last-child {
+  margin-bottom: 0;
+}
+
+.player-track-row__canvas > canvas,
+.player-shell > .combined-visualizer:not(.combined-visualizer--expanded) > canvas {
+  flex: 1 0 auto;
 }
 
 .player-track-row {
@@ -609,33 +626,12 @@
   display: none;
 }
 
-.player-track-row--spotlight {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  margin: 0 !important;
-  overflow: auto;
-  width: 100%;
-}
-
-.player-track-row--spotlight .player-track-row__header {
-  flex: 0 0 auto;
-}
-
-.player-track-row--spotlight .player-track-row__canvas {
-  display: flex;
-  flex: 1 1 auto;
-  min-height: 240px;
-}
-
 .player-track-row canvas {
   height: 102px;
 }
 
 .player-track-row--spotlight canvas {
-  flex: 1 1 auto;
-  height: 100%;
-  min-height: 0;
+  min-height: 240px;
 }
 
 .settings-section[aria-label="OPFS"] .settings-list {
@@ -1105,6 +1101,7 @@
 .player-track-row .stem-effect-controls span[title]{display:none}
 .player-track-row__header{margin:0!important}
 .player-track-row{padding:.36rem .65rem!important;margin-bottom:.45rem!important}
+.player-track-row:last-child, .player-track-row--spotlight {margin-bottom:0!important}
 .player-track-row__header > div:nth-child(2) {flex:1 1 270px!important;max-width:570px}
 .player-track-row__header > div:nth-child(2) input{flex:1!important}
 .player-track-row__header > div:nth-child(2) button{min-width:36px!important;width:42px!important}
@@ -1170,22 +1167,16 @@ body:has(.iframe-page--player .combined-visualizer--expanded, .scene-bridge) .st
   .player-track-row .stem-effect-controls select {max-width:37vw}
 }
 
-/* Match the desktop mixer at 80% browser zoom. Leave the viewport itself,
-   Watch mode and the single-track spotlight at native size. */
+/* Keep the header and mixer at the same density, even in spotlight. */
 @media (min-width: 960px) {
-  .iframe-page--player {
-    padding-bottom: 8px;
-  }
-
   .iframe-page--player > header,
-  .iframe-page--player > .iframe-content:not(:has(.combined-visualizer--expanded, .player-shell--spotlight)) {
+  .iframe-page--player > .iframe-content:not(:has(.combined-visualizer--expanded)) {
     --mixer-scale: .8;
     zoom: var(--mixer-scale);
   }
 
-  /* Reserve room for controls, row headers, queue and export. Share the
-     rest across the four ribbons, down to a readable minimum. */
+  /* Flex grows each visible signal equally from a readable minimum. */
   .iframe-page--player .player-track-row:not(.player-track-row--spotlight) canvas {
-    height: clamp(72px, (100dvh / var(--mixer-scale, 1) - 584px) / 4, 102px);
+    height: 72px;
   }
 }
