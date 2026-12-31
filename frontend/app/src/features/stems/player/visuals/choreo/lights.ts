@@ -245,10 +245,11 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     const gel = fixtureGel(s, b, 0);
     c.save();
     // Let the lenses and LED strip flash without blinking the steel and cables.
-    let heldBar = b === 0 ? .56 : Math.min(.46, center.strength * 1.6);
+    let heldBar = b === 0 && figure.pattern !== 'drift' && !s.flight ? .56 : Math.min(.46, center.strength * 1.6);
     if (s.bells?.bank === b) {
       heldBar = .32 * smooth(clamp(Math.min(s.bells.age - .5, 4 - s.bells.age) * 3));
     }
+    if (s.flight) heldBar = mix(heldBar, clamp(center.strength * 1.75), s.flight.amount);
     c.globalAlpha = mix(clamp(center.strip * 3 + center.strength), heldBar, s.still);
     truss(c, x, center.y, span * .124, tilt, unit, colors[gel], center.strip);
     c.restore();

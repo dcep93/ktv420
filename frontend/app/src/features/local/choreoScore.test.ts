@@ -23,7 +23,7 @@ test('score edits reject bad clocks and identify each invalid lighting cue', () 
     { duration: -1 }, { duration: '2' }, { duration: Infinity }, { pattern: 'typo' }, { color: 'constructor' },
     { power: NaN }, { power: 1.1 }, { reach: -.1 }, { reach: 1.1 }, { pan: -2 }, { hit: 'false' },
     { shutters: '3' }, { shutters: [0] }, { shutters: [1, 1] }, { shutters: [2] }, { bells: 'both' },
-    { pulse: -.1 }, { pulse: 1.1 }, { footlights: [1, 1] }, { footlights: [3.5] },
+    { pulse: -.1 }, { pulse: 1.1 }, { doubleTime: 2 }, { footlights: [1, 1] }, { footlights: [3.5] },
   ]) {
     assert.throws(() => compileScore({ ...data, figures: [first, { ...first, ...edit }] }), /Choreo figure 2:/);
   }
@@ -140,7 +140,7 @@ test('fixed heads swivel while a pickup flashes the shutters without moving the 
     assert.notEqual(left.aim, right.aim);
   }
   const drums = { ...quiet, drums: .25 };
-  const cue = cueAt(piece, piece.downbeat + 160.25 * piece.beat);
+  const cue = cueAt(piece, piece.downbeat + 186.25 * piece.beat);
   const hit = lighting(cue, drums, { attack: .6, phrase: 0 });
   const rest = lighting(cue, drums, { attack: 0, phrase: 0 });
   assert.ok(hit.strike > .9 && rest.strike < .1);
@@ -228,10 +228,10 @@ test('the strip marks the blackout, then B, A and C each snap to half and rise f
   }
 });
 
-test('both fills give five soft accents and skip the third even with extra attacks or slow rendering', () => {
+test('the opening fill and its reprises keep five soft accents and skip the third even at low frame rates', () => {
   const light = (time: number, drums = 1) =>
     lighting(cueAt(piece, time), { ...full, drums }, { attack: 1, phrase: 1 });
-  for (const start of [14, 46]) {
+  for (const start of [14, 46, 182]) {
     const time = (offset: number) => piece.downbeat + (start + offset) * piece.beat;
     const hits = [0, .25, 1, 1.5, 1.75].map(time);
     assert.equal(light(time(.75)).strike, 0);
@@ -315,28 +315,31 @@ test('only the first two bell phrases light three neighboring lamps, mirrored fr
   }
 });
 
-test('the first chorus dips, then spreads in orchid and locks on beat two', () => {
+test('the first chorus stays folded left until the asymmetric violet cut on beat two', () => {
   const at = (beat: number) => lighting(cueAt(piece, piece.downbeat + beat * piece.beat), full);
   const center = (beat: number) => fixture(at(beat), 0, 0).y;
   assert.ok(center(94) > center(80) + 200);
   assert.equal(center(94), center(95.5));
-  assert.equal(center(105), center(80));
-  const cut = at(105);
+  assert.ok(center(105) < center(94) - 200);
+  const before = at(104.999), cut = at(105);
   assert.equal(cut.cue.figure.color, 'orchid');
   assert.equal(cut.cue.figure.color, cueAt(piece, 65).figure.color);
-  assert.ok(cut.power > at(104.999).power + .2);
+  assert.ok(cut.power > before.power + .45);
+  assert.ok(fixture(before, 0, 0).aim < -.13);
+  assert.ok(fixture(cut, 0, 0).aim > .1);
+  assert.ok(fixture(cut, -2, 0).y - fixture(cut, 2, 0).y > 80);
   for (const side of [-1, 1]) {
     const head = (beat: number) => fixture(at(beat), side, side);
-    assert.ok(head(104.5).aim * side < .1);
-    assert.ok(head(104.9).aim * side < head(105).aim * side);
+    assert.ok(head(104.999).aim < 0);
+    assert.ok(Math.abs(head(104.999).aim - head(104.5).aim) < .01);
     assert.ok(head(105).aim * side > .42);
-    assert.equal(head(105).aim, head(107.9).aim);
+    assert.ok(Math.abs(head(105).aim - head(107.9).aim) < 1e-9);
     assert.equal(fixture(at(104.999), 2 * side, side).strength, 0);
     assert.ok(fixture(cut, 2 * side, side).strength > .3);
   }
 });
 
-test('pulsed trusses ignore extra attacks and hold their aim through the blue release', () => {
+test('pulsed trusses switch from quarters to growing eighths without steering to extra attacks', () => {
   for (const beat of [94, 95, 96, 113, 114, 115, 116, 117, 118, 119]) {
     const sample = (offset: number, drums = 1, vocals = 1) => {
       const cue = cueAt(piece, piece.downbeat + (beat + offset) * piece.beat);
@@ -344,8 +347,12 @@ test('pulsed trusses ignore extra attacks and hold their aim through the blue re
     };
     const s = sample(0), rest = sample(0, 0);
     const lift = fixture(s, 0, 0).strength - fixture(rest, 0, 0).strength;
-    assert.ok(lift > .07 && lift < .13);
-    assert.equal(sample(.5).pulse, 0);
+    assert.ok(lift > .07 && lift < .2);
+    if (beat < 112) assert.equal(sample(.5).pulse, 0);
+    else {
+      assert.ok(sample(.5).pulse >= lift - 1e-6);
+      assert.ok(sample(.75).pulse < 1e-6);
+    }
     assert.ok(sample(.25).pulse < lift * .4);
     for (const offset of [0, .25, .5, .75]) {
       const state = sample(offset);
@@ -386,6 +393,47 @@ test('five vocal footlight punches cross the cut to blue and survive a slow fram
   }
 });
 
+test('the verse drops to one bass-led lamp, then its partner crosses from the far bar', () => {
+  const at = (t: number) => lighting(cueAt(piece, t), full);
+  assert.ok(at(78.4).power > .4);
+  const one = at(80);
+  assert.equal(one.pulse + one.strike + vocalHead(one, 0).strength, 0);
+  assert.ok(fixture(one, -1, 0).strength > fixture(lighting(one.cue, quiet), -1, 0).strength);
+  for (const t of [79, 85, 92, 97, 104, 110]) {
+    const muted = lighting(cueAt(piece, t), { ...full, vocals: 0 });
+    assert.equal(vocalHead(at(t), 0).strength, 0);
+    assert.deepEqual(fixture(at(t), -1, 0), fixture(muted, -1, 0));
+  }
+  assert.ok(fixture(at(87), -1, 0).aim > fixture(at(87), 1, 0).aim);
+  assert.ok(fixture(at(97), -1, 0).aim < fixture(at(97), 1, 0).aim);
+});
+
+test('word gestures pass to two crossing bars and each lift adds a fan until the drums take over', () => {
+  const at = (t: number, vocals = 1) => lighting(cueAt(piece, t), { ...full, vocals });
+  const banks = (t: number) => at(t).flight?.fans.map(fan => fan.bank);
+  assert.equal(banks(111.7), undefined);
+  assert.deepEqual(banks(112.65), [0]);
+  assert.ok(fixture(at(112.65), 0, 0).aim < -.19);
+  assert.ok(fixture(at(113.65), 0, 0).aim > .19);
+  assert.deepEqual(banks(114.04), [-1, 1]);
+  assert.ok(fixture(at(114.2), -1, 0).aim < 0);
+  assert.ok(fixture(at(115.48), -1, 0).aim > 0);
+  for (const [i, time] of [115.99, 117, 117.97].entries()) {
+    const bank = 2 * (i - 1);
+    assert.equal(fixture(at(time - .001), bank, 0).strength, 0);
+    assert.deepEqual(banks(time), [-2, 0, 2].slice(0, i + 1));
+    assert.ok(fixture(at(time + .36), bank, 0).aim > fixture(at(time), bank, 0).aim + .16);
+    assert.equal(at(time + .3, 0).flight, undefined);
+  }
+  assert.equal(banks(118.7), undefined);
+  assert.equal(at(118.9).strike, 0);
+  assert.ok(at(118.96).strike > .1);
+  assert.deepEqual(banks(117.4), [-2, 0]);
+  for (const edit of [{ pair: 114 }, { lifts: [] }, { pickup: 113 }, { end: 117 }, { gestures: [[112, 2, .1]] }]) {
+    assert.throws(() => compileScore({ ...directions, flight: { ...directions.flight, ...edit } }));
+  }
+});
+
 test('successive choruses widen, with a contraction before the only full-stage release', () => {
   const count = (t: number) => {
     const s = lighting(cueAt(piece, t), full);
@@ -408,6 +456,16 @@ test('successive choruses widen, with a contraction before the only full-stage r
   assert.deepEqual(count(37.9), [6, 0, 0]);
   assert.deepEqual(count(51.9), [1, 0, 0]);
   assert.deepEqual(count(53), [7, 0, 0]);
+  assert.deepEqual(count(78.4), [13, 0, 0]);
+  assert.deepEqual(count(78.53), [1, 0, 0]);
+  assert.deepEqual(count(80), [1, 0, 0]);
+  assert.deepEqual(count(86), [2, 0, 0]);
+  assert.deepEqual(count(91), [4, 0, 0]);
+  assert.deepEqual(count(96), [6, 0, 0]);
+  assert.deepEqual(count(116.4), [5, 0, 0]);
+  assert.deepEqual(count(117.4), [10, 0, 0]);
+  assert.deepEqual(count(118.4), [15, 0, 0]);
+  assert.deepEqual(count(118.7), [3, 0, 0]);
   assert.deepEqual(count(121), [31, 4, 11]);
   assert.deepEqual(count(211.9), [5, 0, 1]);
   assert.deepEqual(count(217), [35, 10, 13]);

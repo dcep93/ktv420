@@ -4,7 +4,7 @@
 
 ## Watch a passage
 
-From `frontend/app`, run `npm run dev`. In the [local mixer](http://localhost:5174/demo), pick **Choreo** below Scenes and choose **Garden**. In **Watch**, click the venue name between the arrows to change it without moving the playhead. The player remembers your choice locally.
+From `frontend/app`, run `npm run dev`. In the [local mixer](http://localhost:5174/demo), pick **Choreo** below Scenes and choose **Lagoon**. Seek to 1:07 to see the first chorus give way to the verse, or 1:50 for the vocal sequence. In **Watch**, click the venue name between the arrows to change it without moving the playhead. The player remembers your choice locally.
 
 The [silent storyboard](http://localhost:5174/choreo-preview.html) uses simulated stem levels. Choose one of ten chapters or click a thumbnail to start at its cue. Use **K** to play or pause, **F** to toggle Watch and the arrow keys to step through cues. Hold **Shift** with an arrow to jump between chapters. Use the mixer to judge the timing with real stems.
 
@@ -17,8 +17,11 @@ The [silent storyboard](http://localhost:5174/choreo-preview.html) uses simulate
 | [0:31 · Garden](http://localhost:5174/choreo-preview.html#13/ny26) | Three warm lamps light from the inside out on the left truss. The right truss mirrors them at [0:37](http://localhost:5174/choreo-preview.html#15/ny26). The next two bell phrases leave the trio alone. |
 | [0:52 · Garden](http://localhost:5174/choreo-preview.html#21/ny26) | After a slow lift and a return to one dim beam, seven gold lights open across three bars. The vocal fan stays dark until the next cue. |
 | [1:02 · Lagoon](http://localhost:5174/choreo-preview.html#25/echo) | The center truss pauses at the bottom of its descent. A quarter-note pulse runs through the suspended lights as the trusses rise into an arch. |
-| [1:08 · Lagoon](http://localhost:5174/choreo-preview.html#28/echo) | The violet beams open to the sides over one beat. The arch and beams reach their marks together on beat two at 1:08.738. |
-| [1:12 · Lagoon](http://localhost:5174/choreo-preview.html#30/echo) | Five warm flashes run along the waterline. The fifth lands with the cut to blue at 1:13.303. Mute Vocals to remove those flashes. The blue columns keep pulsing with Drums. |
+| [1:08 · Lagoon](http://localhost:5174/choreo-preview.html#28/echo) | The violet beams stay folded to the left until beat two at 1:08.738. They snap open in a wider fan on the right while the trusses keep moving smoothly. |
+| [1:12 · Lagoon](http://localhost:5174/choreo-preview.html#30/echo) | Five warm flashes run along the waterline. The fifth lands with the cut to blue at 1:13.303. The columns pulse twice per beat, growing brighter until the verse. |
+| [1:18 · Lagoon](http://localhost:5174/choreo-preview.html#33/echo) | At 1:18.521 the pulse cuts to a single warm beam on the left. A blue partner joins it. The two cross over the water as the bass swells. |
+| [1:52 · Lagoon](http://localhost:5174/choreo-preview.html#46/echo) | A center fan traces the words, then splits into two crossing fans. Each repetition adds a five-lamp fan, first left, then center, then right. Mute Vocals to see the underlying lights. |
+| [1:58 · Lagoon](http://localhost:5174/choreo-preview.html#49/echo) | All three fans clear at 1:58.70. The drums bring back the five opening glints at 1:58.956. |
 | [2:00 · Lagoon](http://localhost:5174/choreo-preview.html#51/echo) | The second chorus lights all seven bars and brings in the lower side lights. |
 | [2:55 · Vesper](http://localhost:5174/choreo-preview.html#76/vesper) | The ceiling settles into a low, nearly dark line. The center fan has the stage to itself. |
 | [3:31 · Garden](http://localhost:5174/choreo-preview.html#91/ny26) | The stage contracts to the center before the full rig opens at 3:34. The extra bank of crossing beams reaches full power at 3:36.782. |
@@ -31,6 +34,7 @@ The [lighting score](../frontend/app/src/features/stems/player/visuals/choreo/ou
 - `moves` lists `[beat, pose]` arrivals. The winches ease between poses and hold when consecutive poses match. Each pose in [rig.ts](../frontend/app/src/features/stems/player/visuals/choreo/rig.ts) gives seven pairs of vertical positions and angles in degrees, ordered from left to right. Increasing the first number lowers a bar. To hold a pose longer, repeat it at a later beat.
 - `relight` gives the optional blackout and entrance beats for the three center lamps, measured from beat zero on the same clock as the winches. The strip can still mark the blackout.
 - `lines` lists vocal lighting cues in source seconds, aligned to the demo’s line starts. The center fan swings from one side to the other between marks. Its reach follows a smoothed vocal level and its brightness follows individual syllables. The cue times alone cannot light it.
+- `flight` choreographs the short vocal passage in source seconds. The fade begins at `pickup`. Each `gestures` entry sets `[time, aim, spread]` for one syllable. Set `pair` to the exact gesture time that opens the second fan. The three `lifts` entries each give `[start, turn]` for a new fan. Earlier fans stay lit until `end` clears the group.
 - `figures` sets the beam patterns, colors and dimmers. The beat clock is `(seconds - downbeat) * bpm / 60`. Drum attacks can open shutters between beats. The current sixteenth selects which footlights answer.
 
 ## Change a cue
@@ -45,14 +49,15 @@ Try removing `hit` at cue 21 to fade from violet to gold. Raise `reach` to 0.4 t
 | --- | --- |
 | `bpm`, `downbeat` | Afterglow uses 92 BPM and a 0.26-second pickup. |
 | `figures` | Each cue needs a name and positive duration in source seconds. To preserve later cues, offset a duration change in the next cue. |
-| `pattern` | Choose `still` (held beams following the instruments), `solitary`, `duet` (paired banks), `columns`, `fold`, `wings`, `split` (spread to the sides by the end of the cue), `weave`, `focus`, `sweep`, `crown` or `burst`. |
+| `pattern` | Choose `still` (held beams following the instruments), `drift` (two banks crossing slowly), `solitary`, `duet` (paired banks), `columns`, `fold`, `wings`, `split` (asymmetric fans), `weave`, `focus`, `sweep`, `crown` or `burst`. |
 | `pulse` | Give the overhead beams and strips a smooth quarter-note pulse. The value sets the lift in brightness from 0 to 1. While active, the pulse replaces automatic drum flashes and keeps syllables from steering the beams. |
+| `doubleTime` | Set to `true` to pulse on eighth notes, as in cues 31–33. The winches keep their original tempo. |
 | `footlights` | Vocal accents counted from 1 within the cue. Cue 30 uses `[3.5, 3.75, 4, 4.5]` and cue 31 finishes the phrase with `[1]`. |
 | `shutters` | Optional drum accents in beats counted from 1 within the cue. Cues 4 and 12 use `[3, 3.25, 4, 4.5, 4.75]`. Only these counts can flash, and the drum stem must be audible. Use `[]` for a rest or omit the field for the pattern’s usual drum response. |
 | `bells` | Set to `left` or `right` to light three lamps on the adjacent truss with the Other stem. They enter 0.5, 1 and 1.5 beats after the cue’s downbeat. Each starts at half brightness, rises for a beat and fades away. Omit for no bell lights. |
-| `color` | Choose `polar`, `lilac`, `orchid`, `ruby`, `dusk`, `jade`, `solar`, `prism` or `dawn`. |
+| `color` | Choose `polar`, `lilac`, `moon` (violet, ice blue and warm gold), `orchid`, `ruby`, `dusk`, `jade`, `solar`, `prism` or `dawn`. |
 | `power` | Intensity from 0 to 1. The extra back line needs power above 0.87 and reach above 0.92. |
-| `reach` | Controls how much of the stage can light up, even on the loudest hit. At 0 only the center downlight is available. At 0.55 five bars can light up. At 1 every fixture is available. Defaults to 1. |
+| `reach` | Controls how much of the stage can light up. Most patterns start at 0 with the center downlight, reach five bars at 0.55 and allow every fixture at 1. In `drift`, the left lamp comes first, followed by its partner and the flanking pairs. Defaults to 1. |
 | `rig` | Optional dimmer from 0 to 1 for the band lights. Leave at 1 for normal operation. At 0 only the vocal fan can light up. |
 | `pan` | Optional horizontal offset from −1 to 1. The default is centered. |
 | `hit` | Set to true to snap color and intensity on entry. The default is a crossfade. |

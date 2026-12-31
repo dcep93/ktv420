@@ -1,10 +1,11 @@
 import { compileRig } from './rig';
 
 // All distances in the score are relative to the illuminated width of the stage.
-export const patterns = ['still', 'solitary', 'duet', 'columns', 'fold', 'wings', 'split', 'weave', 'focus', 'sweep', 'crown', 'burst'] as const;
+export const patterns = ['still', 'drift', 'solitary', 'duet', 'columns', 'fold', 'wings', 'split', 'weave', 'focus', 'sweep', 'crown', 'burst'] as const;
 export const palettes = {
   polar: ['#2952ff', '#03c9ff', '#8dfffc'],
   lilac: ['#ffe6b4', '#a08bff', '#d9b3ff'],
+  moon: ['#9378ff', '#88dbff', '#ffdfaa'],
   orchid: ['#5323ff', '#bc32ff', '#ff7aca'],
   ruby: ['#e50931', '#ff3b19', '#ffac58'],
   dusk: ['#5018d9', '#ff246b', '#ffb443'],
@@ -26,12 +27,16 @@ export type Figure = {
   pan: number;
   hit: boolean;
   pulse?: number;
+  doubleTime: boolean;
   shutters?: number[];
   footlights?: number[];
   bells?: { bank: number; beat: number };
   response: Levels;
 };
-export type ChoreoScore = { duration: number; figures: Figure[]; beat: number; downbeat: number; rig: ReturnType<typeof compileRig> };
+export type ChoreoScore = {
+  duration: number; figures: Figure[]; beat: number; downbeat: number;
+  rig: ReturnType<typeof compileRig>; flight?: Flight;
+};
 
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('expected an object');
@@ -42,8 +47,35 @@ function number(value: unknown, min: number, max: number): number {
   return value;
 }
 
+// Word attacks live in source seconds, between the beats of the main score.
+function compileFlight(value: unknown, duration: number) {
+  const { pickup, gestures, pair, lifts, end } = object(value);
+  if (!Array.isArray(gestures) || !gestures.length || !Array.isArray(lifts) || lifts.length !== 3) {
+    throw Error('Expected flight gestures and three lifts');
+  }
+  let last = -1;
+  function mark(t: unknown) {
+    const time = number(t, 0, duration);
+    if (time <= last) throw Error('Expected ascending flight marks');
+    last = time;
+    return time;
+  }
+  const start = mark(pickup);
+  const words = gestures.map(row => {
+    if (!Array.isArray(row) || row.length !== 3) throw Error('Expected time, aim and spread');
+    return { time: mark(row[0]), aim: number(row[1], -.5, .5), spread: number(row[2], 0, .2) };
+  });
+  if (!words.some(word => word.time === pair)) throw Error('Expected a paired gesture');
+  const layers = lifts.map(row => {
+    if (!Array.isArray(row) || row.length !== 2) throw Error('Expected lift and turn');
+    return { time: mark(row[0]), turn: mark(row[1]) };
+  });
+  return { start, words, pair: Number(pair), layers, end: mark(end) };
+}
+export type Flight = ReturnType<typeof compileFlight>;
+
 export function compileScore(data: unknown): ChoreoScore {
-  const { figures, bpm, downbeat, moves, lines, relight } = object(data);
+  const { figures, bpm, downbeat, moves, lines, relight, flight } = object(data);
   if (!Array.isArray(figures) || !figures.length) throw Error('Choreo requires a nonempty figures array');
   const beat = 60 / number(bpm, 1, 500);
   const pickup = number(downbeat, 0, Infinity);
@@ -55,6 +87,7 @@ export function compileScore(data: unknown): ChoreoScore {
       if (!patterns.includes(f.pattern as Figure['pattern'])) throw Error('unknown pattern');
       if (typeof f.color !== 'string' || !Object.hasOwn(palettes, f.color)) throw Error('unknown color');
       if (f.hit !== undefined && typeof f.hit !== 'boolean') throw Error('expected a boolean hit');
+      if (f.doubleTime !== undefined && typeof f.doubleTime !== 'boolean') throw Error('expected a boolean doubleTime');
       const response = f.response === undefined ? {} : object(f.response);
       const start = duration;
       const seconds = number(f.duration, .001, 3600);
@@ -78,7 +111,7 @@ export function compileScore(data: unknown): ChoreoScore {
       }
       return {
         name: f.name, start, duration: seconds,
-        pulse: f.pulse === undefined ? undefined : number(f.pulse, 0, 1),
+        pulse: f.pulse === undefined ? undefined : number(f.pulse, 0, 1), doubleTime: f.doubleTime === true,
         shutters: accents(f.shutters), footlights: accents(f.footlights),
         bells: f.bells ? { bank: f.bells === 'left' ? -1 : 1, beat: firstBeat } : undefined,
         pattern: f.pattern as Figure['pattern'], color: f.color as Figure['color'],
@@ -97,6 +130,7 @@ export function compileScore(data: unknown): ChoreoScore {
   return {
     duration, figures: timeline, beat, downbeat: number(pickup, 0, duration),
     rig: compileRig(moves, lines, relight),
+    flight: flight === undefined ? undefined : compileFlight(flight, duration),
   };
 }
 
@@ -119,9 +153,11 @@ export function cueAt(score: ChoreoScore, time: number) {
   const beat = (time - score.downbeat) / score.beat;
   // A snap cue opens the shutters on the downbeat. The motors still have to travel.
   const fade = figure.hit ? 1 : smooth(clamp(u / .72));
-  // A split accelerates into the next count. Each head eases to rest in
-  // fixture(), ready for the simultaneous intensity cut on the landing.
-  const travel = figure.pattern === 'split' ? u * u : smooth(clamp(u / (figure.hit ? .34 : .88)));
-  return { figure, previous, beat, u, fade, travel, time, rig: score.rig(beat, time) };
+  // Cut directly between the folded and open beams. The trusses keep
+  // travelling on their own clock, even across a shutter change.
+  const cut = figure.hit && (figure.pattern === 'split' || figure.pattern === 'drift' || previous.pattern === 'drift');
+  const travel = cut ? 1 : smooth(clamp(u / (figure.hit ? .34 : .88)));
+  const elapsedBeats = (time - figure.start) / score.beat;
+  return { figure, previous, beat, elapsedBeats, u, fade, travel, time, flight: score.flight, rig: score.rig(beat, time) };
 }
 export type Cue = ReturnType<typeof cueAt>;
