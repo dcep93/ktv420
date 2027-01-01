@@ -6,7 +6,7 @@ import { combinedVisualizers, isCombinedVisualizer } from '../stems/player/visua
 import { supportsVisualizer, visualizerForSong, visualizerOptions } from '../stems/player/visualizerOptions';
 import { drawChoreo, paintChoreo, resetChoreo } from '../stems/player/visuals/choreo/render';
 import { registeredChoreo } from '../stems/player/visuals/choreo/registry';
-import { stage } from '../stems/player/visuals/choreo/stage';
+import { floor, stage } from '../stems/player/visuals/choreo/stage';
 import { skins, venueArt, type SkinId } from '../stems/player/visuals/choreo/skins';
 import { validSnapshot } from './recording';
 
@@ -426,6 +426,37 @@ test('each venue has a distinct, repeatable backdrop independent of the performa
   for (const [i, { id }] of skins.entries()) {
     for (const other of shots.slice(0, i)) assert.notDeepEqual(shots[i], other, id);
     assert.deepEqual(backdrop(id), shots[i], id);
+  }
+});
+
+test('both shorelines stay above the floor lights in portrait, Watch and the wide mixer', t => {
+  for (const skin of ['echo', 'nova'] as const) {
+    for (const [iw, ih, horizon, widths] of [
+      [941, 1672, skin === 'echo' ? 1370 : 1394, [462, 830]],
+      [1774, 887, skin === 'echo' ? 731 : 743, [1300, 1778, 5000]],
+    ] as const) {
+      const plate = { naturalWidth: iw, naturalHeight: ih } as HTMLImageElement;
+      t.mock.method(venueArt(skin, iw / ih), 'read', () => plate);
+      for (const width of widths) {
+        const s = surface(width, 1000);
+        let coverage = 0;
+        const ctx = new Proxy(s.canvas.getContext('2d')!, {
+          get(target, key) {
+            if (key === 'drawImage') return (_: HTMLImageElement, ...rect: number[]) => {
+              const [, y, , height, x, top, span, size] = rect;
+              if (y > horizon || y + height <= horizon) return;
+              const shore = top + (horizon - y) * size / height;
+              assert.ok(shore < floor - 15 && shore > floor - 40);
+              assert.ok(Math.abs(x - coverage) < .001);
+              coverage += span;
+            };
+            return Reflect.get(target, key);
+          },
+        });
+        stage(ctx, width, skin);
+        assert.ok(Math.abs(coverage - width) < .001);
+      }
+    }
   }
 });
 

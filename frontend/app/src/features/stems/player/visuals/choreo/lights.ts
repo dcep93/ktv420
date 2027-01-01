@@ -8,6 +8,17 @@ import { skins, type SkinId } from './skins';
 
 type Brush = CanvasRenderingContext2D;
 
+// A fixed surface for both water venues. Close ripples are wider and
+// farther apart. Sample each crest at the beam's position as it pans.
+const ripples = Array.from({ length: 24 }, (_, i) => {
+  const depth = ((i + seed(i)) / 24) ** 1.38;
+  return {
+    depth, phase: tau * seed(83 + i), frequency: 9 + 21 * seed(i + 47),
+    length: (.11 + .39 * seed(i + 32)) * (.66 + depth),
+    glint: (.32 + .48 * seed(i + 64)) * (1 - depth),
+  };
+});
+
 function lens(c: Brush, x: number, y: number, size: number, tint: string, light: number) {
   if (light < .009) return;
   pool(c, x, y, size * 8, size * 7, tint, light * .76);
@@ -84,7 +95,10 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   const { phase, cue, pan, breath, bass, other, vocals, rig, climax } = s;
   const power = s.power * rig;
   const ambient = rig * (cue.figure.wipe ? 1 - smooth(clamp(cue.u / .86)) : 1);
-  c.fillStyle = 'rgba(1, 1, 10, ' + (.08 + (1 - ambient) * .61 + ambient * (1 - s.wash) * .46) + ')';
+  // Keep the unlit shoreline readable during quiet cues. Blackouts still
+  // bring the entire scene down to the same level as the other venues.
+  const shade = skin === 'nova' ? .22 : skin === 'echo' ? .34 : .46;
+  c.fillStyle = 'rgba(1, 1, 10, ' + (.08 + (1 - ambient) * .61 + ambient * (1 - s.wash) * shade) + ')';
   c.fillRect(0, 0, w, 1000);
   const { gelFrom, figure, gelFade: fade } = cue;
   const house = skins.find(item => item.id === skin)!.colors;
@@ -107,14 +121,18 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   function landing(x: number, tint: string, level: number, width: number) {
     pool(c, x, waterline, width * 1.4, 12, tint, level);
     pool(c, x, waterline, width * .66, water ? 198 : 47, tint, level * .53);
-    if (!water || level < .05) return;
+    if (!water || level < .003) return;
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.fillStyle = tint;
-    for (let j = 0; j < 22; j++) {
-      const v = (j + seed(j)) / 22;
-      c.globalAlpha = clamp(level * (1 - v) * .54);
-      c.fillRect(x + width * (seed(j * 13 + 1) - .64), floor + v * 212, width * (.08 + .51 * seed(j + 3)), 1 + v * 3);
+    for (const ripple of ripples) {
+      const { depth, phase, frequency, length, glint } = ripple;
+      const wave = (x - mid) / span * frequency + phase;
+      const crest = Math.sin(wave);
+      const left = x + width * (crest * (.12 + .47 * depth) - length / 2);
+      const y = floor + depth * (1000 - floor) + (1 + 6 * depth) * Math.cos(wave);
+      c.globalAlpha = clamp(level * glint * (1 - .46 * crest ** 2));
+      c.fillRect(left, y, width * length, 1 + depth * 3);
     }
     c.restore();
   }

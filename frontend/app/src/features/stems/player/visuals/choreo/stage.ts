@@ -9,22 +9,30 @@ export function layout(w: number, skin: SkinId) {
   return { water, span, mid: w / 2, unit: Math.min(1000, w / 1.36) };
 }
 
-// Frame each wing at its native aspect ratio. Let the empty sky between
-// them take up the extra width of a wide mixer, keeping the wheel round.
-function panorama(c: Brush, w: number, plate: HTMLImageElement) {
+// Keep the wings in proportion and let the open sky take up the extra
+// width of a wide mixer. The lake horizons sit just behind the fixtures.
+function panorama(c: Brush, w: number, plate: HTMLImageElement, skin: SkinId) {
   const { naturalWidth: iw, naturalHeight: ih } = plate;
-  const cut = Math.round(iw * .28);
+  const horizon = skin === 'echo' ? .822 : skin === 'nova' ? .836 : undefined;
+  const cut = Math.round(iw * (horizon && iw < ih ? .355 : .28));
   const edge = Math.min(1000 * cut / ih, w * .36);
-  c.drawImage(plate, 0, 0, cut, ih, 0, 0, edge, 1000);
-  c.drawImage(plate, cut, 0, iw - 2 * cut, ih, edge, 0, w - 2 * edge, 1000);
-  c.drawImage(plate, iw - cut, 0, cut, ih, w - edge, 0, edge, 1000);
+  function strip(y: number, height: number, top: number, size: number) {
+    c.drawImage(plate, 0, y, cut, height, 0, top, edge, size);
+    c.drawImage(plate, cut, y, iw - 2 * cut, height, edge, top, w - 2 * edge, size);
+    c.drawImage(plate, iw - cut, y, cut, height, w - edge, top, edge, size);
+  }
+  if (!horizon) return strip(0, ih, 0, 1000);
+  const shore = Math.round(ih * horizon);
+  const water = floor - 26;
+  strip(0, shore, 0, water);
+  strip(shore, ih - shore, water, 1000 - water);
 }
 
 function drawVenue(c: Brush, w: number, skin: SkinId) {
   const plate = venueArt(skin, w / 1000).read();
   c.fillStyle = '#02030a';
   c.fillRect(0, 0, w, 1000);
-  if (plate && skin !== 'blaze') return panorama(c, w, plate);
+  if (plate && skin !== 'blaze') return panorama(c, w, plate, skin);
 
   // The Fox has an open proscenium. Its bare stage also provides a usable
   // venue if an image request fails while the show is running.
@@ -44,8 +52,8 @@ function drawVenue(c: Brush, w: number, skin: SkinId) {
 const grades: Record<SkinId, [saturation: number, brightness: number]> = {
   ny26: [.84, .94],
   blaze: [.68, .64],
-  echo: [.83, .88],
-  nova: [.85, .94],
+  echo: [.9, .98],
+  nova: [.95, 1],
   vesper: [.77, .77],
   midnight: [.95, .93],
   redrocks: [.73, .8],
