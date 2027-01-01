@@ -3,7 +3,7 @@ import { clamp, mix, smooth, type Flight } from './score';
 const ease = (value: number) => smooth(clamp(value));
 type Ribbon = { bank: number; lift: number; level: number };
 
-// Each syllable gives the light a new upward impulse. A parabola between
+// Only the words marked in the score give the lamp an impulse. A parabola between
 // successive resting heights makes it slow, crest and fall under gravity.
 // Evaluating the arc directly keeps even the shortest pickup seekable.
 function heightAt({ words, layers }: Flight, time: number) {
@@ -20,16 +20,19 @@ export function flightAt(track: Flight | undefined, time: number, voice: number,
   if (!track || !enabled || time < track.start || time >= track.end) return;
   const { start, words, pair, layers, end } = track;
   const ribbons: Ribbon[] = [];
-  // Hand off to the center mover on the outermost house-left truss.
-  // The other beams use the next two bars in towards center stage.
-  const amount = ease((time - start) / (words[0].time - start)) * ease((end - time) / .24);
-  const level = .47 + .15 * voice;
+  // Slide the row left with the verse's left-hand lamp still lit. Let it
+  // drift home through the three lifts, independent of the word impulses.
+  const travel = ease((time - start) / (words[0].time - start));
+  const carriage = -.23 * travel * ease((end - time) / (end - layers[0].time));
+  // Close the flying lamps before the middle one points down for the drums.
+  const amount = travel * ease((end - time) / .15);
+  const level = (.295 + .055 * voice) * ease((end - time - .15) / .19);
   if (time < layers[0].time) {
     const lift = heightAt(track, time);
-    ribbons.push({ bank: -3, lift, level });
+    ribbons.push({ bank: -1, lift, level });
     if (time >= pair) {
       const envelope = ease((time - pair) / .12) * ease((layers[0].time - time) / .36);
-      ribbons.push({ bank: -2, lift, level: level * envelope });
+      ribbons.push({ bank: 0, lift, level: level * envelope });
     }
   } else {
     // Add a bar per repetition. Old beams catch a smaller,
@@ -47,8 +50,8 @@ export function flightAt(track: Flight | undefined, time: number, voice: number,
         lift += impulse * (rise - .78 * smooth(down));
       }
       const enter = i ? ease((time - layer.time) / .14) : 1;
-      ribbons.push({ bank: -3 + i, lift, level: level * enter });
+      ribbons.push({ bank: -1 + i, lift, level: level * enter });
     }
   }
-  return { ribbons, amount };
+  return { ribbons, amount, carriage, travel };
 }

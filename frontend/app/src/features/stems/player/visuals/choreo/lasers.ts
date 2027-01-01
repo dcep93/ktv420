@@ -31,12 +31,12 @@ const moves: [beat: number, left: Pose, right: Pose, center: Pose][] = [
   [36,  [.01, .45, 1],    [-.01, .45, 1],    [0, 0, 0]],
   [39,  [-.25, .19, .87], [.25, .19, .87],   [0, 0, 0]],
   [40,  [0, .15, 1],      [0, .15, 1],       [0, 0, 0]],
-  [43,  [.04, 0, .85],    [.04, 0, .85],     [0, 0, 0]],
-  [44,  [.04, 0, 0],      [.04, 0, 0],       [0, 0, 0]],
-  [44.25, [.04, 0, 0],    [.04, 0, 0],       [0, 0, 0]],
+  [43,  [0, 0, .85],      [0, 0, .85],       [0, 0, 0]],
+  [44,  [0, 0, 0],        [0, 0, 0],         [0, 0, 0]],
+  [44.25, [0, 0, 0],      [0, 0, 0],         [0, 0, 0]],
 ];
 
-export function lasersAt(beat: number | undefined, strike: number, other: number) {
+export function lasersAt(beat: number | undefined, drums: number, other: number) {
   if (beat === undefined || beat <= moves[0][0]) return;
   const index = moves.findIndex(row => row[0] > beat);
   if (index < 0) return;
@@ -48,16 +48,20 @@ export function lasersAt(beat: number | undefined, strike: number, other: number
   const left = mixColor(mixColor('#12ffb6', '#5880ff', violet), '#ff328d', rose);
   const right = mixColor(mixColor('#16caff', '#c25bff', violet), '#ff693c', rose);
   const phase = beat * tau / 4;
+  // Only the quarter-note grid opens the accent. Hold for about 40 ms,
+  // then release before the first sixteenth, even on a busy drum fill.
+  const count = Math.floor(beat + 1e-9);
+  const pulse = count < 0 ? 0 : clamp(drums * 4) * (1 - smooth(clamp((beat - count - .06) / .18)));
   const fans: Fan[] = [];
   function add(channel: 1 | 2 | 3, bank: number, tint: string) {
     const from = a[channel], to = b[channel];
     const level = mix(from[2], to[2], u);
     if (level < .001) return;
-    // Alternate the stronger glint between the banks on successive beats.
-    const turn = .5 + .5 * Math.cos(2 * phase + (bank > 0 ? Math.PI : 0));
+    // Both banks mark the count. Trade the lead while the fans cross.
+    const lead = count % 2 ? bank >= 0 : bank <= 0;
     fans.push({ bank, tint, aim: mix(from[0], to[0], u), width: mix(from[1], to[1], u),
-      level: level * (.82 + .18 * other),
-      scan: Math.cos(phase + bank * tau / 8), accent: strike * (.24 + .76 * turn) });
+      level: level * (.91 + .09 * other),
+      scan: Math.cos(phase + bank * tau / 8), accent: pulse * (lead ? 1 : .68) });
   }
   add(1, -2, mixColor(left, '#ffae38', gold));
   add(2, 2, mixColor(right, '#ffdb74', gold));
@@ -86,7 +90,7 @@ export function paintLaser(c: CanvasRenderingContext2D, fan: Fan, x: number, y: 
   sheet.addColorStop(0, tint);
   sheet.addColorStop(1, tint + '22');
   c.fillStyle = sheet;
-  c.globalAlpha = level * (.13 + .12 * bass);
+  c.globalAlpha = level * (.15 + .05 * bass + .06 * accent);
   c.fill();
   const segment = (u: number) => {
     c.moveTo(x, y);
@@ -111,12 +115,11 @@ export function paintLaser(c: CanvasRenderingContext2D, fan: Fan, x: number, y: 
     }
     stroke(tint, core * 6, strength * .07);
     stroke(tint, core * 2.5, strength * .21);
-    stroke(tint, core, strength * .79);
+    stroke(tint, core, strength * (.74 + .15 * accent));
   }
   comb(5, open);
   comb(4, smooth(clamp((width - .055) / .12)));
-  // A brighter scan travels through each sheet over two beats. Percussion
-  // catches this ray alone, never steering the motors or flashing the room.
+  // The scan carries the brightest catch without steering the motors.
   c.beginPath();
   segment(0);
   stroke(tint, core * 3.5, .3);

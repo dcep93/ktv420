@@ -2,7 +2,15 @@ import { clamp, mix, smooth, tau, type Cue, type Figure, type Levels } from './s
 import { flightAt } from './flight';
 import { lasersAt } from './lasers';
 
-export type Articulation = { attack?: number; phrase?: number; vocalsEnabled?: boolean };
+export type Articulation = { attack?: number; vocalsEnabled?: boolean; floor?: Levels };
+
+// Each source closes at its own position. Leave a short pocket of darkness
+// before the surprise return. The moving steel continues through the cut.
+export function shutter(cue: Cue, x: number) {
+  if (!cue.figure.wipe) return 1;
+  const start = .72 * clamp(.5 + x / 1.04);
+  return 1 - smooth(clamp((cue.u - start) / .14));
+}
 
 // Each entrance has a definite attack and takes one beat to finish opening.
 function fadeUp(age: number) {
@@ -43,7 +51,6 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
     clamp(value * mix(previous.response[key], figure.response[key], fade));
   const drums = gain('drums'), bass = gain('bass'), other = gain('other');
   const vocals = clamp((gain('vocals') - .05) / .95);
-  const phrase = smooth(clamp((gain('vocals', live?.phrase) - .035) / .8));
   const phase = beat * tau;
   const breath = .5 - .5 * Math.cos(phase / 16);
   const quarter = Math.exp(-12 * (beat - Math.floor(beat)));
@@ -60,20 +67,21 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   // In a held passage only the start of a bar gets a soft pulse. Written
   // hits take over both triggers so a quieter attack cannot re-open them.
   const written = shutterPulse(cue.time, figure.shutters);
-  // Pass the last pickup to the center truss. Close the automatic deck
-  // fan just before the handoff so it cannot follow the voice into blue.
+  // The center truss doubles the last pickup. Close the automatic deck
+  // fan just before it so it cannot follow the voice into blue.
   const voiceHit = clamp(gain('vocals') * 6);
   const footlights = (shutterPulse(cue.time, figure.footlights) ?? 0) * voiceHit;
   const overhead = (shutterPulse(cue.time, figure.overhead) ?? 0) * voiceHit;
   const handoff = figure.overhead?.[0];
-  const flight = flightAt(cue.flight, cue.time, gain('vocals'), gain('vocals', 1) > 0 && (live?.vocalsEnabled ?? levels.vocals > 0));
+  const voiceOn = gain('vocals', 1) > 0 && (live?.vocalsEnabled ?? levels.vocals > 0);
+  const flight = flightAt(cue.flight, cue.time, gain('vocals'), voiceOn);
   const bar = Math.exp(-4 * (beat - 4 * Math.floor(beat / 4)));
   const strike = written === undefined
     ? (1 - pulsed) * mix(reactive, Math.min(.16, .32 * drums * bar), still)
     : written * clamp(drums * 6) * mix(1, .14, still);
   const step = Math.floor(beat * 4);
   const power = mix(previous.power, figure.power, fade);
-  const lasers = lasersAt(cue.laserBeat, strike, other);
+  const lasers = lasersAt(cue.laserBeat, drums, other);
   // Douse the broad cones and voice fan before the first laser draws in.
   const house = 1 - (lasers?.amount ?? 0);
   const fan = house * (handoff === undefined ? 1 : smooth(clamp((handoff - cue.time) / .18)));
@@ -86,20 +94,30 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const wash = reveal(reach, .22, .62);
   const pan = mix(previous.pan, figure.pan, travel);
   const climax = smooth(clamp((power - .87) / .13)) * reveal(reach, .92);
+  // Floor motors follow continuous paths, even when a hit cuts between
+  // two dimmer settings. No live level or drum detection steers a motor.
+  const glide = smooth(clamp((cue.time - figure.start) / Math.min(1.1, figure.duration)));
+  const floorLevels = live?.floor ?? levels;
+  const floor = {
+    power: mix(previous.power, figure.power, glide),
+    reach: mix(previous.reach, figure.reach, glide),
+    bass: gain('bass', floorLevels.bass), other: gain('other', floorLevels.other),
+    drums: gain('drums', floorLevels.drums), vocals: gain('vocals', floorLevels.vocals),
+    voiceOn,
+  };
   // Quiet middle notes still get a full entrance. Only muting the backing
   // stem silences the written figure, not a dip between successive attacks.
   const bells = figure.bells && other > 0
     ? { bank: figure.bells.bank, age: beat - figure.bells.beat } : undefined;
   return { cue, power, rig, reach, regularReach, pairReach, wings, wash, pan, phase, breath, pulse, pulsed, step, strike, footlights,
-    vocals, phrase, bass, other, climax, still, drift, bells, flight, overhead, fan, lasers };
+    vocals, bass, other, climax, still, drift, bells, flight, overhead, fan, lasers, floor };
 }
 export type Lighting = ReturnType<typeof lighting>;
 
 export function fixtureGel(s: Lighting, bank: number, lamp: number) {
-  if (lamp === 0 && s.flight?.ribbons.some(r => r.bank === bank)) return -bank - 1;
   if (s.bells?.bank === bank) return 0;
   // On the vocal entrance, flank the pale center with matching lavender.
-  if (bank === 0 && Math.abs(lamp) === 1 && s.cue.figure.color === 'lilac') return 1;
+  if (bank === 0 && Math.abs(lamp) === 1 && (s.cue.figure.color === 'lilac' || s.cue.figure.color === 'seaglass')) return 1;
   const gel = Math.abs(bank) === 3 ? 0 : bank === 0 ? 2 : 1;
   return lamp === 0 || (Math.abs(bank) + Math.abs(lamp)) % 2 ? gel : Math.max(0, gel - 1);
 }
@@ -142,7 +160,7 @@ function pose(pattern: Figure['pattern'], b: number, i: number, s: Lighting) {
   }
 }
 
-export function fixture(s: Lighting, bank: number, lamp: number) {
+export function fixture(s: Lighting, bank: number, lamp: number, deckBelowLens = 766) {
   const { cue, phase, pan, strike, power, vocals, other, breath, rig, step, still } = s;
   const a = pose(cue.previous.pattern, bank, lamp, s);
   const b = pose(cue.figure.pattern, bank, lamp, s);
@@ -182,7 +200,6 @@ export function fixture(s: Lighting, bank: number, lamp: number) {
     x: bank * .135 + lamp * .024,
     y: mix(start[0], end[0], motor),
     tilt: mix(start[1], end[1], motor) * Math.PI / 180,
-    drop: 0,
     aim: mix(aim, lamp * .034 + .022 * Math.sin(phase / 16), focus),
     width: bell ? .34 : mix(a.zoom, b.zoom, travel) * (.74 + .38 * note + .22 * breath + .45 * focus + swell),
     strength: rig * (active * lampGain * (mix(beam, held, still) + s.pulse) + .38 * bell),
@@ -194,39 +211,62 @@ export function fixture(s: Lighting, bank: number, lamp: number) {
     head.width = mix(head.width, target.zoom * (.74 + .38 * note + .22 * breath), cue.split);
   }
   if (s.flight) {
-    const { amount, ribbons } = s.flight;
+    const { amount, ribbons, carriage, travel } = s.flight;
+    head.x += carriage;
     head.strength *= 1 - amount;
     head.strip *= 1 - amount;
     const ribbon = lamp === 0 && ribbons.find(r => r.bank === bank);
-    if (ribbon) {
-      // Pitch from the moving lens down towards house right. Scaling the
-      // drop by the horizontal throw keeps the two planes parallel.
-      head.aim = .5;
-      head.drop = (head.aim - head.x) * Math.max(120, 540 - ribbon.lift);
-      head.width = 1.15 + ribbon.lift / 480;
-      head.strength = ribbon.level * amount;
-      head.strip = .19 * head.strength;
+    if (ribbon && ribbon.level > 0) {
+      // Aim the same moving head past house right. Parallel shafts share
+      // a slope even when their winches hang at different heights.
+      const slope = Math.max(190, 655 - ribbon.lift);
+      const target = head.x + (deckBelowLens - head.y) / slope;
+      head.aim = mix(head.aim, target, travel);
+      head.strength += ribbon.level * amount;
+      head.strip += .075 * ribbon.level * amount;
     }
   }
+  const gate = shutter(cue, head.x);
+  head.strength *= gate;
+  head.strip *= gate;
   return head;
 }
 
-// A warm center fan. The slower phrase controls its reach, the fast
-// syllable envelope lights individual blades. All pivots stay on deck.
+// The last two lasers meet at center. Pick up their landing
+// with one amber blade, let two more unfold behind it, then gather again.
+function afterLasers(s: Lighting, index: number, age: number) {
+  const rise = smooth(clamp(age / 2.2));
+  const open = smooth(clamp((age - 6) / 4)) * smooth(clamp((16 - age) / 4));
+  const turn = Math.sin(age * tau / 16);
+  const intensity = index === 0 ? .92 + .23 * rise : Math.abs(index) === 1 ? .76 * open : 0;
+  return {
+    x: index * .116 / 6,
+    aim: .115 * turn + index * .165 * open,
+    y: 560 - rise * (370 + 64 * turn) + Math.abs(index) * 46,
+    width: 1.32 + .53 * rise,
+    strength: s.floor.voiceOn ? s.fan * intensity * (.84 + .35 * s.floor.vocals) : 0,
+  };
+}
+
 export function vocalHead(s: Lighting, index: number) {
+  const bridge = s.cue.laserBeat;
+  if (bridge !== undefined && bridge >= 44 && bridge < 64) return afterLasers(s, index, bridge - 44);
   const u = index / 6, edge = Math.abs(u);
   // Stacked backing voices can sustain through line breaks. Close the
   // outer blades on the handoff so the next phrase has room to unfurl.
-  const { sweep, arc } = s.cue.rig;
-  const lift = mix(s.phrase, .32 + .44 * arc, s.pulsed);
-  const spread = .065 + (.17 + .19 * s.power) * lift * (.56 + .44 * arc);
-  const open = clamp((s.vocals * .76 + s.phrase * .36 - edge * .37) * 2.1);
+  const { sweep } = s.cue.rig;
+  const arc = s.cue.rig.arc ** 2;
+  const lift = .46 + .23 * s.breath + .23 * arc;
+  const spread = .065 + (.17 + .19 * s.floor.power) * lift * (.56 + .44 * arc);
+  const voice = clamp(s.floor.vocals * 1.25);
+  const open = smooth(clamp((voice - edge * .24) * 2.3));
   return {
     x: u * .116,
     aim: u * spread + .145 * sweep * (1 - edge * .36),
     y: 590 - 480 * lift + 129 * edge ** 2 + 117 * (1 - arc) * edge,
-    strength: s.fan * (1 - s.still) * reveal(s.reach, .13 + .12 * Math.abs(index)) *
-      open * s.vocals * (1.42 - .27 * edge) * (.68 + .32 * arc) * clamp(s.power * 12) * (1 - .34 * s.pulsed),
+    width: 1,
+    strength: shutter(s.cue, u * .116) * s.fan * (1 - s.still) * reveal(s.reach, .13 + .12 * Math.abs(index)) *
+      open * voice * (1.42 - .27 * edge) * (.68 + .32 * arc) * clamp(s.power * 12) * (1 - .34 * s.pulsed),
   };
 }
 
@@ -239,7 +279,7 @@ export function sideHead(s: Lighting, side: number, index: number) {
     x: side * .519, y,
     aim: side * (.04 + .42 * swing - .19 * u) + .17 * s.pan,
     top: 65 + 295 * u + 94 * Math.cos(s.phase / 12 + u),
-    strength: reveal(s.reach, .62 + .07 * (4 - index)) * s.rig *
+    strength: shutter(s.cue, side * .519) * reveal(s.reach, .62 + .07 * (4 - index)) * s.rig *
       (s.power * (.24 + .63 * s.other) * (.5 + .5 * Math.cos(s.phase / 4 - index)) +
       s.strike * (Math.floor(s.step / 2) % 2 === (side > 0 ? 1 : 0) ? .84 : .04)),
   };
@@ -247,9 +287,10 @@ export function sideHead(s: Lighting, side: number, index: number) {
 
 export function deckHead(s: Lighting, index: number) {
   const edge = Math.abs(index) / 12;
+  const gate = shutter(s.cue, index / 12 * .42);
   return {
-    back: reveal(s.reach, .31 + .6 * edge),
-    lip: reveal(s.reach, .51 + .42 * edge),
-    water: reveal(s.reach, .62 + .3 * edge),
+    back: gate * reveal(s.reach, .31 + .6 * edge),
+    lip: gate * reveal(s.reach, .51 + .42 * edge),
+    water: gate * reveal(s.reach, .62 + .3 * edge),
   };
 }

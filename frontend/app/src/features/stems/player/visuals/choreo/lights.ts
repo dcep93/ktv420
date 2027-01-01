@@ -1,6 +1,6 @@
 import { beam, pool, stageHaze } from '../stageLight';
 import { seed } from '../stemScene';
-import { deckHead, fixture, fixtureGel, sideHead, vocalHead, type Lighting } from './motion';
+import { deckHead, fixture, fixtureGel, shutter, sideHead, vocalHead, type Lighting } from './motion';
 import { clamp, mix, mixColor, palettes, smooth, tau } from './score';
 import { paintLaser } from './lasers';
 import { floor, layout } from './stage';
@@ -81,18 +81,19 @@ function housing(c: Brush, x: number, y: number, angle: number, size: number) {
 
 export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   const { mid, span, unit, water } = layout(w, skin);
-  const { phase, cue, pan, breath, bass, strike, other, vocals, rig, climax, step } = s;
+  const { phase, cue, pan, breath, bass, other, vocals, rig, climax } = s;
   const power = s.power * rig;
-  c.fillStyle = 'rgba(1, 1, 10, ' + (.08 + (1 - rig) * .61 + rig * (1 - s.wash) * .46) + ')';
+  const ambient = rig * (cue.figure.wipe ? 1 - smooth(clamp(cue.u / .86)) : 1);
+  c.fillStyle = 'rgba(1, 1, 10, ' + (.08 + (1 - ambient) * .61 + ambient * (1 - s.wash) * .46) + ')';
   c.fillRect(0, 0, w, 1000);
-  const { previous, figure, fade } = cue;
+  const { gelFrom, figure, gelFade: fade } = cue;
   const house = skins.find(item => item.id === skin)!.colors;
-  const old = palettes[previous.color], next = palettes[figure.color];
+  const old = palettes[gelFrom], next = palettes[figure.color];
   // Crossfade two physical gels. Only fixed palette entries reach Rock Show's
   // cached beam textures, even when scrubbing through a long dissolve.
   function shaft(x: number, y: number, end: number, bottom: number, width: number, gel: number, level: number, fadeOut = bottom < y) {
-    if (old !== next && fade < 1) beam(c, x, y, end, bottom, width, old[gel], level * (1 - fade), fadeOut);
-    beam(c, x, y, end, bottom, width, next[gel], level * (old === next ? 1 : fade), fadeOut);
+    if (old[gel] !== next[gel] && fade < 1) beam(c, x, y, end, bottom, width, old[gel], level * (1 - fade), fadeOut);
+    beam(c, x, y, end, bottom, width, next[gel], level * (old[gel] === next[gel] ? 1 : fade), fadeOut);
   }
   const colors = next.map((color, i) => {
     if (old === next || fade === 1) return color;
@@ -100,6 +101,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   });
   const spread = Math.min(span * .076, 97);
   const wide = smooth(clamp((s.power - .25) / .54)) * rig * s.wings;
+  const aperture = smooth(clamp((s.floor.power - .25) / .54)) * smooth(clamp((s.floor.reach - .62) / .34));
   const swell = power * (.64 + .36 * breath) * s.wash;
   const waterline = water ? floor : 836;
   function landing(x: number, tint: string, level: number, width: number) {
@@ -118,16 +120,16 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   }
 
   for (const side of [-1, 1]) {
-    pool(c, mid + side * span * .31, floor - 79, span * .35, 460, colors[0], swell * (.18 + .46 * bass));
-    pool(c, mid + side * span * .47, 420, span * .21, 540, house[0], wide * (.11 + .23 * other));
+    pool(c, mid + side * span * .31, floor - 79, span * .35, 460, colors[0], shutter(cue, side * .31) * swell * (.18 + .46 * bass));
+    pool(c, mid + side * span * .47, 420, span * .21, 540, house[0], shutter(cue, side * .47) * wide * (.11 + .23 * other));
   }
-  pool(c, mid + pan * span * .24, floor - 110, span * .4, 375, colors[1], swell * (.12 + .22 * vocals));
+  pool(c, mid + pan * span * .24, floor - 110, span * .4, 375, colors[1], shutter(cue, 0) * swell * (.12 + .22 * vocals));
 
   // Fixed side booms. The housings pivot, but their anchors never fly.
   for (const side of [-1, 1]) {
     if (!s.wings) continue;
     c.save();
-    c.globalAlpha = s.wings;
+    c.globalAlpha = s.wings * shutter(cue, side * .519);
     const rail = mid + side * span * .519;
     c.fillStyle = '#111122';
     c.fillRect(rail - .009 * unit, 409, .018 * unit, floor - 409);
@@ -151,40 +153,40 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     for (let j = 0; j < 11; j++) {
       const u = j / 10;
       const x = mid + side * span * (.463 - .094 * u);
-      const end = mid + side * span * (.6 - u * (.38 + .52 * breath + .24 * wide) + .09 * pan);
+      const end = mid + side * span * (.6 - u * (.38 + .52 * breath + .24 * aperture) + .09 * pan);
       const ridge = .5 + .5 * Math.cos(phase / 4 - j * .82);
-      const level = rig * (.1 * s.wings + .9 * wide) * (.11 + 1.05 * bass) * (.22 + .78 * ridge);
+      const level = shutter(cue, side * (.463 - .094 * u)) * rig * (.1 * s.wings + .9 * wide) *
+        (.11 + 1.05 * s.floor.bass) * (.22 + .78 * ridge);
       const gel = j % 4 ? 0 : 1;
-      shaft(x, floor, end, 262 - 309 * wide, spread * (.37 + .37 * bass), gel, level);
+      shaft(x, floor, end, 262 - 309 * aperture, spread * (.44 + .19 * breath), gel, level);
       lens(c, x, floor, unit * .006, colors[gel], level);
     }
-    landing(mid + side * span * .414, colors[0], rig * (.15 * s.wings + wide) * (.26 + bass), spread * 1.1);
+    landing(mid + side * span * .414, colors[0], shutter(cue, side * .414) * rig * (.15 * s.wings + wide) * (.26 + s.floor.bass), spread * 1.1);
   }
 
-  // Switch shutters in banks on the sixteenth grid. An attack illuminates
-  // a short, high-contrast section of the deck, never the whole screen.
-  const hit = rig * strike;
+  // A travelling swell replaces the random-looking sixteenth-note banks.
+  // Only the explicitly scored vocal pickups below flash from the deck.
+  const beat = .5 + .5 * Math.cos(phase);
+  const swellLevel = rig * s.floor.drums * (.34 + .38 * beat);
   for (let j = -12; j <= 12; j++) {
     const deck = deckHead(s, j);
     const u = j / 12, x = mid + span * u * .42;
     const running = .5 + .5 * Math.cos(phase / 2 - Math.abs(j) * .91);
-    const group = Math.floor(Math.abs(j) / 3) % 4;
-    const primary = (group + Math.floor(step / 2)) % 2 === 0;
-    const flash = deck.back * hit * (primary ? 1.35 : .07);
+    const level = deck.back * swellLevel * (.22 + .78 * running);
     const end = mid + span * (u * (.3 + .28 * breath) + pan * .2);
     const gel = j % 3 === 0 ? 2 : 1;
-    shaft(x, floor, end, 587 - 158 * running - 145 * wide, spread * .55, gel, flash);
-    lens(c, x, floor, unit * .009, colors[gel], flash);
+    shaft(x, floor, end, 587 - 158 * running - 145 * aperture, spread * .55, gel, level);
+    lens(c, x, floor, unit * .009, colors[gel], level);
     if (climax > 0) {
       const spreadX = .56 + .24 * breath;
       shaft(mid + span * u * .18, floor, mid + span * u * spreadX, -50, spread * .31, j % 2 ? 1 : 0,
-        rig * climax * (.36 + .38 * running + .18 * strike));
+        shutter(cue, u * .18) * rig * climax * (.36 + .38 * running + .18 * swellLevel));
     }
     // Dotted arches of light rise from the lagoon. Their reflections share
     // the same fixed ripple positions as the overhead lamps.
     if (skin === 'echo' && j % 2 === 0 && deck.water) {
-      const height = (94 + 365 * wide + 82 * bass) * (.53 + .47 * running);
-      const intensity = deck.water * power * (.22 + .53 * strike + .33 * other);
+      const height = (94 + 365 * aperture + 82 * breath) * (.53 + .47 * running);
+      const intensity = deck.water * power * (.22 + .53 * swellLevel + .33 * s.floor.other);
       const tint = house[(Math.abs(j) / 2) % 3];
       c.save();
       c.globalCompositeOperation = 'lighter';
@@ -211,7 +213,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
       landing(px, tint, glow * .44, spread * .44);
     }
     const white = j % 3 === 0 ? '#fff3da' : house[2];
-    const punch = deck.lip * hit * ((group + step) % 4 === 0 ? 1.6 : primary ? .55 : .08);
+    const punch = deck.lip * swellLevel * (.18 + .82 * running);
     lens(c, px, lip, unit * .008, white, punch);
     c.save();
     c.globalAlpha = clamp(punch * 1.42);
@@ -226,7 +228,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   for (let i = -6; i <= 6; i++) {
     const head = vocalHead(s, i);
     const start = mid + span * head.x, end = mid + span * head.aim;
-    const blade = spread * (.37 + .23 * s.phrase);
+    const blade = spread * (.46 + .12 * breath) * head.width;
     const level = head.strength * (1 - .4 * power) * (i % 2 ? .68 : 1);
     beam(c, start, floor, end, head.y, blade * 1.31, gold, level * .55, true);
     beam(c, start, floor, end, head.y, blade * .32, ivory, level * .83, true);
@@ -239,14 +241,15 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   // Project every housing from its own rigid bar. In panoramic mixer
   // strips, foreshorten vertical rotation to keep the ends in the frame.
   for (let b = -3; b <= 3; b++) {
-    const center = fixture(s, b, 0);
+    const center = fixture(s, b, 0, waterline - unit * .022);
     const x = mid + span * center.x;
     const tilt = center.tilt * Math.min(1, 1700 / span);
     const gel = fixtureGel(s, b, 0);
     const laser = s.lasers?.fans.find(fan => fan.bank === b);
     c.save();
     // Let the lenses and LED strip flash without blinking the steel and cables.
-    let heldBar = b === 0 ? .56 * (1 - s.drift) * (1 - (s.flight?.amount ?? 0)) : Math.min(.46, center.strength * 1.6);
+    let heldBar = Math.min(.46, center.strength * 1.6);
+    if (b === 0) heldBar = mix(.56 * (1 - s.drift), heldBar, s.flight?.amount ?? 0);
     if (s.bells?.bank === b) {
       heldBar = .32 * smooth(clamp(Math.min(s.bells.age - .5, 4 - s.bells.age) * 3));
     }
@@ -272,24 +275,11 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
       const end = mid + span * head.aim;
       const channel = i === 0 ? gel : fixtureGel(s, b, i);
       const tint = colors[channel];
-      const drop = head.drop || waterline - top;
-      const angle = Math.atan2(origin - end, drop);
+      const angle = Math.atan2(origin - end, waterline - top);
       if (head.strength > .003) housing(c, origin, top, angle, unit * .011);
       const level = head.strength * (1 - .23 * wide);
-      if (head.drop) {
-        // Flight travels through the haze. Rotate both the core and
-        // spill around the same truss lens and let them fade in the air.
-        const length = Math.hypot(end - origin, drop);
-        c.save();
-        c.translate(origin, top);
-        c.rotate(angle);
-        shaft(0, 0, 0, length, spread * head.width, channel, level, true);
-        shaft(0, 0, 0, length, spread * .26, channel, level * .67, true);
-        c.restore();
-      } else {
-        shaft(origin, top, end, waterline, spread * head.width * (1 - .28 * wide), channel, level);
-        landing(end, tint, level * .52, spread * head.width * .85);
-      }
+      shaft(origin, top, end, waterline, spread * head.width * (1 - .28 * wide), channel, level);
+      landing(end, tint, level * .52, spread * head.width * .85);
       lens(c, origin, top, unit * .0085, tint, level * 1.06);
       if (i === 0) pool(c, origin, top, span * .11, 145, tint, level * .24);
     }

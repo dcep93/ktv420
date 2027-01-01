@@ -6,7 +6,7 @@ import { backdrop } from './stage';
 import { createMusicalMotion, musicalPulse, updateMusicalMotion, type MusicalMotion } from '../musicalMotion';
 import { stemRole, type StemVoice } from '../stemScene';
 
-const states = new WeakMap<HTMLCanvasElement, { motion: MusicalMotion; enabled: number }>();
+const states = new WeakMap<HTMLCanvasElement, { motion: MusicalMotion; enabled: number; floor: Levels }>();
 
 export function resetChoreo(canvas: HTMLCanvasElement) {
   states.delete(canvas);
@@ -18,12 +18,20 @@ export function drawChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, voices
   // Re-sample the stored stereo envelopes on paused mute/unmute as well as on
   // a seek. MusicalMotion otherwise deliberately freezes while paused.
   if (!cached || (!playing && (cached.enabled !== enabled || cached.motion.lastTime !== time))) {
-    cached = { motion: createMusicalMotion(), enabled };
+    cached = { motion: createMusicalMotion(), enabled, floor: { vocals: 0, drums: 0, bass: 0, other: 0 } };
     states.set(canvas, cached);
   }
-  cached.enabled = enabled;
   const state = cached.motion;
+  const dt = time - state.lastTime;
+  const reset = state.lastTime < 0 || dt < 0 || dt > .5 || cached.enabled !== enabled;
+  cached.enabled = enabled;
   updateMusicalMotion(state, voices, time, playing);
+  // Floor dimmers follow sustained energy. The roof still gets the raw
+  // transients. Reseed on a seek or mute so no old phrase bleeds through.
+  for (const key of ['vocals', 'drums', 'bass', 'other'] as const) {
+    const delta = state.levels[key] - cached.floor[key];
+    cached.floor[key] += delta * (reset ? 1 : 1 - Math.exp(-dt * (delta > 0 ? 5 : 3)));
+  }
   // Open the shutter on the attack frame, even when the next animation
   // frame would arrive after the peak of the short percussion envelope.
   const drums = state.gestures.drums;
@@ -35,7 +43,7 @@ export function drawChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, voices
   paintChoreo(canvas, score, time, {
     ...state.levels,
     vocals: state.vocalLight,
-  }, skin, { attack, phrase: state.levels.vocals, vocalsEnabled });
+  }, skin, { attack, vocalsEnabled, floor: cached.floor });
 }
 
 export function paintChoreo(canvas: HTMLCanvasElement, score: ChoreoScore, time: number, input: Levels, skin: SkinId = defaultSkin, live?: Articulation) {

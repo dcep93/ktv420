@@ -5,6 +5,7 @@ export const patterns = ['still', 'drift', 'solitary', 'duet', 'columns', 'fold'
 export const palettes = {
   polar: ['#2952ff', '#03c9ff', '#8dfffc'],
   lilac: ['#ffe6b4', '#a08bff', '#d9b3ff'],
+  seaglass: ['#ffe6b4', '#a08bff', '#42ffce'],
   moon: ['#9378ff', '#88dbff', '#ffdfaa'],
   orchid: ['#5323ff', '#bc32ff', '#ff7aca'],
   ruby: ['#e50931', '#ff3b19', '#ffac58'],
@@ -21,11 +22,14 @@ export type Figure = {
   duration: number;
   pattern: typeof patterns[number];
   color: keyof typeof palettes;
+  dissolve?: { from: keyof typeof palettes; start: number; duration: number };
+  wipe: boolean;
   power: number;
   reach: number;
   rig: number;
   pan: number;
   hit: boolean;
+  hold?: number;
   pulse?: number;
   doubleTime: boolean;
   shutters?: number[];
@@ -88,12 +92,20 @@ export function compileScore(data: unknown): ChoreoScore {
       if (!patterns.includes(f.pattern as Figure['pattern'])) throw Error('unknown pattern');
       if (typeof f.color !== 'string' || !Object.hasOwn(palettes, f.color)) throw Error('unknown color');
       if (f.hit !== undefined && typeof f.hit !== 'boolean') throw Error('expected a boolean hit');
+      if (f.wipe !== undefined && typeof f.wipe !== 'boolean') throw Error('expected a boolean wipe');
       if (f.doubleTime !== undefined && typeof f.doubleTime !== 'boolean') throw Error('expected a boolean doubleTime');
       const response = f.response === undefined ? {} : object(f.response);
       const start = duration;
       const seconds = number(f.duration, .001, 3600);
+      const hold = f.holdBeats === undefined ? undefined : beat * number(f.holdBeats, 0, Infinity);
+      if (hold !== undefined && (hold >= seconds || f.hit)) throw Error('a hold needs time to fade after it');
       duration = Math.round((duration + seconds) * 1e6) / 1e6;
       const firstBeat = Math.round((start - pickup) / beat);
+      if (index === 0 && f.colorBeats !== undefined) throw Error('a color dissolve needs a previous cue');
+      const dissolve = f.colorBeats === undefined ? undefined : {
+        from: object(figures[index - 1]).color as Figure['color'], start,
+        duration: beat * number(f.colorBeats, .01, Infinity),
+      };
       if (f.bells !== undefined && f.bells !== 'left' && f.bells !== 'right') {
         throw Error('expected left or right bell bank');
       }
@@ -111,7 +123,8 @@ export function compileScore(data: unknown): ChoreoScore {
         });
       }
       return {
-        name: f.name, start, duration: seconds,
+        name: f.name, start, duration: seconds, hold,
+        wipe: f.wipe === true, dissolve,
         pulse: f.pulse === undefined ? undefined : number(f.pulse, 0, 1), doubleTime: f.doubleTime === true,
         shutters: accents(f.shutters), footlights: accents(f.footlights), overhead: accents(f.overhead),
         bells: f.bells ? { bank: (f.bells === 'left' ? -1 : 1) * (f.pattern === 'drift' ? 2 : 1), beat: firstBeat } : undefined,
@@ -128,6 +141,13 @@ export function compileScore(data: unknown): ChoreoScore {
       throw Error(`Choreo figure ${index + 1}: ${error instanceof Error ? error.message : error}`);
     }
   });
+  // A long color change can span several dimmer cues of the same color.
+  for (let i = 1; i < timeline.length; i++) {
+    const prior = timeline[i - 1], current = timeline[i];
+    if (prior.dissolve && current.color === prior.color && current.start < prior.dissolve.start + prior.dissolve.duration) {
+      current.dissolve ??= prior.dissolve;
+    }
+  }
   return {
     duration, figures: timeline, beat, downbeat: number(pickup, 0, duration),
     rig: compileRig(moves, lines, relight),
@@ -158,15 +178,21 @@ export function cueAt(score: ChoreoScore, time: number) {
   const u = clamp((time - figure.start) / figure.duration);
   const beat = (time - score.downbeat) / score.beat;
   // A snap cue opens the shutters on the downbeat. The motors still have to travel.
-  const fade = figure.hit ? 1 : smooth(clamp(u / .72));
+  // A held cue lets the outgoing pulse finish, then uses all the remaining
+  // time for the lights and aim to ease together into the new formation.
+  const release = figure.hold === undefined ? undefined :
+    smooth(clamp((time - figure.start - figure.hold) / (figure.duration - figure.hold)));
+  const fade = figure.hit ? 1 : release ?? smooth(clamp(u / .72));
   // Move the already lit heads into the split during the last part of
   // the fold. Save the extra lamps and the full accent for the landing.
   const next = figures[low + 1];
   const lead = next?.pattern === 'split' && next.hit ? clamp(1 - (next.start - time) / (.44 * score.beat)) : 0;
   const split = lead ** 3 * (4 - 3 * lead);
   const cut = figure.hit && figure.pattern === 'split';
-  const travel = cut ? 1 : smooth(clamp(u / (figure.hit ? .34 : .88)));
+  const travel = cut ? 1 : release ?? smooth(clamp(u / (figure.hit ? .34 : .88)));
   const laserBeat = score.laserBridge === undefined ? undefined : beat - score.laserBridge;
-  return { figure, previous, beat, u, fade, travel, split, time, flight: score.flight, laserBeat, rig: score.rig(beat, time) };
+  const gelFrom = figure.dissolve?.from ?? previous.color;
+  const gelFade = figure.dissolve ? smooth(clamp((time - figure.dissolve.start) / figure.dissolve.duration)) : fade;
+  return { figure, previous, beat, u, fade, gelFrom, gelFade, travel, split, time, flight: score.flight, laserBeat, rig: score.rig(beat, time) };
 }
 export type Cue = ReturnType<typeof cueAt>;
