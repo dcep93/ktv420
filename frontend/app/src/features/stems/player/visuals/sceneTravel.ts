@@ -6,11 +6,22 @@ import { drawCombinedVisualizer, type CombinedVisualizerType } from './combinedV
  * carries it over. Regular loads, replays and explicit seeks use song time. */
 export class SceneTravel {
   private offset = 0;
-  private handoff?: { overlay: HTMLCanvasElement; advance: (now: number) => number; stop: () => void };
+  private handoff?: { overlay: HTMLCanvasElement; advance: (now: number) => number; stop: () => void; resume: boolean; until: number };
   private last?: { type: CombinedVisualizerType; canvas: HTMLCanvasElement; time: number; wall: number; rate: number };
 
   get bridging() {
     return !!this.handoff;
+  }
+
+  // While the record loads the overlay lives outside the old player. Once
+  // the new panel mounts, its own bounds should govern scrolling and zoom.
+  attach(canvas: HTMLCanvasElement) {
+    const host = this.handoff?.overlay.parentElement;
+    if (!host || canvas === this.last?.canvas) return;
+    const layer = canvas.parentElement?.querySelector('.scene-world');
+    if (!layer) return;
+    Object.assign(host.style, { position: 'absolute', inset: '0', width: '100%', height: '100%' });
+    layer.append(host);
   }
 
   frame(
@@ -24,9 +35,10 @@ export class SceneTravel {
     if (this.handoff) {
       // React can deliver one last frame from the old player after playback ends.
       // The new player also reports playing while audio is still scheduled at zero.
-      if (canvas === this.last?.canvas || !playing || position <= 0) return null;
-      this.offset = this.handoff.advance(now) - position;
-      moveCinema(this.handoff.overlay, canvas);
+      if (canvas === this.last?.canvas) return null;
+      if (this.handoff.resume && now < this.handoff.until && (!playing || position <= 0)) return null;
+      this.offset = this.handoff.resume ? this.handoff.advance(now) - position : 0;
+      if (this.handoff.resume) moveCinema(this.handoff.overlay, canvas);
       this.handoff.stop();
       this.handoff = undefined;
     }
@@ -40,7 +52,7 @@ export class SceneTravel {
     this.last = undefined;
     this.offset = 0;
   }
-  bridge() {
+  bridge(resume = true) {
     const current = this.last;
     if (!current?.canvas.isConnected || this.handoff) return;
     const { type, canvas, rate } = current;
@@ -89,16 +101,14 @@ export class SceneTravel {
       cancelAnimationFrame(id);
       host.remove();
     };
-    this.handoff = { overlay: next, advance, stop };
+    const until = start + 8000;
+    this.handoff = { overlay: next, advance, stop, resume, until };
     const move = (now: number) => {
-      if (now - start >= 8000) {
-        // Release the overlay if playback was blocked, but keep its last position.
-        this.clear();
-        this.offset = time;
-        return;
-      }
+      // Stop animating a slow load, but never reveal an empty canvas.
+      // The incoming player's first draw releases the last frame.
+      if (now >= until) return;
       if (!document.hidden && cinema) drawCombinedVisualizer(type, next, [], advance(now), true);
-      id = requestAnimationFrame(move);
+      if (resume) id = requestAnimationFrame(move);
     };
     move(start);
   }

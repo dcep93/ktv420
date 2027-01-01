@@ -59,6 +59,19 @@ test('only the advancing next song can take over a traveling scene', (t) => {
   travel.clear();
   assert.equal(removed, 2);
   assert.equal(travel.frame('highway', next, 7, false, 1900), 7);
+
+  // Returning to the top of a playlist is paused. Don't wait for playback.
+  travel.bridge(false);
+  assert.equal(travel.frame('highway', next, 0, false, 1910), null);
+  assert.equal(travel.frame('highway', old, 0, false, 1920), 0);
+  assert.equal(travel.bridging, false);
+
+  // A slow decode can freeze the transition but must not expose a blank frame.
+  travel.bridge();
+  tick(9100);
+  assert.equal(travel.bridging, true);
+  assert.notEqual(travel.frame('highway', next, 0, false, 9110), null);
+  assert.equal(travel.bridging, false);
 });
 
 function buffer(...channels: Float32Array[]) {

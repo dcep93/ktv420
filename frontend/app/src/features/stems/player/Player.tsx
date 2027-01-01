@@ -14,7 +14,7 @@ import { settingsForTracks } from './mixerSettings';
 import { changeStemVolume, toggleStemFlag } from './stemVolumeControl';
 import { preloadSceneImages, sceneImageReady } from './visuals/sceneImage';
 import { venueArt } from './visuals/choreo/skins';
-import { resizeVisualizer, canvasVisible } from './visuals/canvas';
+import { requestVisualizerResize, applyVisualizerResize, canvasVisible } from './visuals/canvas';
 import { createStereoTap, type StereoTap } from './visuals/analysis';
 import { drawSpectrogram, resetSpectrogram } from './visuals/spectrogram';
 import { drawStereoBloom } from './visuals/stereoBloom';
@@ -204,7 +204,6 @@ export default function Player({
   const analysisBranchesRef = useRef<Record<string, ReturnType<typeof createVisualBranch>>>({});
   const vocalPitch = useRef<HTMLCanvasElement>(null);
   const combinedCanvas = useRef<HTMLCanvasElement | null>(null);
-  const combinedNeedsResize = useRef(true);
   const visualRevision = useRef(0);
   useEffect(preloadSceneImages, []);
   useEffect(() => { visualRevision.current++; }, [trackMuteStates, trackDeafenStates]);
@@ -815,22 +814,18 @@ export default function Player({
     });
   }, [applyStemLevels, tracks, volumes, trackMuteStates, trackDeafenStates]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvases = visualCanvases();
+    if (combinedCanvas.current) sceneTravel?.attach(combinedCanvas.current);
     const resize = () => {
-      // Changing canvas.width clears its pixels. Wait until a complete frame
-      // can replace the old scene, including when toggling full screen.
-      for (const canvas of canvases) {
-        if (canvas === combinedCanvas.current) combinedNeedsResize.current = true;
-        else resizeVisualizer(canvas);
-      }
+      canvases.forEach(requestVisualizerResize);
       visualRevision.current++;
     };
     const observer = new ResizeObserver(resize);
     canvases.forEach(canvas => observer.observe(canvas));
     resize(); window.addEventListener('resize', resize);
     return () => { observer.disconnect(); window.removeEventListener('resize', resize); };
-  }, [spotlightTrackId, tracks, visualizerType, visualCanvases, lyricsVisible]);
+  }, [spotlightTrackId, tracks, visualizerType, visualCanvases, lyricsVisible, sceneTravel]);
 
   useEffect(() => {
     const canvases = visualCanvases();
@@ -864,7 +859,7 @@ export default function Player({
   useEffect(() => {
     const taps = new Map<string, StereoTap>();
     const canvases = visualCanvases();
-    if (visualizerType === 'choreo') sceneTravel?.clear();
+    if (visualizerType === 'choreo' || !isCombinedVisualizer(visualizerType)) sceneTravel?.clear();
     const visible = new Set(canvases.filter(canvasVisible));
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {
@@ -913,10 +908,7 @@ export default function Player({
           ? sceneTravel.frame(visualizerType, canvas, playbackTime, isPlaying, now, tempoRef.current)
           : playbackTime;
         if(sceneTime===null){settleUntil=now+1500;return;}
-        if (combinedNeedsResize.current) {
-          resizeVisualizer(canvas);
-          combinedNeedsResize.current = false;
-        }
+        applyVisualizerResize(canvas);
         // Keep the lights moving over the last backdrop while the new one
         // decodes. A paused frame also needs to repaint when the plate arrives.
         if (visualizerType === 'choreo' && !venueArt(skinId, canvas.width / canvas.height).prepare()) {
@@ -973,11 +965,11 @@ export default function Player({
       setCurrentTime(position);
       setIsPlaying(false);
       if (preserveEnd) return;
-      if (!hasNextTrack || !onTrackEnd) resetSeekVisuals();
+      if (!onTrackEnd || (!hasNextTrack && !hasPreviousTrack)) resetSeekVisuals();
       onTrackEnd?.();
     };
     return () => { playbackEnded.current = () => {}; };
-  }, [duration, hasNextTrack, isRecording, onTrackEnd, replaying, resetSeekVisuals, stopAllSources]);
+  }, [duration, hasNextTrack, hasPreviousTrack, isRecording, onTrackEnd, replaying, resetSeekVisuals, stopAllSources]);
 
   useEffect(() => {
     const updateTime = () => {

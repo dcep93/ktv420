@@ -995,6 +995,8 @@
 .iframe-master-volume > span { display: flex; justify-content: space-between; }
 .iframe-master-volume input { width: 100%; margin: 3px 0; accent-color: var(--ww-title-pink); }
 .iframe-master-volume small { font-size: 10px; color: var(--ww-accent-cyan); }
+/* Reserve the source label while a playlist song loads. */
+.iframe-page--player .iframe-master-volume small { min-height: 1lh; }
 
 /* Shared recordings reuse the overlay's warm surfaces and compact controls. */
 .replay-card { display:flex; align-items:center; flex-wrap:wrap; gap:.8rem; padding:1.1rem 1.3rem; margin-bottom:1rem; border:1px solid var(--color-border, #49392b); border-radius:16px; background:rgba(40,30,24,.65); }

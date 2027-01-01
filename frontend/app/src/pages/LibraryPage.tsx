@@ -50,6 +50,9 @@ export default function LibraryPage() {
   const resumeAt=useRef<{id:string;seconds:number}|null>(null);
   const [selected, setSelected] = useState('');
   const [selectedRowIndex, setSelectedRowIndex] = useState<number | null>(null);
+  const [pendingTrack, setPendingTrack] = useState<{
+    id: string; rowIndex: number | null; mode: 'open' | 'restore' | 'advance' | 'rewind';
+  } | null>(null);
   const [record, setRecord] = useState<PlaybackRecord | null>(null);
   const [viewMode, setViewMode] = useState<'tracks' | 'settings' | 'player'>('tracks');
   const page = useRef<HTMLElement>(null);
@@ -161,18 +164,39 @@ export default function LibraryPage() {
     const warn = (event: BeforeUnloadEvent) => { if (running.current || deleting.current || modelBusy.current || exportController.current || mix.current) { event.preventDefault(); event.returnValue = ''; } };
     window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn);
   }, [exportController]);
-  const selectedReady = activeTrack?.status === 'ready';
-  const selectedCreatedAt = activeTrack?.createdAt;
+  // Keep the current mixer mounted while IndexedDB reads the replacement.
+  // Commit its row, audio and playback mode together, including repeated songs.
+  const loadId = pendingTrack?.id ?? selected;
+  const loadRow = pendingTrack ? pendingTrack.rowIndex : selectedRowIndex;
+  const loadTrack = pendingTrack ? tracks.find(track => track.id === loadId) : activeTrack;
+  const loadReady = loadTrack?.status === 'ready';
+  const loadCreatedAt = loadTrack?.createdAt;
   const loadedRevision = useRef('');
   useEffect(() => {
     let disposed = false;
-    const revision = `${selected}/${selectedRowIndex}/${selectedCreatedAt}/${selectedReady ? 'stems' : 'input'}`;
-    if (loadedRevision.current === revision) return;
-    if (selected) void getPlaybackRecord(selected).then(next => {
-      if (!disposed) { loadedRevision.current = revision; setRecord({ ...next, files: next.files.filter(file => file.name !== 'source') }); }
-    }).catch(reason => { if (!disposed) { setError(errorText(reason)); } });
+    const revision = `${loadId}/${loadRow}/${loadCreatedAt}/${loadReady ? 'stems' : 'input'}`;
+    if (!loadId || (!pendingTrack && loadedRevision.current === revision)) return;
+    void getPlaybackRecord(loadId).then(next => {
+      if (disposed) return;
+      loadedRevision.current = revision;
+      setRecord({ ...next, files: next.files.filter(file => file.name !== 'source') });
+      if (pendingTrack) {
+        setSelected(pendingTrack.id);
+        setSelectedRowIndex(pendingTrack.rowIndex);
+        setAutoPlay(pendingTrack.mode === 'advance');
+        setPendingTrack(null);
+        if (pendingTrack.mode === 'open' || pendingTrack.mode === 'restore') setViewMode('player');
+        if (pendingTrack.mode !== 'restore') {
+          syncTrackUrl(pendingTrack.id, pendingTrack.mode !== 'open', pendingTrack.rowIndex ?? undefined);
+        }
+      }
+    }).catch(reason => {
+      if (disposed) return;
+      if (pendingTrack) { sceneTravel.clear(); setPendingTrack(null); }
+      setError(errorText(reason));
+    });
     return () => { disposed = true; };
-  }, [selected, selectedRowIndex, selectedReady, selectedCreatedAt, recording, transportCommand]);
+  }, [loadId, loadRow, loadReady, loadCreatedAt, pendingTrack, sceneTravel, syncTrackUrl]);
   const processTracks = useCallback(async (ids: string[], automatic = false) => {
     if (running.current || deleting.current || modelBusy.current || exportController.current) return;
     running.current = true; cancelled.current = false; setError('');
@@ -237,6 +261,8 @@ export default function LibraryPage() {
     }
   };
   const toggleSettings = () => {
+    if (pendingTrack?.mode === 'open' || pendingTrack?.mode === 'restore') setPendingTrack(null);
+    if (viewMode === 'player' && sceneTravel.bridging) sceneTravel.clear();
     setConfirmDelete(''); setConfirmDeleteAll(false);
     if (viewMode === 'settings') setViewMode(previousView.current);
     else {
@@ -321,9 +347,19 @@ export default function LibraryPage() {
     try { saveMix(); } catch(reason) { setError(errorText(reason)); }
   }, [captureOffset,saveMix]);
   const pauseForEntry = useCallback(() => {
-
+    setPendingTrack(null);
     sceneTravel.clear();mixer.current?.pause(); setAutoPlay(false);
   }, [sceneTravel]);
+  const enterPlayer = useCallback((id: string, rowIndex: number | null, mode: 'open' | 'restore') => {
+    pauseForEntry();
+    if (selected === id && selectedRowIndex === rowIndex && record?.md5 === id) {
+      setViewMode('player');
+      if (mode === 'open') syncTrackUrl(id, false, rowIndex ?? undefined);
+      return;
+    }
+    viewScroll.current.player = 0;
+    setPendingTrack({ id, rowIndex, mode });
+  }, [pauseForEntry, selected, selectedRowIndex, record, syncTrackUrl]);
   useEffect(() => {
     const navigation = spotify.navigation;
     if (!navigation || spotify.replay || appliedNavigation.current === navigation.revision) return;
@@ -346,18 +382,18 @@ export default function LibraryPage() {
       url.searchParams.delete('resume');
       history.replaceState(history.state,'',url);
     }
-    pauseForEntry();
-    if (selected !== id || selectedRowIndex !== row.rowIndex) { loadedRevision.current = ''; setRecord(null); setSelected(id); setSelectedRowIndex(row.rowIndex); viewScroll.current.player = 0; }
-    setViewMode('player');
-  }, [spotify.navigation, spotify.tracks, spotify.replay, capture.active, spotify.starting, tracks, selected, selectedRowIndex, pauseForEntry, stopRecording, spotify.standalone, spotify.spotifyPath]);
+    enterPlayer(id, row.rowIndex, 'restore');
+  }, [spotify.navigation, spotify.tracks, spotify.replay, capture.active, spotify.starting, tracks, enterPlayer, pauseForEntry, stopRecording, spotify.standalone, spotify.spotifyPath]);
   const onPlaybackError = useCallback((message: string) => {
     sceneTravel.clear();setError(message);
   }, [sceneTravel]);
   const navigateTrack = (next: typeof playbackTracks[number], play = true) => {
     if (!next || recording) return;
 
-    if (play) sceneTravel.bridge();
-    loadedRevision.current = ''; setRecord(null); setSelected(next.id); setSelectedRowIndex(next.rowIndex); setAutoPlay(play); syncTrackUrl(next.id, true, next.rowIndex);
+    if (viewMode === 'player') sceneTravel.bridge(play);
+    mixer.current?.pause();
+    setAutoPlay(false);
+    setPendingTrack({ id: next.id, rowIndex: next.rowIndex, mode: play ? 'advance' : 'rewind' });
   };
   const onTrackEnd = () => {
     const next = afterTrackEnd(playbackTracks, selectedIndex);
@@ -381,7 +417,7 @@ export default function LibraryPage() {
   closeRef.current = () => {
     mp3Export.cancel(); replay.stop();
     if (mix.current) void stopRecording({type:'record_stop',trackTimeSeconds:mixer.current?.position() || 0});
-    resumeAt.current=null;sceneTravel.clear();mixer.current?.pause(); setAutoPlay(false); setViewMode('tracks');
+    resumeAt.current=null; pauseForEntry(); setViewMode('tracks');
   };
   const close = useCallback(() => {
     const fromPlayer = viewMode === 'player' || viewMode === 'settings' && previousView.current === 'player';
@@ -401,12 +437,12 @@ export default function LibraryPage() {
     const track = tracks.find(track => track.id === id);
     if (!track || (!allowCaptured && track.status !== 'ready') || deleting.current || (recording && selected !== id)) return;
     if(resumeAt.current?.id!==id)resumeAt.current=null;
-    if (selected !== id || selectedRowIndex !== rowIndex) { loadedRevision.current = ''; setRecord(null); setSelected(id); setSelectedRowIndex(rowIndex ?? null); viewScroll.current.player = 0; }
-    pauseForEntry(); syncTrackUrl(id, false, rowIndex);
-    setViewMode('player');
-  }, [tracks, recording, selected, selectedRowIndex, pauseForEntry, syncTrackUrl]);
+    enterPlayer(id, rowIndex ?? null, 'open');
+  }, [tracks, recording, selected, enterPlayer]);
   const onLogoClick = useCallback(() => {
     if (viewMode === 'player') {
+      setPendingTrack(null);
+      if (sceneTravel.bridging) sceneTravel.clear();
       setViewMode('tracks');
       if (urlNavigation) setUrlView(null, urlNavigation.revision, false);
       return;
@@ -414,7 +450,7 @@ export default function LibraryPage() {
     if (!canUseLogo) return;
     if (firstCapturedTrack) { openTrack(`spotify-${firstCapturedTrack.trackId}`, firstCapturedTrack.rowIndex, true); return; }
     capture.toggle();
-  }, [viewMode, urlNavigation, setUrlView, canUseLogo, firstCapturedTrack, openTrack, capture]);
+  }, [viewMode, urlNavigation, setUrlView, canUseLogo, firstCapturedTrack, openTrack, capture, sceneTravel]);
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -426,7 +462,7 @@ export default function LibraryPage() {
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
   }, [close, viewMode, canUseLogo, onLogoClick,setCombinedVisualizerExpanded]);
-  const mediaPlayback = !capture.active && !spotify.starting && !mp3Export.busy;
+  const mediaPlayback = !pendingTrack && !capture.active && !spotify.starting && !mp3Export.busy;
   useMediaPlayback({
     enabled: mediaPlayback && replay.active,
     title: spotify.replay?.name ?? 'Replay', playing: replay.status !== 'paused',
@@ -434,7 +470,7 @@ export default function LibraryPage() {
     toggle: () => { if (replay.status !== 'preparing') void replay.togglePause(); },
   });
   useSpacePlayback(() => {
-    if (mp3Export.busy) return;
+    if (mp3Export.busy || pendingTrack) return;
     if (replay.active) { void replay.togglePause(); return; }
     if (spotify.replay) { if (replayReady && !capture.active && !active) replay.start(); return; }
     if (!capture.active && mixer.current?.ready) {
@@ -581,7 +617,7 @@ export default function LibraryPage() {
     </ol>}
     <PlayerViewport contentKey={activeTrack && record && record.md5 === selected ? `${record.md5}/${selectedRowIndex}` : null} hidden={viewMode !== 'player'}>
     {activeTrack && record && record.md5 === selected && <>
-      <div className={replay.active ? "replay-mixer" : undefined} inert={!!spotify.replay || mp3Export.busy}><Player sceneTravel={spotify.replay?undefined:sceneTravel} keyboardPlayback={false} mediaPlayback={mediaPlayback && !spotify.replay} key={`${record.md5}/${selectedRowIndex}/${spotify.replay ? 'replay' : 'manual'}`} record={record} title={activeTrack.title} artist={activeTrack.artist} replaying={replay.active || mp3Export.busy} onControls={onControls}
+      <div className={replay.active ? "replay-mixer" : undefined} inert={!!pendingTrack || !!spotify.replay || mp3Export.busy}><Player sceneTravel={spotify.replay?undefined:sceneTravel} keyboardPlayback={false} mediaPlayback={mediaPlayback && !spotify.replay} key={`${record.md5}/${selectedRowIndex}/${spotify.replay ? 'replay' : 'manual'}`} record={record} title={activeTrack.title} artist={activeTrack.artist} replaying={replay.active || mp3Export.busy} onControls={onControls}
         combinedVisualizerExpanded={combinedVisualizerExpanded} onCombinedVisualizerExpandedChange={setCombinedVisualizerExpanded}
         initialSettings={spotify.replay ? undefined : mixerSettings.current} onSettingsChange={spotify.replay ? undefined : rememberMixerSettings}
         lyrics={activeTrack.lyrics} onSaveLyrics={async lyrics => {

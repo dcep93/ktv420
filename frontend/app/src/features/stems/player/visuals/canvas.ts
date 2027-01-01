@@ -5,6 +5,17 @@ export function canvasResolution(width: number, height: number, deviceRatio: num
 }
 type Surface = { width: number; height: number; background: string; text: string; font: string };
 const surfaces = new WeakMap<HTMLCanvasElement, Surface>();
+const pendingSize = new WeakSet<HTMLCanvasElement>();
+
+// A new panel needs its real resolution before the first paint. Resizing a
+// live canvas clears it, so keep its pixels until the next drawing pass.
+export function requestVisualizerResize(canvas: HTMLCanvasElement) {
+  if (surfaces.has(canvas)) pendingSize.add(canvas);
+  else resizeVisualizer(canvas);
+}
+export function applyVisualizerResize(canvas: HTMLCanvasElement) {
+  if (pendingSize.delete(canvas)) resizeVisualizer(canvas);
+}
 export function resizeVisualizer(canvas: HTMLCanvasElement) {
   const width = canvas.clientWidth, height = canvas.clientHeight;
   if (!width || !height) return;
@@ -26,6 +37,7 @@ export function surfaceFor(canvas: HTMLCanvasElement): Surface {
   return surfaces.get(canvas) ?? { width: canvas.width, height: canvas.height, background: '#120d0b', text: '#c9beb6', font: '12px "Comic Relief", "Comic Sans MS", sans-serif' };
 }
 export function beginVisualizer(canvas: HTMLCanvasElement) {
+  applyVisualizerResize(canvas);
   const context = canvas.getContext('2d');
   if (!context) return null;
   const surface = surfaceFor(canvas);

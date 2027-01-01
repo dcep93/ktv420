@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { drawVisualizer } from '../stems/player/visualizers';
-import { canvasResolution } from '../stems/player/visuals/canvas';
+import { applyVisualizerResize, canvasResolution, requestVisualizerResize } from '../stems/player/visuals/canvas';
 import { analysisBytes, createStereoTap, createVisualBranch, frequencyBin, signalRms, stereoPoint } from '../stems/player/visuals/analysis';
 import { weatherRole } from '../stems/player/visuals/stemWeather';
 import { visualizerGroups, visualizerOptions } from '../stems/player/visualizerOptions';
@@ -10,6 +10,29 @@ test('Retina canvases sharpen small panels and bound large panel memory', () => 
   assert.deepEqual(canvasResolution(900,102,3), {width:1800,height:204});
   const size=canvasResolution(4000,2000,2);
   assert.ok(size.width*size.height<1_505_000);
+});
+test('a new canvas is sized before paint and later resizes wait for a replacement frame', t => {
+  const globals = {
+    window: { devicePixelRatio: 1 },
+    getComputedStyle: () => ({ getPropertyValue: () => '', fontFamily: 'sans-serif' }),
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const old = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => {
+      if (old) Object.defineProperty(globalThis, key, old);
+      else Reflect.deleteProperty(globalThis, key);
+    });
+  }
+  const node = { clientWidth: 650, clientHeight: 330, width: 300, height: 150 };
+  const canvas = node as HTMLCanvasElement;
+  requestVisualizerResize(canvas);
+  assert.deepEqual([canvas.width, canvas.height], [650, 330]);
+  node.clientHeight = 440;
+  requestVisualizerResize(canvas);
+  assert.equal(canvas.height, 330);
+  applyVisualizerResize(canvas);
+  assert.equal(canvas.height, 440);
 });
 test('stereo geometry distinguishes centered, side-only and one-sided audio', () => {
   assert.deepEqual(stereoPoint(.5,.5), {side:0,mid:.5});
