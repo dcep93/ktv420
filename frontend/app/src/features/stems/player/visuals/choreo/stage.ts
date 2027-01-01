@@ -1,5 +1,5 @@
 import { theatre } from '../theatre';
-import { venueArt, skins, type SkinId } from './skins';
+import { venueArt, type SkinId } from './skins';
 
 type Brush = CanvasRenderingContext2D;
 export const floor = 788;
@@ -20,8 +20,7 @@ function panorama(c: Brush, w: number, plate: HTMLImageElement) {
   c.drawImage(plate, iw - cut, 0, cut, ih, w - edge, 0, edge, 1000);
 }
 
-// No clock, cue or stem values enter the scenery pass.
-export function stage(c: Brush, w: number, skin: SkinId) {
+function drawVenue(c: Brush, w: number, skin: SkinId) {
   const plate = venueArt(skin, w / 1000).read();
   c.fillStyle = '#02030a';
   c.fillRect(0, 0, w, 1000);
@@ -29,17 +28,55 @@ export function stage(c: Brush, w: number, skin: SkinId) {
 
   // The Fox has an open proscenium. Its bare stage also provides a usable
   // venue if an image request fails while the show is running.
-  const house = skins.find(item => item.id === skin)!.colors;
   const backdrop = c.createLinearGradient(0, 0, 0, 1000);
   backdrop.addColorStop(0, '#02030a');
   backdrop.addColorStop(.55, '#0c091b');
-  backdrop.addColorStop(.787, house[0] + '44');
+  backdrop.addColorStop(.787, '#191425');
   backdrop.addColorStop(.788, '#292138');
   backdrop.addColorStop(.9, '#100c1b');
   backdrop.addColorStop(1, '#02030a');
   c.fillStyle = backdrop;
   c.fillRect(0, 0, w, 1000);
   if (skin === 'blaze') theatre(c, w, 1000);
+}
+
+// Amount of the original color and brightness to keep at the wings.
+const grades: Record<SkinId, [saturation: number, brightness: number]> = {
+  ny26: [.84, .94],
+  blaze: [.68, .64],
+  echo: [.83, .88],
+  nova: [.85, .94],
+  vesper: [.77, .77],
+  midnight: [.95, .93],
+  redrocks: [.73, .8],
+  abyss: [.7, .82],
+  orrery: [.95, .89],
+  kasbah: [.71, .68],
+  neon: [.72, .71],
+  frost: [.59, .61],
+};
+
+// The beams add RGB to whatever is behind them. Neutralize the center of
+// the cached scenery, keeping more color at the edges and in the corners.
+export function stage(c: Brush, w: number, skin: SkinId) {
+  c.save();
+  drawVenue(c, w, skin);
+  const [saturation, brightness] = grades[skin];
+  const edge = `rgba(0,0,0,${1 - saturation})`;
+  const center = `rgba(0,0,0,${1 - saturation * .45})`;
+  const mask = c.createLinearGradient(0, 0, w, 0);
+  mask.addColorStop(.06, edge);
+  mask.addColorStop(.26, center);
+  mask.addColorStop(.74, center);
+  mask.addColorStop(.94, edge);
+  c.globalCompositeOperation = 'saturation';
+  c.fillStyle = mask;
+  c.fillRect(0, 0, w, 1000);
+  c.globalCompositeOperation = 'source-over';
+  c.globalAlpha = 1 - brightness;
+  c.fillStyle = '#02030a';
+  c.fillRect(0, 0, w, 1000);
+  c.restore();
 }
 
 const scenery = new WeakMap<HTMLCanvasElement, { image: HTMLCanvasElement; skin: SkinId; ready: boolean }>();
