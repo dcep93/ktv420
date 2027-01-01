@@ -74,7 +74,7 @@
     {"name": "Almost there", "duration": 2.608696, "pattern": "columns", "color": "polar", "power": 0.405, "reach": 0.47, "hit": true, "pulse": 0.195, "doubleTime": true, "response": {"vocals": 0}},
     {"name": "Four on the water", "duration": 2.609131, "pattern": "drift", "color": "moon", "power": 0.18, "reach": 0.14, "holdBeats": 0.5, "shutters": [], "response": {"vocals": 0}},
     {"name": "Across the lake", "duration": 2.608, "pattern": "drift", "color": "moon", "power": 0.175, "reach": 0.14, "pan": -0.17, "shutters": []},
-    {"name": "Blue answers", "duration": 2.609, "pattern": "drift", "color": "moon", "power": 0.19, "reach": 0.21, "pan": -0.17, "shutters": [1]},
+    {"name": "Blue answers", "duration": 2.609, "pattern": "drift", "color": "moon", "power": 0.19, "reach": 0.21, "pan": -0.17, "shutters": []},
     {"name": "Loose weave", "duration": 2.609, "pattern": "drift", "color": "moon", "power": 0.17, "reach": 0.225, "pan": -0.035, "shutters": [], "pairAim": -0.034},
     {"name": "Let go", "duration": 2.608, "pattern": "drift", "color": "moon", "power": 0.16, "reach": 0.055, "pan": 0.05, "shutters": [], "pairAim": 0.216, "holdBeats": 1.5},
     {"name": "Find each other", "duration": 3.913, "pattern": "drift", "color": "moon", "power": 0.178, "reach": 0.225, "pan": -0.025, "shutters": [], "pairAim": -0.012, "holdBeats": 2.5},

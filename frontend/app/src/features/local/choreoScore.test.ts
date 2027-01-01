@@ -519,6 +519,7 @@ test('the verse eases into crossing pairs and stays continuous through both chim
   assert.ok(tail.at(-1)! < 1e-6);
   const pair = at(81.14);
   assert.equal(pair.pulse + pair.strike + vocalHead(pair, 0).strength, 0);
+  assert.equal(beats(128).strike, 0, 'Keep the crossing beams steady on the 1:23.74 downbeat');
   assert.ok(fixture(pair, -1, 0).strength > fixture(lighting(pair.cue, quiet), -1, 0).strength);
   for (const t of [81, 85, 92, 97, 104, 108.95]) {
     const muted = lighting(cueAt(piece, t), { ...full, vocals: 0 });
