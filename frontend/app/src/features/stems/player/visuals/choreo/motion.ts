@@ -74,7 +74,8 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const overhead = (shutterPulse(cue.time, figure.overhead) ?? 0) * voiceHit;
   const handoff = figure.overhead?.[0];
   const voiceOn = gain('vocals', 1) > 0 && (live?.vocalsEnabled ?? levels.vocals > 0);
-  const flight = flightAt(cue.flight, cue.time, gain('vocals'), voiceOn);
+  const flight = flightAt(cue.flight, cue.time);
+  const flightLevel = flight && voiceOn ? .32 + .023 * gain('vocals') : 0;
   const sway = driftAt(cue.flight, cue.time);
   const bar = Math.exp(-4 * (beat - 4 * Math.floor(beat / 4)));
   const strike = written === undefined
@@ -113,13 +114,11 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
     drums: gain('drums', floorLevels.drums), vocals: gain('vocals', floorLevels.vocals),
     voiceOn,
   };
-  // Quiet middle notes still get a full entrance. Only muting the backing
-  // stem silences the written figure, not a dip between successive attacks.
-  const bells = figure.bells && other > 0
+  const bells = figure.bells
     ? { bank: figure.bells.bank, age: beat - figure.bells.beat } : undefined;
   const amberSolo = cue.laserBeat !== undefined && cue.laserBeat >= 44 && cue.laserBeat < 64 ? cue.laserBeat - 44 : undefined;
   return { cue, power, rig, reach, regularReach, pairReach, wings, wash, pan, phase, breath, pulse, pulsed, step, strike, footlights, amberSolo,
-    vocals, bass, other, climax, still, drift, pairAim, pairLean, bells, sway, flight, overhead, fan, lasers, floor };
+    vocals, bass, other, climax, still, drift, pairAim, pairLean, bells, sway, flight, flightLevel, overhead, fan, lasers, floor };
 }
 export type Lighting = ReturnType<typeof lighting>;
 
@@ -207,27 +206,28 @@ export function fixture(s: Lighting, bank: number, lamp: number, deckBelowLens =
   const focus = (1 - still) * (1 - reveal(mix(cue.previous.reach, cue.figure.reach, cue.travel), .1, .22));
   const beatBank = Math.abs(Math.floor(step / 2)) % 4;
   const accent = strike * (Math.abs(bank) === beatBank ? 1 : bank === 0 ? .14 + .86 * solo : .14);
-  const aim = mix(a.aim, b.aim, travel) + .28 * pan + lamp * .014 * note * (1 - s.pulsed);
+  // Keep both edges on the scored path. A fast syllable can change the
+  // dimmer without steering the head or pulsing the lens zoom.
+  const aim = mix(a.aim, b.aim, travel) + .28 * pan;
+  const zoom = .94 + .22 * breath - (lamp ? .2 * still : 0);
   const beam = power * dimmer * (.71 + note * .74) * (.65 + .52 * chase) + accent * .59 + solo * .15;
   const strip = (.19 + power * (.23 + .39 * dimmer + .24 * note) + accent) * (1 - solo * .9);
-  // The accompaniment shapes B's footprint. When the bass enters, the
-  // outer pair carries its sustain without steering or chasing the vocal.
+  // The outer pair carries the bass sustain in the opening trio.
   const held = dimmer * (power + (lamp ? .4 : .85) * strike) + mix(lamp ? .1 : 0, .045, s.drift) * s.bass;
-  const swell = lamp === 0 ? still * (.16 * other + .25 * s.bass) : 0;
   const head = {
     x: bank * .135 + lamp * .024,
     y: mix(start[0], end[0], motor),
     tilt: mix(start[1], end[1], motor) * Math.PI / 180,
     aim: mix(aim, lamp * .034 + .022 * Math.sin(phase / 16), focus),
-    width: bell ? .34 : mix(a.zoom, b.zoom, travel) * (.74 + .38 * note + .22 * breath + .45 * focus + swell),
+    width: bell ? .34 : mix(a.zoom, b.zoom, travel) * (zoom + .45 * focus),
     diffusion: 0,
-    strength: rig * (active * lampGain * (mix(beam, held, still) + s.pulse) + .38 * bell),
+    strength: rig * (active * lampGain * (mix(beam, held, still) + s.pulse) + (other > 0 ? .38 * bell : 0)),
     strip: active * rig * (mix(strip, .025 * lampGain + .72 * strike, still) + .84 * s.pulse + (bank === 0 ? .24 * s.overhead : 0)),
   };
   if (cue.split) {
     const target = pose('split', bank, lamp, s);
     head.aim = mix(head.aim, target.aim, cue.split);
-    head.width = mix(head.width, target.zoom * (.74 + .38 * note + .22 * breath), cue.split);
+    head.width = mix(head.width, target.zoom * zoom, cue.split);
   }
   if (s.sway && Math.abs(bank) === 1) {
     const bar = bank < 0 ? s.sway.left : s.sway.right;
@@ -238,9 +238,11 @@ export function fixture(s: Lighting, bank: number, lamp: number, deckBelowLens =
   if (s.flight) {
     const { amount, ribbons, travel, relight } = s.flight;
     const ribbon = lamp === 0 && ribbons.find(r => r.bank === bank);
-    const normal = ribbon ? 1 - travel + relight : 1 - amount;
-    head.strength *= normal;
-    head.strip *= normal;
+    if (s.flightLevel) {
+      const normal = ribbon ? 1 - travel + relight : 1 - amount;
+      head.strength *= normal;
+      head.strip *= normal;
+    }
     if (ribbon && ribbon.level > 0) {
       // Aim across house right. Let the frost open and close as the
       // shaft banks, catching a sharper edge at the top of each lift.
@@ -250,8 +252,9 @@ export function fixture(s: Lighting, bank: number, lamp: number, deckBelowLens =
       head.aim = mix(head.aim, target, travel);
       head.diffusion = (.94 - .28 * rise) * travel;
       head.width = mix(head.width, 1.35 + .16 * breath - .25 * rise, travel);
-      head.strength += ribbon.level * travel * (1 + .21 * rise);
-      head.strip += .075 * ribbon.level * travel;
+      const light = s.flightLevel * ribbon.level * travel;
+      head.strength += light * (1 + .21 * rise);
+      head.strip += .075 * light;
     }
   }
   const gate = shutter(cue, head.x);

@@ -106,6 +106,53 @@ test('the whole rig stays finite across every transition at both stem extremes',
   }
 });
 
+test('every cue keeps the same beam paths and cone widths across stem solos and mutes', () => {
+  const geometry = (s: ReturnType<typeof lighting>) => {
+    const path = [s.pan, s.breath, s.floor.power, s.floor.reach, s.climax];
+    for (let b = -3; b <= 3; b++) for (let i = -2; i <= 2; i++) {
+      const h = fixture(s, b, i);
+      path.push(h.x, h.y, h.tilt, h.aim, h.width, h.diffusion);
+    }
+    for (let i = -6; i <= 6; i++) {
+      const h = vocalHead(s, i);
+      path.push(h.x, h.y, h.aim, h.width);
+    }
+    for (const side of [-1, 1]) for (let i = 0; i < 5; i++) {
+      const h = sideHead(s, side, i);
+      path.push(h.x, h.y, h.aim, h.top);
+    }
+    for (const fan of s.lasers?.fans ?? []) path.push(fan.bank, fan.aim, fan.width, fan.scan);
+    return path;
+  };
+  const solos = Object.keys(full).map(stem => ({ ...quiet, [stem]: 1 }));
+  for (const f of piece.figures) for (const fraction of [0, .35, .85]) {
+    const cue = cueAt(piece, f.start + fraction * f.duration);
+    const expected = geometry(lighting(cue, quiet, { attack: 0, vocalsEnabled: false }));
+    for (const levels of [...solos, full]) {
+      const state = lighting(cue, levels, { attack: levels.drums, vocalsEnabled: levels.vocals > 0 });
+      assert.deepEqual(geometry(state), expected, f.name);
+    }
+  }
+});
+
+test('rapid syllables change brightness without adding reversals to the 2:12 sweep', () => {
+  for (const bank of [0, 2]) {
+    let last = 0, direction = 0, turns = 0;
+    for (let i = 0; i <= 60; i++) {
+      const cue = cueAt(piece, 131.5 + i / 60);
+      const dim = fixture(lighting(cue, quiet), bank, 2);
+      const bright = fixture(lighting(cue, { ...quiet, vocals: 1, other: 1 }), bank, 2);
+      assert.ok(bright.strength > dim.strength);
+      const aim = i % 2 ? bright.aim : dim.aim;
+      const delta = Math.sign(aim - last);
+      if (i && direction && delta !== direction) turns++;
+      if (i) direction = delta;
+      last = aim;
+    }
+    assert.equal(turns, 1);
+  }
+});
+
 test('rig moves and line cues must be ordered and name real poses', () => {
   for (const moves of [[], [1], [[0, 'rail'], [0, 'gate']], [[2, 'ceiling'], [1, 'vault']], [[0, 'constructor']]]) {
     assert.throws(() => compileScore({ ...data, moves }), /rig move/);
@@ -285,8 +332,8 @@ test('only the instrumental trio lights up before the end of the opening phrase'
   const cue = cueAt(piece, 12.3);
   const bare = lighting(cue, quiet), bass = lighting(cue, { ...quiet, bass: 1 });
   assert.ok(fixture(bass, 0, 1).strength > fixture(bare, 0, 1).strength);
-  assert.ok(fixture(bass, 0, 0).width > fixture(bare, 0, 0).width);
-  assert.ok(fixture(lighting(cue, { ...quiet, other: 1 }), 0, 0).width > fixture(bare, 0, 0).width);
+  assert.equal(fixture(bass, 0, 0).width, fixture(bare, 0, 0).width);
+  assert.equal(fixture(lighting(cue, { ...quiet, other: 1 }), 0, 0).width, fixture(bare, 0, 0).width);
   for (const lamp of [-1, 0, 1]) {
     assert.deepEqual(fixture(bare, 0, lamp), fixture(lighting(cue, { ...quiet, vocals: 1 }), 0, lamp));
   }
@@ -567,7 +614,7 @@ test('the lit verse head glides through eight word accents on the dimmer', () =>
     assert.ok(b.x < -.13 && b.y < 200 && b.aim > .45 && b.strength > .3);
     assert.equal(b.y, fixture(at(mid, 0), -1, 0).y);
     assert.ok(b.diffusion >= .65 && b.width > 1);
-    assert.equal(fixture(at(mid, 0), -1, 0).diffusion, 0);
+    assert.equal(fixture(at(mid, 0), -1, 0).diffusion, b.diffusion);
     for (const bank of start >= 114.04 ? [-1, 1] : [-1]) {
       const strength = (t: number) => head(t, bank).strength;
       const peak = strength(start + (start === 114.04 && bank === 1 ? .16 : .095));
@@ -592,7 +639,8 @@ test('the lit verse head glides through eight word accents on the dimmer', () =>
   assert.ok(head(117).y - head(114.55).y > 50);
   const rest = lighting(cueAt(piece, 114.5), quiet, { attack: 0, vocalsEnabled: true });
   assert.ok(fixture(rest, 1, 0).strength > 0);
-  assert.equal(at(114.5, 0).flight, undefined);
+  assert.equal(fixture(at(114.5, 0), 1, 0).strength, 0);
+  assert.equal(fixture(at(114.5, 0), 1, 0).aim, head(114.5, 1).aim);
 });
 
 test('the other verse light catches the first at the far tips and banks away before the stack', () => {
@@ -627,7 +675,9 @@ test('each flight adds a truss and the earlier beams rise again before the drum 
       assert.ok(peak.aim - peak.x > head(time).aim - head(time).x + .12);
       assert.ok(peak.strength > .3 && peak.aim > .45);
     }
-    assert.equal(at(time + .3, 0).flight, undefined);
+    const muted = at(time + .3, 0);
+    assert.equal(muted.flightLevel, 0);
+    assert.deepEqual(muted.flight, at(time + .3).flight);
   }
   for (let t = 118.22; t <= 118.701; t += .01) {
     for (const bank of [-1, 0, 1]) {

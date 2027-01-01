@@ -37,8 +37,9 @@ function wordDimmer({ words, layers }: Flight, time: number) {
   return mix(peak, next < 0 ? 1 : low, ease((age - attack) / (duration - attack)));
 }
 
-export function flightAt(track: Flight | undefined, time: number, voice: number, enabled: boolean) {
-  if (!track || !enabled || time < track.start || time >= track.end) return;
+// Even a muted lamp follows the score. The mixer only scales its dimmer.
+export function flightAt(track: Flight | undefined, time: number) {
+  if (!track || time < track.start || time >= track.end) return;
   const { start, words, pair, layers, release, end } = track;
   const ribbons: Ribbon[] = [];
   // Let the crossing finish before the lens turns. The second lamp stays
@@ -49,7 +50,7 @@ export function flightAt(track: Flight | undefined, time: number, voice: number,
   // down in the dark before the drum shutters take over.
   const exit = (time - release) / (end - release);
   const amount = ease((approach - .48) / .46) * (1 - ease(exit));
-  const level = (.32 + .023 * voice) * (1 - ease(exit / .72));
+  const level = 1 - ease(exit / .72);
   if (time < layers[0].time) {
     // Aim once across the whole phrase. The two tips meet and part in
     // one continuous pass, independent of the dimmer accents.

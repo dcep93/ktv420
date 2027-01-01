@@ -289,8 +289,8 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     c.save();
     // Let the lenses and LED strip flash without blinking the steel and cables.
     let heldBar = Math.min(.46, center.strength * 1.6);
-    if (b === 0) heldBar = mix(.56 * (1 - s.drift), heldBar, s.flight?.amount ?? 0);
-    if (s.bells?.bank === b) {
+    if (b === 0) heldBar = mix(.56 * (1 - s.drift), heldBar, s.flight && s.flightLevel ? s.flight.amount : 0);
+    if (s.bells?.bank === b && other > 0) {
       heldBar = .32 * smooth(clamp(Math.min(s.bells.age - .5, 4 - s.bells.age) * 3));
     }
     const light = laser?.level ?? 0;
@@ -319,7 +319,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
       if (head.strength > .003) housing(c, origin, top, angle, unit * .011);
       const level = head.strength * (1 - .23 * wide);
       shaft(origin, top, end, waterline, spread * head.width * (1 - .28 * wide), channel, level, head.diffusion);
-      if (head.diffusion && s.flight) {
+      if (head.diffusion && s.flight && s.flightLevel) {
         const bank = Math.sin(phase / 3.8 - b * .62);
         const glow = level * s.flight.travel ** 4 * (.12 + 1.1 * s.flight.unfold);
         wing(c, origin, top, end, waterline, span, tint, colors[b === 1 ? 0 : 2], bank, glow);

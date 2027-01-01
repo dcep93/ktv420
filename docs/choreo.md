@@ -13,7 +13,7 @@ The [silent storyboard](http://localhost:5174/choreo-preview.html) uses simulate
 | [Opening · Garden](http://localhost:5174/choreo-preview.html#1/ny26) | All lights stay off until 0.26 seconds, when one cool downlight opens to half brightness and rises over a beat. The trusses stay level for 64 beats. |
 | [0:05 · Garden](http://localhost:5174/choreo-preview.html#3/ny26) | The strip glints as the downlight cuts out at 5.48 seconds. Center, left and right snap to half brightness at 6.13, 7.43 and 8.74 seconds. Each takes one beat to reach full brightness. |
 | [0:09 · Garden](http://localhost:5174/choreo-preview.html#4/ny26) | Five quiet accents leave a gap on count 3.75. The same figure returns at 0:30. Mute Drums to hear the rest of the band and see the beams hold. |
-| [0:10 · Fox Theatre](http://localhost:5174/choreo-preview.html#5/blaze) | On the first vocal downbeat the trio snaps to violet, lilac, violet. Bass broadens the center beam and lifts the outer pair. |
+| [0:10 · Fox Theatre](http://localhost:5174/choreo-preview.html#5/blaze) | On the first vocal downbeat the trio snaps to violet, lilac, violet. Bass lifts the brightness of the outer pair. |
 | [0:31 · Garden](http://localhost:5174/choreo-preview.html#13/ny26) | Three warm lamps light from the inside out on the left truss. The right truss mirrors them at [0:37](http://localhost:5174/choreo-preview.html#15/ny26). The next two bell phrases leave the trio alone. |
 | [0:42 · Lagoon](http://localhost:5174/choreo-preview.html#17/echo) | The middle lamp takes eleven beats to change from lilac to sea green. Its two neighbors hold their violet color. |
 | [0:52 · Garden](http://localhost:5174/choreo-preview.html#21/ny26) | After a slow lift and a return to one dim beam, seven gold lights open across three bars. The vocal fan stays dark until the next cue. |
@@ -27,6 +27,7 @@ The [silent storyboard](http://localhost:5174/choreo-preview.html) uses simulate
 | [1:54 · Lagoon](http://localhost:5174/choreo-preview.html#47/echo) | The right lamp joins the left for five more swells of light. Their tips brush at 1:54.6, then the beams glide apart. Muting Vocals leaves the two trusses drifting under the instrumental lights. |
 | [1:56 · Lagoon](http://localhost:5174/choreo-preview.html#48/echo) | Each lift adds a truss. The earlier beams echo the new one with a slight delay. All three stay visible through 1:58.70, then give way to the five drum accents at 1:58.956. |
 | [2:00 · Lagoon](http://localhost:5174/choreo-preview.html#51/echo) | All seven bars and the lower side lights open up. The floor fans swing smoothly beneath the sharper overhead accents. The orchid canopy turns rose at 2:08. |
+| [2:12 · Lagoon](http://localhost:5174/choreo-preview.html#56/echo) | The red columns reach the end of their sweep and turn once. Mute Vocals or Other to see the brightness change while the paths stay the same. |
 | [2:23 · Lagoon](http://localhost:5174/choreo-preview.html#62/echo) | The cool columns converge, lean right and recede into the first laser. |
 | [2:26 · Abyss](http://localhost:5174/choreo-preview.html#64/abyss) | A mint laser opens from the left truss and the right answers in cyan. One pale highlight advances to the next ray every sixteenth note. The fans trade quarter-note accents and narrow to a gold thread at 2:40. |
 | [2:41 · Lagoon](http://localhost:5174/choreo-preview.html#70/echo) | Both side fans accent eight consecutive quarter notes together as they open around the gold solo. The sixteenth-note highlight keeps traveling. |
@@ -41,11 +42,11 @@ The demo has 100 lighting cues over 235.8 seconds. The 28 rig arrivals, 107 voca
 | Stem | What to watch |
 | --- | --- |
 | Drums | Detected attacks can flash the roof around 2:00–2:21, 3:08–3:32 and 3:33–3:50. The opening fills, the double-time build at 1:13 and the bridge laser chase have written timing. The drum signal also swells the back line. |
-| Bass | The low fans at the wings and pools below the rig swell with the bass. It also changes the width of the opening beams. |
-| Other | The backing instruments light the chimes, side towers and fountains, influence laser brightness and move the off-center heads on the four outer trusses. |
-| Vocals | Fast changes affect the center glow and the inner three trusses' beam spread. A slower signal opens lamps in the center fan. Listen around 0:55–1:13, 2:00–2:22 and from the laser handoff through the coda. The 1:12 pickups and flight use written timestamps. The flight starts with a quiet drift at 1:48. Muting Vocals removes the vocal gestures and keeps the trusses moving. |
+| Bass | The opening pair, low fans at the wings and pools below the rig brighten with the bass. |
+| Other | The backing instruments light the chimes, side towers and fountains, and shape the brightness of the lasers and the four outer trusses. |
+| Vocals | Fast changes affect the center glow and the brightness of the inner three trusses. A slower signal opens lamps in the center fan. Listen around 0:55–1:13, 2:00–2:22 and from the laser handoff through the coda. The 1:12 pickups and flight use written timestamps. The flight starts with a quiet drift at 1:48. Muting Vocals removes the word accents while the heads continue the same glide. |
 
-Small changes in overhead aim are most visible around 2:00–2:24 and 3:06–3:50, with a break for the wipe. The truss motors, upward beam paths and laser angles follow the score. The held amber solo continues through short vocal rests.
+The score sets the truss positions, beam angles, cone widths and laser paths. At any given song time those are identical across all mixes, including mute and solo. The laser chase brightens successive rays within the fan. The held amber solo continues through short vocal rests.
 
 ## Shape the rig
 
@@ -72,7 +73,7 @@ Try removing `hit` at cue 21 to fade from violet to gold. Raise `reach` to 0.4 t
 | `bpm`, `downbeat` | Afterglow uses 92 BPM and a 0.26-second pickup. |
 | `figures` | Each cue needs a name and positive duration in source seconds. To preserve later cues, offset a duration change in the next cue. |
 | `pattern` | Choose `still` (held beams following the instruments), `drift` (two banks crossing slowly), `solitary`, `duet` (paired banks), `columns`, `fold`, `wings`, `split` (asymmetric fans), `weave`, `focus`, `sweep`, `crown` or `burst`. |
-| `pulse` | Give the overhead beams and strips a smooth quarter-note pulse. The value sets the lift in brightness from 0 to 1. While active, the pulse replaces automatic drum flashes and keeps syllables from steering the beams. |
+| `pulse` | Give the overhead beams and strips a smooth quarter-note pulse. The value sets the lift in brightness from 0 to 1. While active, the pulse replaces automatic drum flashes. |
 | `doubleTime` | Set to `true` to pulse on eighth notes, as in cues 31–33. The winches keep their original tempo. |
 | `footlights`, `overhead` | Vocal accents counted from 1 within the cue. Cue 30 uses `[3.5, 3.75, 4, 4.5]` at the footlights and `[4.5]` on the center truss. The automatic vocal fan fades out before the first overhead accent. |
 | `shutters` | Optional drum accents in beats counted from 1 within the cue. Cues 4 and 12 use `[3, 3.25, 4, 4.5, 4.75]`. Only these counts can flash, and the drum stem must be audible. Use `[]` for a rest or omit the field for the pattern’s usual drum response. |
