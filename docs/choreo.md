@@ -25,13 +25,26 @@ The [silent storyboard](http://localhost:5174/choreo-preview.html) uses simulate
 | [1:39 · Lagoon](http://localhost:5174/choreo-preview.html#42/echo) | The pairs keep moving as three chimes light the outer left truss. The [right truss](http://localhost:5174/choreo-preview.html#44/echo) answers at 1:45. |
 | [1:50 · Lagoon](http://localhost:5174/choreo-preview.html#46/echo) | The left verse lamp softens as its truss dips, lifts and rolls. Its beam reaches toward house right and floats up on three word accents, settling between them. The next truss adds a parallel beam at 1:54.04. Mute Vocals to see the underlying lights. |
 | [1:56 · Lagoon](http://localhost:5174/choreo-preview.html#48/echo) | Each lift adds a truss. The earlier beams echo the new one with a slight delay. All three stay visible through 1:58.70, then give way to the five drum accents at 1:58.956. |
-| [2:00 · Lagoon](http://localhost:5174/choreo-preview.html#51/echo) | All seven bars and the lower side lights open up. The floor fans swing smoothly beneath the sharper overhead accents. |
+| [2:00 · Lagoon](http://localhost:5174/choreo-preview.html#51/echo) | All seven bars and the lower side lights open up. The floor fans swing smoothly beneath the sharper overhead accents. The orchid canopy turns rose at 2:08. |
 | [2:23 · Lagoon](http://localhost:5174/choreo-preview.html#62/echo) | The cool columns converge, lean right and recede into the first laser. |
 | [2:26 · Abyss](http://localhost:5174/choreo-preview.html#64/abyss) | A mint laser opens from the left truss and the right answers in cyan. One pale highlight advances to the next ray every sixteenth note. The fans trade quarter-note accents and narrow to a gold thread at 2:40. |
 | [2:41 · Lagoon](http://localhost:5174/choreo-preview.html#70/echo) | Both side fans accent eight consecutive quarter notes together as they open around the gold solo. The sixteenth-note highlight keeps traveling. |
 | [2:55 · Vesper](http://localhost:5174/choreo-preview.html#76/vesper) | The last two lasers meet at the center floor lamp. One amber beam rises, opens into three and gathers again. At [3:06](http://localhost:5174/choreo-preview.html#80/echo) a few violet lamps hint at the 3:08 release. |
-| [3:31 · Garden](http://localhost:5174/choreo-preview.html#91/ny26) | The lights close from left to right. After a fifth of a second in the dark they snap back off the beat at 3:33.006. The extra bank of crossing beams reaches full power at 3:36.782. |
-| [3:49 · Midnight](http://localhost:5174/choreo-preview.html#99/midnight) | The band lights cut out. Only the singing keeps the remaining beams alive. |
+| [3:31 · Garden](http://localhost:5174/choreo-preview.html#91/ny26) | The gold lights close from left to right. After a fifth of a second in the dark they snap back in violet and gold off the beat at 3:33.006. The crossing beams reach full power and the center opens to ivory at 3:36.782. |
+| [3:49 · Midnight](http://localhost:5174/choreo-preview.html#99/midnight) | The band lights cut out. The singing keeps the last ice-blue beams alive. |
+
+## What follows the mix
+
+The demo has 100 lighting cues over 235.8 seconds. The 28 rig arrivals, 107 vocal line starts, eight word gestures and three flight lifts run alongside those cues. [The player](../frontend/app/src/features/stems/player/Player.tsx) measures audible stems before the volume faders and effects. Use mute or solo to isolate a part. [The renderer](../frontend/app/src/features/stems/player/visuals/choreo/render.ts) smooths floor brightness separately so fast attacks can articulate the roof while the upward beams move steadily.
+
+| Stem | What to watch |
+| --- | --- |
+| Drums | Detected attacks can flash the roof around 2:00–2:21, 3:08–3:32 and 3:33–3:50. The opening fills, the double-time build at 1:13 and the bridge laser chase have written timing. The drum signal also swells the back line. |
+| Bass | The low fans at the wings and pools below the rig swell with the bass. It also changes the width of the opening beams. |
+| Other | The backing instruments light the chimes, side towers and fountains, influence laser brightness and move the off-center heads on the four outer trusses. |
+| Vocals | Fast changes affect the center glow and the inner three trusses' beam spread. A slower signal opens lamps in the center fan. Listen around 0:55–1:13, 2:00–2:22 and from the laser handoff through the coda. The 1:12 pickups and 1:50–1:59 flight use written timestamps. Muting Vocals removes the flight. |
+
+Small changes in overhead aim are most visible around 2:00–2:24 and 3:06–3:50, with a break for the wipe. The truss motors, upward beam paths and laser angles follow the score. The held amber solo continues through short vocal rests.
 
 ## Shape the rig
 
@@ -63,7 +76,7 @@ Try removing `hit` at cue 21 to fade from violet to gold. Raise `reach` to 0.4 t
 | `footlights`, `overhead` | Vocal accents counted from 1 within the cue. Cue 30 uses `[3.5, 3.75, 4, 4.5]` at the footlights and `[4.5]` on the center truss. The automatic vocal fan fades out before the first overhead accent. |
 | `shutters` | Optional drum accents in beats counted from 1 within the cue. Cues 4 and 12 use `[3, 3.25, 4, 4.5, 4.75]`. Only these counts can flash, and the drum stem must be audible. Use `[]` for a rest or omit the field for the pattern’s usual drum response. |
 | `bells` | Set to `left` or `right` to light three lamps with the Other stem at 0.5, 1 and 1.5 beats after the cue’s downbeat. They start at half brightness on the adjacent truss. In `drift` they fade in more gently one truss farther out. Omit for no bell lights. |
-| `color` | Choose `polar`, `lilac`, `seaglass`, `moon` (violet, ice blue and warm gold), `orchid`, `ruby`, `dusk`, `jade`, `solar`, `prism` or `dawn`. |
+| `color` | Choose `polar`, `lilac`, `seaglass`, `moon`, `orchid`, `ruby`, `dusk`, `jade`, `solar`, `prism`, `dawn` or `pearl`. The demo reserves `pearl` for the peak of the last chorus. |
 | `colorBeats` | Fade from the previous palette over this many beats. The fade continues through consecutive cues that share the target palette. |
 | `holdBeats` | Hold the outgoing lights and aim for this many beats, then ease through the rest of the cue. Omit on a hit. |
 | `pairAim` | On a `drift` cue, aim the two banks at this fraction of stage width from center. Negative values cross them. Consecutive marks stagger the outer lamps’ fades and let one partner lead the move. |
@@ -79,6 +92,8 @@ Try removing `hit` at cue 21 to fade from violet to gold. Raise `reach` to 0.4 t
 
 To register a song, add a JSON score and an entry in [registry.ts](../frontend/app/src/features/stems/player/visuals/choreo/registry.ts). The first matching recording ID or normalized title and artist pair wins. Unregistered tracks hide Choreo and fall back to Highway if they inherit it.
 
-For a new venue, add its ID, name and accent colors to [skins.ts](../frontend/app/src/features/stems/player/visuals/choreo/skins.ts). In [venues](../frontend/app/src/assets/venues), save a landscape WebP named after the ID, a tall version in `portrait/` and a 192 × 96 preview in `thumbs/`. Keep the floor about 79% down the frame and leave open space in the center for the rig. Fox Theatre reuses the existing Rock Show proscenium.
+For a new venue, add its ID and name to [skins.ts](../frontend/app/src/features/stems/player/visuals/choreo/skins.ts). In [venues](../frontend/app/src/assets/venues), save a landscape WebP named after the ID, a tall version in `portrait/` and a 192 × 96 preview in `thumbs/`. Keep the floor about 79% down the frame and leave open space in the center for the rig. Fox Theatre reuses the existing Rock Show proscenium.
+
+The roof, floor, side lights and fountains share the cue's three colors. The warm footlight pickups, laser projectors and amber solo have their own colors. For Lagoon and Nova, [water.ts](../frontend/app/src/features/stems/player/visuals/choreo/water.ts) isolates the lights from the fixed shoreline and mirrors them in ripples. The water uses song time so a paused frame stays still and seeking restores the same surface.
 
 [stage.ts](../frontend/app/src/features/stems/player/visuals/choreo/stage.ts) caches the static scenery per canvas, size and venue. Keep fixture motion in [motion.ts](../frontend/app/src/features/stems/player/visuals/choreo/motion.ts) and light rendering in [lights.ts](../frontend/app/src/features/stems/player/visuals/choreo/lights.ts). Run `npm test` to check score validation, seeking, stem response and rendering across viewport shapes.

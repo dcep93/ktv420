@@ -1,23 +1,12 @@
 import { beam, pool, stageHaze } from '../stageLight';
-import { seed } from '../stemScene';
 import { deckHead, fixture, fixtureGel, shutter, sideHead, vocalHead, type Lighting } from './motion';
 import { clamp, mix, mixColor, palettes, smooth, tau } from './score';
 import { paintLaser } from './lasers';
 import { floor, layout } from './stage';
-import { skins, type SkinId } from './skins';
+import type { SkinId } from './skins';
+import { reflectLights, sampleShore } from './water';
 
 type Brush = CanvasRenderingContext2D;
-
-// A fixed surface for both water venues. Close ripples are wider and
-// farther apart. Sample each crest at the beam's position as it pans.
-const ripples = Array.from({ length: 24 }, (_, i) => {
-  const depth = ((i + seed(i)) / 24) ** 1.38;
-  return {
-    depth, phase: tau * seed(83 + i), frequency: 9 + 21 * seed(i + 47),
-    length: (.11 + .39 * seed(i + 32)) * (.66 + depth),
-    glint: (.32 + .48 * seed(i + 64)) * (1 - depth),
-  };
-});
 
 function lens(c: Brush, x: number, y: number, size: number, tint: string, light: number) {
   if (light < .009) return;
@@ -30,7 +19,7 @@ function lens(c: Brush, x: number, y: number, size: number, tint: string, light:
   c.beginPath();
   c.ellipse(x, y, size, size * .78, 0, 0, tau);
   c.fill();
-  c.globalAlpha = clamp(light * 1.85);
+  c.globalAlpha = clamp(light * 1.24);
   c.fillStyle = '#fff9e7';
   c.beginPath();
   c.arc(x, y, size * .69, 0, tau);
@@ -74,7 +63,7 @@ function truss(c: Brush, x: number, y: number, width: number, angle: number, uni
   c.fillRect(-r, -h * 1.09, width, h * .24);
   c.fillRect(-r, -h * .05, width, h * .09);
   c.fillStyle = '#fff8e8';
-  c.globalAlpha = clamp((level - .19) * 1.5);
+  c.globalAlpha = clamp((level - .3) * 1.18);
   for (let i = 0; i < 12; i++) c.fillRect(-r + width * i / 12, -h * 1.04, width * .078, h * .13);
   c.restore();
 }
@@ -101,7 +90,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   c.fillStyle = 'rgba(1, 1, 10, ' + (.08 + (1 - ambient) * .61 + ambient * (1 - s.wash) * shade) + ')';
   c.fillRect(0, 0, w, 1000);
   const { gelFrom, figure, gelFade: fade } = cue;
-  const house = skins.find(item => item.id === skin)!.colors;
+  const shore = water ? sampleShore(c) : undefined;
   const old = palettes[gelFrom], next = palettes[figure.color];
   // Crossfade two physical gels. Only fixed palette entries reach Rock Show's
   // cached beam textures, even when scrubbing through a long dissolve.
@@ -115,31 +104,20 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   });
   const spread = Math.min(span * .076, 97);
   const wide = smooth(clamp((s.power - .25) / .54)) * rig * s.wings;
+  const deckExposure = 1 - .43 * wide;
   const aperture = smooth(clamp((s.floor.power - .25) / .54)) * smooth(clamp((s.floor.reach - .62) / .34));
   const swell = power * (.64 + .36 * breath) * s.wash;
   const waterline = water ? floor : 836;
   function landing(x: number, tint: string, level: number, width: number) {
-    pool(c, x, waterline, width * 1.4, 12, tint, level);
-    pool(c, x, waterline, width * .66, water ? 198 : 47, tint, level * .53);
-    if (!water || level < .003) return;
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    c.fillStyle = tint;
-    for (const ripple of ripples) {
-      const { depth, phase, frequency, length, glint } = ripple;
-      const wave = (x - mid) / span * frequency + phase;
-      const crest = Math.sin(wave);
-      const left = x + width * (crest * (.12 + .47 * depth) - length / 2);
-      const y = floor + depth * (1000 - floor) + (1 + 6 * depth) * Math.cos(wave);
-      c.globalAlpha = clamp(level * glint * (1 - .46 * crest ** 2));
-      c.fillRect(left, y, width * length, 1 + depth * 3);
-    }
-    c.restore();
+    // Keep adjacent pools distinct when the entire deck is lit.
+    const contact = level * deckExposure;
+    pool(c, x, waterline, width * (1.28 - .34 * wide), 12, tint, contact);
+    pool(c, x, waterline, width * .66, 47, tint, contact * .53);
   }
 
   for (const side of [-1, 1]) {
     pool(c, mid + side * span * .31, floor - 79, span * .35, 460, colors[0], shutter(cue, side * .31) * swell * (.18 + .46 * bass));
-    pool(c, mid + side * span * .47, 420, span * .21, 540, house[0], shutter(cue, side * .47) * wide * (.11 + .23 * other));
+    pool(c, mid + side * span * .47, 420, span * .21, 540, colors[0], shutter(cue, side * .47) * wide * (.11 + .23 * other));
   }
   pool(c, mid + pan * span * .24, floor - 110, span * .4, 375, colors[1], shutter(cue, 0) * swell * (.12 + .22 * vocals));
 
@@ -177,7 +155,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
         (.11 + 1.05 * s.floor.bass) * (.22 + .78 * ridge);
       const gel = j % 4 ? 0 : 1;
       shaft(x, floor, end, 262 - 309 * aperture, spread * (.44 + .19 * breath), gel, level);
-      lens(c, x, floor, unit * .006, colors[gel], level);
+      lens(c, x, floor, unit * .006, colors[gel], level * deckExposure);
     }
     landing(mid + side * span * .414, colors[0], shutter(cue, side * .414) * rig * (.15 * s.wings + wide) * (.26 + s.floor.bass), spread * 1.1);
   }
@@ -194,18 +172,17 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
     const end = mid + span * (u * (.3 + .28 * breath) + pan * .2);
     const gel = j % 3 === 0 ? 2 : 1;
     shaft(x, floor, end, 587 - 158 * running - 145 * aperture, spread * .55, gel, level);
-    lens(c, x, floor, unit * .009, colors[gel], level);
+    lens(c, x, floor, unit * .009, colors[gel], level * deckExposure);
     if (climax > 0) {
       const spreadX = .56 + .24 * breath;
       shaft(mid + span * u * .18, floor, mid + span * u * spreadX, -50, spread * .31, j % 2 ? 1 : 0,
         shutter(cue, u * .18) * rig * climax * (.36 + .38 * running + .18 * swellLevel));
     }
-    // Dotted arches of light rise from the lagoon. Their reflections share
-    // the same fixed ripple positions as the overhead lamps.
+    // Light the fountains from the same gels as the fixtures above them.
     if (skin === 'echo' && j % 2 === 0 && deck.water) {
       const height = (94 + 365 * aperture + 82 * breath) * (.53 + .47 * running);
       const intensity = deck.water * power * (.22 + .53 * swellLevel + .33 * s.floor.other);
-      const tint = house[(Math.abs(j) / 2) % 3];
+      const tint = colors[j === 0 ? 2 : Math.abs(j) <= 6 ? 1 : 0];
       c.save();
       c.globalCompositeOperation = 'lighter';
       c.fillStyle = tint;
@@ -230,31 +207,38 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
       lens(c, px, lip, unit * .008, tint, glow);
       landing(px, tint, glow * .44, spread * .44);
     }
-    const white = j % 3 === 0 ? '#fff3da' : house[2];
-    const punch = deck.lip * swellLevel * (.18 + .82 * running);
-    lens(c, px, lip, unit * .008, white, punch);
+    const lipTint = colors[j % 3 === 0 ? 2 : 1];
+    const punch = deck.lip * swellLevel * (.18 + .82 * running) * deckExposure;
+    lens(c, px, lip, unit * .008, lipTint, punch);
     c.save();
     c.globalAlpha = clamp(punch * 1.42);
-    c.fillStyle = white;
+    c.fillStyle = lipTint;
     c.fillRect(px - span * .014, lip - 3, span * .028, 6);
     c.restore();
   }
 
-  // The central fan has a distinct warm-white core. Only the vocal stem
-  // can light these thirteen fixtures, even during the final band cut.
-  const gold = '#ff8216', ivory = '#ffefbb';
+  // Keep the solo the same amber as the laser landing. In the ensemble
+  // the vocal fan shares the roof's secondary color and center highlight.
+  const solo = s.amberSolo !== undefined;
+  const halo = solo ? '#ff8216' : colors[1], core = solo ? '#ffefbb' : colors[2];
   for (let i = -6; i <= 6; i++) {
     const head = vocalHead(s, i);
+    if (!head.strength) continue;
     const start = mid + span * head.x, end = mid + span * head.aim;
     const blade = spread * (.46 + .12 * breath) * head.width;
     const level = head.strength * (1 - .4 * power) * (i % 2 ? .68 : 1);
-    beam(c, start, floor, end, head.y, blade * 1.31, gold, level * .55, true);
-    beam(c, start, floor, end, head.y, blade * .32, ivory, level * .83, true);
-    lens(c, start, floor, unit * .0052, ivory, level * .61);
+    if (solo) {
+      beam(c, start, floor, end, head.y, blade * 1.31, halo, level * .55, true);
+      beam(c, start, floor, end, head.y, blade * .32, core, level * .83, true);
+    } else {
+      shaft(start, floor, end, head.y, blade * 1.31, 1, level * .5);
+      shaft(start, floor, end, head.y, blade * .32, 2, level * .78);
+    }
+    lens(c, start, floor, unit * .0052, core, level * .61 * deckExposure);
   }
   const voice = vocalHead(s, 0).strength;
-  pool(c, mid, floor - 69, span * .16, 175, gold, voice * .29);
-  landing(mid, gold, voice * .4, span * .1);
+  pool(c, mid, floor - 69, span * .16, 175, halo, voice * .29);
+  landing(mid, halo, voice * .4, span * .1);
 
   // Project every housing from its own rigid bar. In panoramic mixer
   // strips, foreshorten vertical rotation to keep the ends in the frame.
@@ -302,5 +286,6 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
       if (i === 0) pool(c, origin, top, span * .11, 145, tint, level * .24);
     }
   }
+  if (shore) reflectLights(c, shore, w, cue.time, skin === 'echo');
   stageHaze(c, w, floor, 0);
 }

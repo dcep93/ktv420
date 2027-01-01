@@ -7,6 +7,7 @@ import { supportsVisualizer, visualizerForSong, visualizerOptions } from '../ste
 import { drawChoreo, paintChoreo, resetChoreo } from '../stems/player/visuals/choreo/render';
 import { registeredChoreo } from '../stems/player/visuals/choreo/registry';
 import { floor, stage } from '../stems/player/visuals/choreo/stage';
+import { drawRipples } from '../stems/player/visuals/choreo/water';
 import { skins, venueArt, type SkinId } from '../stems/player/visuals/choreo/skins';
 import { validSnapshot } from './recording';
 
@@ -458,6 +459,39 @@ test('both shorelines stay above the floor lights in portrait, Watch and the wid
       }
     }
   }
+});
+
+test('reflections stay below the stage, follow song time and move less on Nova', () => {
+  const reflection = surface(800, 95).canvas;
+  function frame(time: number, lagoon: boolean) {
+    const s = surface(800, 450);
+    const strips: number[][] = [];
+    const ctx = new Proxy(s.canvas.getContext('2d')!, {
+      get(target, key) {
+        if (key === 'drawImage') return (image: HTMLCanvasElement, ...rect: number[]) => {
+          assert.equal(image, reflection);
+          strips.push(rect);
+        };
+        return Reflect.get(target, key);
+      },
+    });
+    drawRipples(ctx, reflection, 1000 * 800 / 450, time, lagoon);
+    assert.equal(s.read().depth, 0);
+    assert.ok(strips.length > 1 && strips.length <= 100);
+    let end = 0;
+    for (const [, sourceY, , sourceH, , y, width, height] of strips) {
+      assert.ok(sourceY >= 0 && sourceY + sourceH <= reflection.height);
+      assert.ok(width > 0 && height > 0 && y >= end - 1e-6);
+      end = y + height;
+      assert.ok(floor + end <= 1000);
+    }
+    return strips;
+  }
+  const first = frame(149.31, true);
+  assert.notDeepEqual(first, frame(149.81, true));
+  assert.deepEqual(first, frame(149.31, true));
+  const drift = (strips: number[][]) => strips.reduce((sum, r) => sum + Math.abs(r[4] + r[6] / 2), 0);
+  assert.ok(drift(frame(149.31, false)) < drift(first));
 });
 
 test('all Choreo skins render every figure on portrait, mixer and Watch canvases without WebGL', () => {

@@ -728,6 +728,18 @@ test('the laser landing opens into one, then three, then one warm floor light be
   assert.ok(fixture(at(188.1), -2, 0).strength > 0);
 });
 
+test('the floor solo keeps its amber gel only until the ensemble returns, with ivory saved for the peak', () => {
+  const at = (time: number) => lighting(cueAt(piece, time), full, { vocalsEnabled: true });
+  assert.equal(at(129.91).cue.figure.color, 'dusk');
+  assert.equal(at(174).amberSolo, undefined);
+  for (const time of [177, 182, 185.6, 186.9]) assert.ok(at(time).amberSolo !== undefined);
+  assert.equal(at(188.1).amberSolo, undefined);
+  assert.equal(at(201).cue.figure.color, 'ruby');
+  assert.equal(at(213.006).cue.figure.color, 'dawn');
+  assert.deepEqual(piece.figures.filter(f => f.color === 'pearl').map(f => f.start), [216.782]);
+  assert.equal(at(230).cue.figure.color, 'polar');
+});
+
 test('the last arch closes in order across the stage and stays dark until the offbeat hit', () => {
   const at = (time: number) => lighting(cueAt(piece, time), full, { attack: 1 });
   let remaining = 7;

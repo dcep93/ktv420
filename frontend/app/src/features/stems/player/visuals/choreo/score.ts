@@ -8,12 +8,13 @@ export const palettes = {
   seaglass: ['#ffe6b4', '#a08bff', '#42ffce'],
   moon: ['#9378ff', '#88dbff', '#ffdfaa'],
   orchid: ['#5323ff', '#bc32ff', '#ff7aca'],
-  ruby: ['#e50931', '#ff3b19', '#ffac58'],
-  dusk: ['#5018d9', '#ff246b', '#ffb443'],
+  ruby: ['#bb1049', '#ff3048', '#ff8555'],
+  dusk: ['#7224d8', '#ec337f', '#ff907f'],
   jade: ['#035cff', '#00f09c', '#bcff68'],
-  solar: ['#ed254b', '#ff860c', '#ffebac'],
-  prism: ['#115aff', '#ff2488', '#ffbc44'],
-  dawn: ['#6738ff', '#ffa34c', '#fff7d5'],
+  solar: ['#f04a1b', '#ff921d', '#ffda86'],
+  prism: ['#3940ef', '#952fff', '#fb75cf'],
+  dawn: ['#6937eb', '#ff9748', '#ffce88'],
+  pearl: ['#8450ff', '#ffb758', '#fffdf4'],
 } as const;
 export type Levels = Record<'vocals' | 'drums' | 'bass' | 'other', number>;
 export type Figure = {

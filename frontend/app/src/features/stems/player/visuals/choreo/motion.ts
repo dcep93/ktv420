@@ -116,7 +116,8 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   // stem silences the written figure, not a dip between successive attacks.
   const bells = figure.bells && other > 0
     ? { bank: figure.bells.bank, age: beat - figure.bells.beat } : undefined;
-  return { cue, power, rig, reach, regularReach, pairReach, wings, wash, pan, phase, breath, pulse, pulsed, step, strike, footlights,
+  const amberSolo = cue.laserBeat !== undefined && cue.laserBeat >= 44 && cue.laserBeat < 64 ? cue.laserBeat - 44 : undefined;
+  return { cue, power, rig, reach, regularReach, pairReach, wings, wash, pan, phase, breath, pulse, pulsed, step, strike, footlights, amberSolo,
     vocals, bass, other, climax, still, drift, pairAim, pairLean, bells, flight, overhead, fan, lasers, floor };
 }
 export type Lighting = ReturnType<typeof lighting>;
@@ -269,8 +270,7 @@ function afterLasers(s: Lighting, index: number, age: number) {
 }
 
 export function vocalHead(s: Lighting, index: number) {
-  const bridge = s.cue.laserBeat;
-  if (bridge !== undefined && bridge >= 44 && bridge < 64) return afterLasers(s, index, bridge - 44);
+  if (s.amberSolo !== undefined) return afterLasers(s, index, s.amberSolo);
   const u = index / 6, edge = Math.abs(u);
   // Stacked backing voices can sustain through line breaks. Close the
   // outer blades on the handoff so the next phrase has room to unfurl.

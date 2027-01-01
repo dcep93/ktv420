@@ -2,18 +2,18 @@ import { proscenium, sceneImage } from '../sceneImage';
 
 // The IDs also identify stored preferences, storyboard links and artwork.
 export const skins = [
-  { id: 'ny26', label: 'Garden', colors: ['#7942ff', '#03bfff', '#ffa349'] },
-  { id: 'blaze', label: 'Fox Theatre', colors: ['#fb336b', '#ff9432', '#ffedb8'] },
-  { id: 'echo', label: 'Lagoon', colors: ['#0073ff', '#0affea', '#ff53c4'] },
-  { id: 'nova', label: 'Nova', colors: ['#3d73ff', '#00ef9c', '#ffcb71'] },
-  { id: 'vesper', label: 'Vesper', colors: ['#9f3cff', '#ff5372', '#ffc265'] },
-  { id: 'midnight', label: 'Midnight', colors: ['#512cff', '#e53767', '#c2c9ff'] },
-  { id: 'redrocks', label: 'Red Rocks', colors: ['#ff4935', '#ffa533', '#656bff'] },
-  { id: 'abyss', label: 'Abyss', colors: ['#316bff', '#00f4db', '#d05eff'] },
-  { id: 'orrery', label: 'Orrery', colors: ['#8650ff', '#ff985b', '#ffedb3'] },
-  { id: 'kasbah', label: 'Kasbah', colors: ['#00c3ba', '#fb435a', '#ffbd4f'] },
-  { id: 'neon', label: 'Neon Rain', colors: ['#f92979', '#00cfff', '#9852ff'] },
-  { id: 'frost', label: 'Frost', colors: ['#2061ff', '#61e1ff', '#ced8ff'] },
+  { id: 'ny26', label: 'Garden' },
+  { id: 'blaze', label: 'Fox Theatre' },
+  { id: 'echo', label: 'Lagoon' },
+  { id: 'nova', label: 'Nova' },
+  { id: 'vesper', label: 'Vesper' },
+  { id: 'midnight', label: 'Midnight' },
+  { id: 'redrocks', label: 'Red Rocks' },
+  { id: 'abyss', label: 'Abyss' },
+  { id: 'orrery', label: 'Orrery' },
+  { id: 'kasbah', label: 'Kasbah' },
+  { id: 'neon', label: 'Neon Rain' },
+  { id: 'frost', label: 'Frost' },
 ] as const;
 export type SkinId = typeof skins[number]['id'];
 export const defaultSkin: SkinId = 'ny26';
