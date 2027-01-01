@@ -14,7 +14,6 @@ type TrackRowProps = {
   isLocked: boolean;
   effectType: AudioEffectType;
   effectValue: number;
-  leadStatus?: string;
   effectOptions: AudioEffectOption[];
   effectSettings: EffectSettings;
   onVolumeChange: (trackId: string, sliderPosition: number) => void;
@@ -39,7 +38,7 @@ export function TrackRow({
   isLocked,
   effectType,
   effectValue,
-  effectOptions, effectSettings, leadStatus,
+  effectOptions, effectSettings,
   onVolumeChange,
   onVolumeReset,
   onEffectValueChange,
@@ -226,8 +225,6 @@ export function TrackRow({
           <span className="stem-effect-value">{amountLabel}</span>
         </div>
       </div>
-      {effectType === 'lead-harmonizer' &&
-        <small role="status" style={{color:'var(--ww-text-soft)', display:'block', minHeight:'1lh'}}>{leadStatus}</small>}
       {!hideCanvas && <div className="player-track-row__canvas" style={{ marginTop: "0.34rem" }}>
         <canvas
           ref={registerCanvas}

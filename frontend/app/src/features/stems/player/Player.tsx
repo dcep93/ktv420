@@ -172,7 +172,6 @@ export default function Player({
   >({});
   const [trackLockStates, setTrackLockStates] = useState<Record<string, boolean>>({});
   const trackLockStatesRef = useRef<Record<string, boolean>>({});
-  const [leadStatus, setLeadStatus] = useState<Record<string, string>>({});
   const [effectValues, setEffectValues] = useState<Record<string, number>>({});
   const [effectTypes, setEffectTypes] = useState<
     Record<string, AudioEffectType>
@@ -601,7 +600,6 @@ export default function Player({
     setIsPlaying(false);
     setReadyTrackIds([]);
     setPreparedTracks(null);
-    setLeadStatus({});
     setTransportError('');
     pausedAtPerformanceTimeRef.current = null;
     tempoRef.current = inherited.tempo ?? 1; pitchRef.current = inherited.pitch ?? 0;
@@ -671,6 +669,15 @@ export default function Player({
     const activeTrackIds = new Set(tracks.map((track) => track.id));
 
     const yieldToPlayer = sceneTravel?.bridging ? playbackBudget(() => isCancelled) : undefined;
+    // A recording can start before melody or key analysis finishes.
+    const recordAnalysisUpdate = () => {
+      if (!isRecordingRef.current || !engine.current) return;
+      onRecordingEventRef.current?.({
+        type: 'mixer_snapshot',
+        trackTimeSeconds: engine.current.position,
+        payload: { snapshot: snapshotRef.current() },
+      });
+    };
     const analyzeTrack = async (track: Track) => {
       try {
         const audioBuffer = await context.decodeAudioData(await track.blob.arrayBuffer());
@@ -687,20 +694,15 @@ export default function Player({
         const effectNodes = createEffectNodes(context,true);
         effectNodes.node.onprocessorerror = () => playbackErrorRef.current?.('Audio effects stopped. Reload the player to retry.');
         let preparing: Promise<void> | undefined;
-        const status = (message: string) => {
-          if (!isCancelled) setLeadStatus(old => ({...old, [track.id]: message}));
-        };
         effectNodes.prepareLead = () => {
           if (preparing) return preparing;
-          status('Finding melody…');
           preparing = melodyForStem(record.md5, track.blob, audioBuffer, analysis.signal).then(map => {
             if (isCancelled) return;
             effectNodes.node.port.postMessage(map, [map.buffer]);
             effectNodes.leadReady = true;
-            status('');
+            if (effectTypesRef.current[track.id] === 'lead-harmonizer') recordAnalysisUpdate();
           }).catch(error => {
             preparing = undefined;
-            status('Melody unavailable. Reselect to retry.');
             throw error;
           });
           return preparing;
@@ -785,12 +787,7 @@ export default function Player({
             // Updating an older capture's keys mustn't change its delay tempo.
             musicRef.current = captureMusic ? { ...estimate, bpm: captureMusic.bpm } : estimate;
             for (const track of tracks) applyEffectValue(track.id);
-            // A fast recording start may have captured the default before this scan finished.
-            if (isRecordingRef.current) onRecordingEventRef.current?.({
-              type: 'mixer_snapshot',
-              trackTimeSeconds: next.position,
-              payload: { snapshot: snapshotRef.current() },
-            });
+            recordAnalysisUpdate();
           }).catch(error => console.warn('Could not estimate tempo and key', error));
         }
       } catch (reason) { if (!isCancelled) setTransportError(`Could not prepare tempo processing: ${String(reason)}`); }
@@ -1397,7 +1394,7 @@ export default function Player({
 
   useEffect(() => {
     if (isRecording && areTracksReady) onRecordingEventRef.current?.({type:'mixer_snapshot',trackTimeSeconds:currentPlaybackTime(),payload:{snapshot:snapshot()}});
-  }, [isRecording,areTracksReady,leadStatus,tempo,pitch,volumes,trackMuteStates,trackDeafenStates,trackLockStates,effectValues,effectTypes,effectSettings,visualizerType,spotlightState,snapshot,currentPlaybackTime]);
+  }, [isRecording,areTracksReady,tempo,pitch,volumes,trackMuteStates,trackDeafenStates,trackLockStates,effectValues,effectTypes,effectSettings,visualizerType,spotlightState,snapshot,currentPlaybackTime]);
 
   useLayoutEffect(() => {
     if (areTracksReady && !replaying) onSettingsChange?.(snapshot(true));
@@ -1761,7 +1758,6 @@ export default function Player({
                   getDefaultEffectValue(effectTypes[track.id] ?? "wah")
                 }
                 effectOptions={audioEffectOptions}
-                leadStatus={leadStatus[track.id]}
                 effectSettings={effectSettings[track.id] ?? defaultEffectSettings}
                 onVolumeChange={handleVolumeChange}
                 onVolumeReset={handleVolumeReset}
