@@ -1,6 +1,9 @@
 import { clamp, mix, mixColor, smooth, tau } from './score';
 
-type Fan = { bank: number; aim: number; width: number; level: number; tint: string; scan: number; accent: number };
+type Fan = {
+  bank: number; aim: number; width: number; level: number; tint: string;
+  scan: number; accent: number; chase?: number;
+};
 type Pose = [aim: number, halfWidth: number, level: number];
 
 // Beats from the bridge downbeat. The heads live on bars -2, +2 and 0.
@@ -36,6 +39,10 @@ const moves: [beat: number, left: Pose, right: Pose, center: Pose][] = [
   [44.25, [0, 0, 0],      [0, 0, 0],         [0, 0, 0]],
 ];
 
+// 44 beats give exactly 16 passes through the eleven teeth of a fan.
+// Follow projector IDs, so a crossing never changes the order.
+const relay = [-2, 2, -2, 2, -2, 2, -2, 2, 0, -2, 2, 0, -2, 2, -2, 2];
+
 export function lasersAt(beat: number | undefined, drums: number, other: number) {
   if (beat === undefined || beat <= moves[0][0]) return;
   const index = moves.findIndex(row => row[0] > beat);
@@ -50,18 +57,27 @@ export function lasersAt(beat: number | undefined, drums: number, other: number)
   const phase = beat * tau / 4;
   // Only the quarter-note grid opens the accent. Hold for about 40 ms,
   // then release before the first sixteenth, even on a busy drum fill.
-  const count = Math.floor(beat + 1e-9);
-  const pulse = count < 0 ? 0 : clamp(drums * 4) * (1 - smooth(clamp((beat - count - .06) / .18)));
+  const tick = Math.floor((beat + 1e-9) * 4);
+  const count = Math.floor(tick / 4);
+  const drive = clamp(drums * 4);
+  const pulse = count < 0 ? 0 : drive * (1 - smooth(clamp((beat - count - .06) / .18)));
+  // The right and center filaments meet during the gold handoff.
+  // Follow the brighter emitter as it takes over halfway through beat 20.
+  const carrier = tick >= 20.5 * 4 && tick < 22 * 4 ? 0 : relay[Math.floor(tick / 11)];
+  const sideUnison = smooth(clamp(Math.min(beat - 22, 31 - beat)));
   const fans: Fan[] = [];
   function add(channel: 1 | 2 | 3, bank: number, tint: string) {
     const from = a[channel], to = b[channel];
     const level = mix(from[2], to[2], u);
     if (level < .001) return;
-    // Both banks mark the count. Trade the lead while the fans cross.
+    // Trade the lead, then let the returning sides breathe together for
+    // eight counts. Lower the light between hits without moving a head.
     const lead = count % 2 ? bank >= 0 : bank <= 0;
+    const together = bank === 0 ? 0 : sideUnison;
     fans.push({ bank, tint, aim: mix(from[0], to[0], u), width: mix(from[1], to[1], u),
-      level: level * (.91 + .09 * other),
-      scan: Math.cos(phase + bank * tau / 8), accent: pulse * (lead ? 1 : .68) });
+      level: level * (.91 + .09 * other) * (1 - .21 * together * (drive - pulse)),
+      scan: Math.cos(phase + bank * tau / 8), accent: pulse * (lead ? 1 : .68 + .32 * together),
+      chase: drums > 0 && bank === carrier ? tick % 11 - 5 : undefined });
   }
   add(1, -2, mixColor(left, '#ffae38', gold));
   add(2, 2, mixColor(right, '#ffdb74', gold));
@@ -76,7 +92,7 @@ export function lasersAt(beat: number | undefined, drums: number, other: number)
 // bright emitter without stacking eleven additive halos at the lens.
 export function paintLaser(c: CanvasRenderingContext2D, fan: Fan, x: number, y: number,
   end: number, floor: number, span: number, bass: number) {
-  const { width, level, tint, scan, accent } = fan;
+  const { width, level, tint, scan, accent, chase } = fan;
   const half = width * span;
   const core = Math.max(1.8, 960 / c.canvas.height);
   const open = smooth(clamp(width / .07));
@@ -118,17 +134,27 @@ export function paintLaser(c: CanvasRenderingContext2D, fan: Fan, x: number, y: 
     stroke(tint, core, strength * (.74 + .15 * accent));
   }
   comb(5, open);
-  comb(4, smooth(clamp((width - .055) / .12)));
-  // The scan carries the brightest catch without steering the motors.
+  comb(4, smooth(clamp(width / .175)));
   c.beginPath();
   segment(0);
   stroke(tint, core * 3.5, .3);
   stroke(tint, core, .95);
+  // The continuous scan becomes a softer wash as the fan opens. Its
+  // reflection still glides instead of jumping with the sixteenths.
   c.beginPath();
   segment(scan);
-  stroke(tint, core * 9, .12 + .19 * accent);
-  stroke(tint, core * 3, .4);
-  stroke(tint, core * (1.45 + .6 * accent), 1);
-  stroke('#fffce6', core * (.55 + .4 * accent), .42 + .57 * accent);
+  stroke(tint, core * 9, (.12 + .19 * accent) * (1 - .48 * open));
+  stroke(tint, core * 3, .4 - .21 * open);
+  stroke(tint, core * (1.45 + .6 * accent), 1 - .36 * open);
+  stroke('#fffce6', core * (.55 + .4 * accent), (.42 + .57 * accent) * (1 - .92 * open));
+  // Catch one existing ray across the room. No extra sweep or moving
+  // endpoint, just a narrow ivory core passing to the next tooth.
+  if (chase !== undefined) {
+    c.beginPath();
+    segment(chase / 5);
+    stroke(tint, core * 7, .115);
+    stroke(tint, core * 2.45, .41);
+    stroke('#fffce6', core * 1.12, .69);
+  }
   c.restore();
 }

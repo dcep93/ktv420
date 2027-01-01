@@ -28,6 +28,7 @@ export type Figure = {
   reach: number;
   rig: number;
   pan: number;
+  pairAim?: number;
   hit: boolean;
   hold?: number;
   pulse?: number;
@@ -54,7 +55,7 @@ function number(value: unknown, min: number, max: number): number {
 
 // Word attacks live in source seconds, between the beats of the main score.
 function compileFlight(value: unknown, duration: number) {
-  const { pickup, gestures, pair, lifts, end } = object(value);
+  const { pickup, gestures, pair, lifts, release, end } = object(value);
   if (!Array.isArray(gestures) || !gestures.length || !Array.isArray(lifts) || lifts.length !== 3) {
     throw Error('Expected flight gestures and three lifts');
   }
@@ -75,7 +76,7 @@ function compileFlight(value: unknown, duration: number) {
     if (!Array.isArray(row) || row.length !== 2) throw Error('Expected lift and turn');
     return { time: mark(row[0]), turn: mark(row[1]) };
   });
-  return { start, words, pair: Number(pair), layers, end: mark(end) };
+  return { start, words, pair: Number(pair), layers, release: mark(release), end: mark(end) };
 }
 export type Flight = ReturnType<typeof compileFlight>;
 
@@ -90,6 +91,7 @@ export function compileScore(data: unknown): ChoreoScore {
       const f = object(value);
       if (typeof f.name !== 'string' || !f.name.trim()) throw Error('missing name');
       if (!patterns.includes(f.pattern as Figure['pattern'])) throw Error('unknown pattern');
+      if (f.pairAim !== undefined && f.pattern !== 'drift') throw Error('pairAim requires drifting pairs');
       if (typeof f.color !== 'string' || !Object.hasOwn(palettes, f.color)) throw Error('unknown color');
       if (f.hit !== undefined && typeof f.hit !== 'boolean') throw Error('expected a boolean hit');
       if (f.wipe !== undefined && typeof f.wipe !== 'boolean') throw Error('expected a boolean wipe');
@@ -131,6 +133,7 @@ export function compileScore(data: unknown): ChoreoScore {
         pattern: f.pattern as Figure['pattern'], color: f.color as Figure['color'],
         rig: number(f.rig ?? 1, 0, 1),
         reach: number(f.reach ?? 1, 0, 1),
+        pairAim: f.pairAim === undefined ? undefined : number(f.pairAim, -.5, .5),
         power: number(f.power, 0, 1), pan: number(f.pan ?? 0, -1, 1), hit: f.hit === true,
         response: {
           vocals: number(response.vocals ?? 1, 0, 3), drums: number(response.drums ?? 1, 0, 3),

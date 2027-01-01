@@ -26,6 +26,7 @@ test('score edits reject bad clocks and identify each invalid lighting cue', () 
     { pulse: -.1 }, { pulse: 1.1 }, { doubleTime: 2 }, { footlights: [1, 1] }, { footlights: [3.5] }, { overhead: [0] },
     { holdBeats: -.1 }, { holdBeats: 1 }, { holdBeats: .1, hit: true },
     { colorBeats: 0 }, { colorBeats: 'two' }, { wipe: 'yes' },
+    { pairAim: .1 }, { pattern: 'drift', pairAim: -.6 }, { pattern: 'drift', pairAim: NaN },
   ]) {
     assert.throws(() => compileScore({ ...data, figures: [first, { ...first, ...edit }] }), /Choreo figure 2:/);
   }
@@ -490,6 +491,30 @@ test('the verse eases into crossing pairs and stays continuous through both chim
   assert.ok(fixture(at(111.7), 1, 0).strength < fixture(at(111), 1, 0).strength);
 });
 
+test('four neighbors fade away as the leading pair separates and return as the two beams meet', () => {
+  const at = (time: number) => lighting(cueAt(piece, time), full, { attack: 1 });
+  const gap = (t: number) => fixture(at(t), 1, 0).aim - fixture(at(t), -1, 0).aim;
+  assert.ok(gap(89.93) < 0 && gap(91.6) > .4 && gap(95.48) < 0);
+  for (const bank of [-1, 1]) for (const lamp of [-1, 1]) {
+    const level = (t: number) => fixture(at(t), bank, lamp).strength;
+    assert.ok(level(89.93) > .15 && level(95.48) > .15);
+    assert.equal(level(91.6), 0);
+    assert.equal(level(93.18), 0);
+    let last = level(89.93);
+    for (let t = 89.94; t <= 95.48; t += 1 / 60) {
+      const state = at(t), current = level(t);
+      assert.equal(state.strike, 0);
+      assert.ok(state.power <= .18);
+      assert.ok(fixture(state, bank, 0).strength > .15);
+      assert.ok(Math.abs(current - last) < .012);
+      assert.ok(t < 92 ? current <= last + 1e-8 : current >= last - 1e-8);
+      last = current;
+    }
+  }
+  assert.ok(fixture(at(90.75), -1, 1).strength < fixture(at(90.75), 1, 1).strength);
+  assert.ok(fixture(at(94.3), -1, 1).strength < fixture(at(94.3), 1, 1).strength);
+});
+
 test('the lit left head travels from the verse, then lifts only on like, stood and chance', () => {
   const at = (t: number, vocals = 1) => lighting(cueAt(piece, t), { ...full, vocals });
   const head = (t: number, bank = -1) => fixture(at(t), bank, 0);
@@ -515,7 +540,11 @@ test('the lit left head travels from the verse, then lifts only on like, stood a
     const b = head(mid);
     assert.ok(b.x < -.35 && b.y < 200 && b.aim > .45 && b.strength > .3);
     assert.equal(b.y, fixture(at(mid, 0), -1, 0).y);
-    assert.equal(b.width, fixture(at(mid, 0), -1, 0).width);
+    assert.ok(b.diffusion > .8 && b.width > 1);
+    assert.equal(fixture(at(mid, 0), -1, 0).diffusion, 0);
+    // The angle comes to rest at each new word, even while the bar moves.
+    assert.ok(Math.abs(slope(start - .001) - slope(start)) < .04);
+    assert.ok(Math.abs(slope(start + .001) - slope(start)) < .04);
     assert.ok(slope(mid) < Math.min(slope(start), slope(end)) - 12, String(start));
     for (const side of [-1, 1]) for (let j = 0; j < 5; j++) assert.equal(sideHead(at(mid), side, j).strength, 0);
     if (start >= 114.04) {
@@ -524,6 +553,9 @@ test('the lit left head travels from the verse, then lifts only on like, stood a
       assert.ok(Math.abs(slope(mid, 0) - slope(mid)) < .001);
     }
   }
+  assert.ok(head(112.42).y - head(114.55).y > 60);
+  assert.ok(head(112.42).tilt - head(114.55).tilt > .22);
+  assert.ok(head(117).y - head(114.55).y > 50);
   const rest = lighting(cueAt(piece, 114.5), quiet, { attack: 0, vocalsEnabled: true });
   assert.ok(fixture(rest, 0, 0).strength > 0);
   assert.equal(at(114.5, 0).flight, undefined);
@@ -542,11 +574,20 @@ test('each flight adds a truss and the earlier beams rise again before the drum 
     }
     assert.equal(at(time + .3, 0).flight, undefined);
   }
-  assert.equal(tiers(118.7), undefined);
+  for (let t = 118.22; t <= 118.701; t += .01) {
+    for (const bank of [-1, 0, 1]) {
+      const h = fixture(at(t), bank, 0);
+      assert.ok(h.strength > .3 && h.diffusion > .8);
+    }
+  }
+  assert.deepEqual(tiers(118.7), [-1, 0, 1]);
+  assert.equal(tiers(118.95), undefined);
+  assert.equal(fixture(at(118.9), -1, 0).strength, 0);
+  assert.equal(fixture(at(118.96), 0, 0).diffusion, 0);
   assert.equal(at(118.9).strike, 0);
   assert.ok(at(118.96).strike > .1);
   assert.deepEqual(tiers(117.4), [-1, 0]);
-  for (const edit of [{ pair: 114 }, { lifts: [] }, { pickup: 113 }, { end: 117 },
+  for (const edit of [{ pair: 114 }, { lifts: [] }, { pickup: 113 }, { end: 117 }, { release: 118.2 }, { release: 119 },
     { gestures: [[114.04, -1, 21]] }, { gestures: [[114.04, 0, 0]] }]) {
     assert.throws(() => compileScore({ ...directions, flight: { ...directions.flight, ...edit } }));
   }
@@ -610,7 +651,7 @@ test('the bridge hands the room to two truss lasers, a gold solo and a final cro
   }
 });
 
-test('bridge lasers mark each quarter with no subdivision triggers or changes of aim', () => {
+test('the full laser fans only accent quarters even when individual rays chase', () => {
   const at = (beat: number, drums = 1, attack = 0) => lighting(cueAt(piece, piece.downbeat + beat * piece.beat),
     { ...full, drums }, { attack }).lasers!.fans;
   const even = at(228), odd = at(229);
@@ -618,7 +659,7 @@ test('bridge lasers mark each quarter with no subdivision triggers or changes of
   for (let beat = 224; beat < 268; beat++) {
     const hit = at(beat);
     assert.ok(hit.length && hit.every(fan => fan.accent > .5));
-    assert.deepEqual(at(beat, 0), hit.map(fan => ({ ...fan, accent: 0 })));
+    assert.deepEqual(at(beat, 0), hit.map(fan => ({ ...fan, accent: 0, chase: undefined })));
     assert.ok(at(beat + .05).some(fan => fan.accent > .5));
     assert.ok(at(beat + .15).every(fan => fan.accent > 0 && fan.accent < .6));
     for (const offset of [.25, .5, .75, .99]) {
@@ -626,6 +667,50 @@ test('bridge lasers mark each quarter with no subdivision triggers or changes of
     }
   }
   assert.deepEqual(at(228), even);
+});
+
+test('one existing ray carries each sixteenth in order through crossings and the gold solo', () => {
+  const fans = (beat: number, levels = full) => lighting(cueAt(piece, piece.downbeat + (224 + beat) * piece.beat),
+    levels, { attack: 1 }).lasers!.fans;
+  const carrier = (t: number) => {
+    const lit = fans(t).filter(f => f.chase !== undefined);
+    assert.equal(lit.length, 1, String(t));
+    return [lit[0].bank, lit[0].chase];
+  };
+  assert.ok(fans(-.25).every(f => f.chase === undefined));
+  for (let step = 0; step < 176; step++) {
+    const beat = step / 4;
+    const chosen = carrier(beat);
+    assert.equal(chosen[1], step % 11 - 5);
+    // The last pair goes dark a few milliseconds before the cut.
+    assert.deepEqual(carrier(beat + (step === 175 ? .22 : .249)), chosen);
+    const silent = fans(beat, { ...full, drums: 0 });
+    assert.ok(silent.every(f => f.chase === undefined));
+    const path = ({ bank, aim, width, scan }: typeof silent[number]) => [bank, aim, width, scan];
+    assert.deepEqual(fans(beat).map(path), silent.map(path));
+  }
+  assert.deepEqual(carrier(0), [-2, -5]);
+  assert.deepEqual(carrier(2.75), [2, -5]);
+  assert.deepEqual(carrier(22), [0, -5]);
+  assert.deepEqual(carrier(24.75), [-2, -5]);
+  assert.deepEqual(carrier(0), [-2, -5]);
+});
+
+test('both sides land together on the eight counts following the gold solo', () => {
+  const at = (beat: number, drums = 1) => lighting(cueAt(piece, piece.downbeat + beat * piece.beat),
+    { ...full, drums }).lasers!.fans;
+  for (let beat = 247; beat < 255; beat++) {
+    const sides = at(beat).filter(f => f.bank);
+    assert.equal(sides.length, 2);
+    assert.ok(sides.every(f => f.accent === 1));
+    const between = at(beat + .25), muted = at(beat + .25, 0);
+    between.forEach((f, i) => {
+      assert.equal(f.accent, 0);
+      if (f.bank) assert.ok(f.level < .85 * muted[i].level);
+      else assert.equal(f.level, muted[i].level);
+    });
+  }
+  assert.ok(at(255).some(f => f.accent < 1));
 });
 
 test('the laser landing opens into one, then three, then one warm floor light before the teaser', () => {
@@ -694,7 +779,8 @@ test('successive choruses widen, with a contraction before the only full-stage r
   assert.deepEqual(count(78.53), [13, 0, 0]);
   assert.deepEqual(count(81.14), [4, 0, 0]);
   assert.deepEqual(count(86), [6, 0, 0]);
-  assert.deepEqual(count(91), [6, 0, 0]);
+  assert.deepEqual(count(89.9), [6, 0, 0]);
+  assert.deepEqual(count(92), [2, 0, 0]);
   assert.deepEqual(count(96), [6, 0, 0]);
   assert.deepEqual(count(100.6), [7, 0, 0]);
   assert.deepEqual(count(105.8), [7, 0, 0]);

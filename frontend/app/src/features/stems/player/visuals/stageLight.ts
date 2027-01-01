@@ -1,16 +1,19 @@
 import { seed } from './artSceneState';
 
 type Brush = CanvasRenderingContext2D;
-const cones = new Map<string, OffscreenCanvas>();
+const cones = new Map<string, OffscreenCanvas | HTMLCanvasElement>();
 
 // Cache just the soft spill for each gel. Paint the narrow core at
 // display resolution so that a beam stays sharp as it pans across a TV.
 function shaft(tint: string, fadeOut: boolean) {
-  if (typeof OffscreenCanvas === 'undefined') return;
+  if (typeof OffscreenCanvas === 'undefined' && typeof document === 'undefined') return;
   const key = fadeOut ? tint + '/air' : tint;
   const cached = cones.get(key);
   if (cached) return cached;
-  const image = new OffscreenCanvas(128, 256);
+  const image = typeof OffscreenCanvas === 'undefined'
+    ? document.createElement('canvas') : new OffscreenCanvas(128, 256);
+  image.width = 128;
+  image.height = 256;
   const c = image.getContext('2d');
   if (!c) return;
   const mask = c.createImageData(image.width, image.height);
@@ -42,6 +45,7 @@ export function beam(
   tint: string,
   power: number,
   fadeOut = false,
+  diffusion = 0,
 ) {
   if (power < 0.003) return;
   c.save();
@@ -53,8 +57,11 @@ export function beam(
   const footprint = spread * Math.min(2.2, Math.max(1, Math.hypot(1, slope) / 1.6));
   c.transform(footprint, 0, endX - x, endY - y, x, y);
   const image = shaft(tint, fadeOut);
-  if (image) c.drawImage(image, -1, 0, 2, 1);
-  c.globalAlpha = Math.min(1, power * (image ? 0.58 : 1));
+  // Opening the frost filter spreads the soft light around the same
+  // optical axis and reduces the hard center of the beam.
+  const radius = 1 + 2.15 * diffusion;
+  if (image) c.drawImage(image, -radius, 0, 2 * radius, 1);
+  c.globalAlpha = Math.min(1, power * (image ? .58 * (1 - .86 * diffusion) : 1));
   const fill = c.createLinearGradient(0, 0, 0, 1);
   fill.addColorStop(0, tint);
   if (fadeOut) fill.addColorStop(.55, tint + '95');

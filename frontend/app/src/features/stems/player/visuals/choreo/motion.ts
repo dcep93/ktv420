@@ -93,6 +93,13 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const wings = reveal(reach, .62, .34);
   const wash = reveal(reach, .22, .62);
   const pan = mix(previous.pan, figure.pan, travel);
+  // A negative landing crosses the two banks. A held cue can pull them
+  // apart without disrupting the independent swing of the chime lamps.
+  const crossing = .135 * (.18 - .82 * Math.sin(phase / 32));
+  const pairAim = mix(previous.pairAim ?? crossing, figure.pairAim ?? crossing, travel);
+  // One partner leads and the other catches up at the end of the move.
+  const pairLean = previous.pairAim !== undefined && figure.pairAim !== undefined
+    ? .48 * Math.abs(figure.pairAim - previous.pairAim) * travel * (1 - travel) : 0;
   const climax = smooth(clamp((power - .87) / .13)) * reveal(reach, .92);
   // Floor motors follow continuous paths, even when a hit cuts between
   // two dimmer settings. No live level or drum detection steers a motor.
@@ -110,7 +117,7 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const bells = figure.bells && other > 0
     ? { bank: figure.bells.bank, age: beat - figure.bells.beat } : undefined;
   return { cue, power, rig, reach, regularReach, pairReach, wings, wash, pan, phase, breath, pulse, pulsed, step, strike, footlights,
-    vocals, bass, other, climax, still, drift, bells, flight, overhead, fan, lasers, floor };
+    vocals, bass, other, climax, still, drift, pairAim, pairLean, bells, flight, overhead, fan, lasers, floor };
 }
 export type Lighting = ReturnType<typeof lighting>;
 
@@ -135,9 +142,9 @@ function pose(pattern: Figure['pattern'], b: number, i: number, s: Lighting) {
     case 'drift': {
       // The low pairs pass through one another. The outboard chimes
       // keep their own pools well clear of the crossing.
-      const spacing = d === 2 ? .94 : .18 - .82 * Math.sin(phase / 32);
+      const landing = d === 2 ? b * .135 * .94 : b * s.pairAim + s.pairLean;
       const offset = d === 2 ? .039 : .047 + .027 * breath;
-      return { aim: b * .135 * spacing + i * offset, zoom: i ? .49 : .65, level: i ? .8 : 1 };
+      return { aim: landing + i * offset, zoom: i ? .49 : .65, level: i ? .8 : 1 };
     }
     case 'solitary': return { aim: x * .18 + .096 * sway, zoom: .56, level: d ? .05 : 1 };
     case 'duet': return { aim: side * (.15 + .13 * sway) + i * .052 * open,
@@ -175,7 +182,16 @@ export function fixture(s: Lighting, bank: number, lamp: number, deckBelowLens =
   // original color channel so the gel can dissolve along with the light.
   const threshold = Math.abs(bank) !== 1 || Math.abs(lamp) > 1 ? Infinity :
     lamp === 0 ? -.06 : lamp === bank ? .07 : .165;
-  const active = mix(reveal(s.regularReach, roof[Math.abs(bank)][Math.abs(lamp)]), reveal(s.pairReach, threshold), s.drift);
+  let pair = reveal(s.pairReach, threshold);
+  if (cue.previous.pairAim !== undefined && cue.figure.pairAim !== undefined && Number.isFinite(threshold)) {
+    // Keep the two center lamps alive. The four neighbors peel away in
+    // overlapping fades, then retrace the sequence on the way back in.
+    const order = (lamp === bank ? .18 : 0) + (bank > 0 ? .09 : 0);
+    const opening = cue.figure.reach > cue.previous.reach;
+    const progress = clamp((cue.fade - (opening ? .27 - order : order)) / .73);
+    pair = mix(reveal(cue.previous.reach, threshold), reveal(cue.figure.reach, threshold), smooth(progress));
+  }
+  const active = mix(reveal(s.regularReach, roof[Math.abs(bank)][Math.abs(lamp)]), pair, s.drift);
   const entry = bank === 0 && fades ? fades[lamp + 1] : undefined;
   const lampGain = entry !== undefined ? fadeUp(cue.beat - entry) :
     cue.figure.pattern === 'still' ? fadeUp(cue.beat) : 1;
@@ -202,6 +218,7 @@ export function fixture(s: Lighting, bank: number, lamp: number, deckBelowLens =
     tilt: mix(start[1], end[1], motor) * Math.PI / 180,
     aim: mix(aim, lamp * .034 + .022 * Math.sin(phase / 16), focus),
     width: bell ? .34 : mix(a.zoom, b.zoom, travel) * (.74 + .38 * note + .22 * breath + .45 * focus + swell),
+    diffusion: 0,
     strength: rig * (active * lampGain * (mix(beam, held, still) + s.pulse) + .38 * bell),
     strip: active * rig * (mix(strip, .025 * lampGain + .72 * strike, still) + .84 * s.pulse + (bank === 0 ? .24 * s.overhead : 0)),
   };
@@ -211,19 +228,22 @@ export function fixture(s: Lighting, bank: number, lamp: number, deckBelowLens =
     head.width = mix(head.width, target.zoom * (.74 + .38 * note + .22 * breath), cue.split);
   }
   if (s.flight) {
-    const { amount, ribbons, carriage, travel } = s.flight;
+    const { amount, ribbons, carriage, travel, relight } = s.flight;
     head.x += carriage;
-    head.strength *= 1 - amount;
-    head.strip *= 1 - amount;
     const ribbon = lamp === 0 && ribbons.find(r => r.bank === bank);
+    const normal = ribbon ? 1 - travel + relight : 1 - amount;
+    head.strength *= normal;
+    head.strip *= normal;
     if (ribbon && ribbon.level > 0) {
       // Aim the same moving head past house right. Parallel shafts share
       // a slope even when their winches hang at different heights.
       const slope = Math.max(190, 655 - ribbon.lift);
       const target = head.x + (deckBelowLens - head.y) / slope;
       head.aim = mix(head.aim, target, travel);
-      head.strength += ribbon.level * amount;
-      head.strip += .075 * ribbon.level * amount;
+      head.diffusion = .88 * travel;
+      head.width = mix(head.width, .98 + .28 * breath + .0006 * ribbon.lift, travel);
+      head.strength += ribbon.level * travel;
+      head.strip += .075 * ribbon.level * travel;
     }
   }
   const gate = shutter(cue, head.x);

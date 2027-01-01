@@ -105,9 +105,9 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   const old = palettes[gelFrom], next = palettes[figure.color];
   // Crossfade two physical gels. Only fixed palette entries reach Rock Show's
   // cached beam textures, even when scrubbing through a long dissolve.
-  function shaft(x: number, y: number, end: number, bottom: number, width: number, gel: number, level: number, fadeOut = bottom < y) {
-    if (old[gel] !== next[gel] && fade < 1) beam(c, x, y, end, bottom, width, old[gel], level * (1 - fade), fadeOut);
-    beam(c, x, y, end, bottom, width, next[gel], level * (old[gel] === next[gel] ? 1 : fade), fadeOut);
+  function shaft(x: number, y: number, end: number, bottom: number, width: number, gel: number, level: number, diffusion = 0) {
+    if (old[gel] !== next[gel] && fade < 1) beam(c, x, y, end, bottom, width, old[gel], level * (1 - fade), bottom < y, diffusion);
+    beam(c, x, y, end, bottom, width, next[gel], level * (old[gel] === next[gel] ? 1 : fade), bottom < y, diffusion);
   }
   const colors = next.map((color, i) => {
     if (old === next || fade === 1) return color;
@@ -296,7 +296,7 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
       const angle = Math.atan2(origin - end, waterline - top);
       if (head.strength > .003) housing(c, origin, top, angle, unit * .011);
       const level = head.strength * (1 - .23 * wide);
-      shaft(origin, top, end, waterline, spread * head.width * (1 - .28 * wide), channel, level);
+      shaft(origin, top, end, waterline, spread * head.width * (1 - .28 * wide), channel, level, head.diffusion);
       landing(end, tint, level * .52, spread * head.width * .85);
       lens(c, origin, top, unit * .0085, tint, level * 1.06);
       if (i === 0) pool(c, origin, top, span * .11, 145, tint, level * .24);

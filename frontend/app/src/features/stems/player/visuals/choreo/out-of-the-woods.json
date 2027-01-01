@@ -12,13 +12,15 @@
     ],
     "pair": 114.04,
     "lifts": [[115.99, 116.37], [117.00, 117.35], [117.97, 118.34]],
-    "end": 118.70
+    "release": 118.70,
+    "end": 118.95
   },
   "moves": [
     [0,"rail"], [64,"rail"],
     [80,"vault"], [94,"wedge"], [95.5,"wedge"], [105,"rake"], [112,"bow"],
     [120,"rail"], [124,"rail"], [136,"sail"], [152,"hollow"], [168,"return"],
-    [184,"vault"], [202,"steps"], [220,"return"], [236,"sail"],
+    [171,"dip"], [175.5,"float"], [179.5,"bank"], [184,"vault"],
+    [202,"steps"], [220,"return"], [236,"sail"],
     [252,"gate"], [268,"low"], [280,"low"], [296,"wedge"],
     [312,"pleat"], [324,"hollow"], [334,"crest"], [348,"ceiling"],
     [362,"ceiling"]
@@ -73,10 +75,10 @@
     {"name": "Four on the water", "duration": 2.609131, "pattern": "drift", "color": "moon", "power": 0.18, "reach": 0.14, "holdBeats": 0.5, "shutters": [], "response": {"vocals": 0}},
     {"name": "Across the lake", "duration": 2.608, "pattern": "drift", "color": "moon", "power": 0.175, "reach": 0.14, "pan": -0.17, "shutters": []},
     {"name": "Blue answers", "duration": 2.609, "pattern": "drift", "color": "moon", "power": 0.19, "reach": 0.21, "pan": -0.17, "shutters": [1]},
-    {"name": "Pass in silence", "duration": 2.609, "pattern": "drift", "color": "moon", "power": 0.165, "reach": 0.16, "pan": 0.085, "shutters": []},
-    {"name": "Inside the arch", "duration": 2.608, "pattern": "drift", "color": "moon", "power": 0.195, "reach": 0.22, "pan": 0.23, "shutters": [1]},
-    {"name": "Lean together", "duration": 2.609, "pattern": "drift", "color": "moon", "power": 0.18, "reach": 0.21, "pan": 0.13, "shutters": []},
-    {"name": "Unfold in lilac", "duration": 2.609, "pattern": "drift", "color": "lilac", "power": 0.205, "reach": 0.215, "pan": -0.14, "shutters": [1]},
+    {"name": "Loose weave", "duration": 2.609, "pattern": "drift", "color": "moon", "power": 0.17, "reach": 0.225, "pan": -0.035, "shutters": [], "pairAim": -0.034},
+    {"name": "Let go", "duration": 2.608, "pattern": "drift", "color": "moon", "power": 0.16, "reach": 0.055, "pan": 0.05, "shutters": [], "pairAim": 0.216, "holdBeats": 1.5},
+    {"name": "Find each other", "duration": 3.913, "pattern": "drift", "color": "moon", "power": 0.178, "reach": 0.225, "pan": -0.025, "shutters": [], "pairAim": -0.012, "holdBeats": 2.5},
+    {"name": "Unfold in lilac", "duration": 1.305, "pattern": "drift", "color": "lilac", "power": 0.18, "reach": 0.215, "pan": -0.08, "shutters": []},
     {"name": "Five across the water", "duration": 2.608, "pattern": "drift", "color": "lilac", "power": 0.175, "reach": 0.15, "shutters": [3, 3.25, 4, 4.5, 4.75]},
     {"name": "Chimes on the left", "duration": 2.609, "pattern": "drift", "color": "lilac", "power": 0.18, "reach": 0.15, "shutters": [], "bells": "left"},
     {"name": "The sound recedes", "duration": 2.609, "pattern": "drift", "color": "lilac", "power": 0.165, "reach": 0.15, "pan": 0.12, "shutters": []},
