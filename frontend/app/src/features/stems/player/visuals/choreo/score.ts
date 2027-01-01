@@ -69,8 +69,8 @@ function compileFlight(value: unknown, duration: number) {
   }
   const start = mark(pickup);
   const words = gestures.map(row => {
-    if (!Array.isArray(row) || row.length !== 3) throw Error('Expected time, resting height and lift');
-    return { time: mark(row[0]), rest: number(row[1], 0, 300), lift: number(row[2], 1, 300) };
+    if (!Array.isArray(row) || row.length !== 2) throw Error('Expected time and dimmer accent');
+    return { time: mark(row[0]), accent: number(row[1], 0, 1) };
   });
   if (!words.some(word => word.time === pair)) throw Error('Expected a paired gesture');
   const layers = lifts.map(row => {

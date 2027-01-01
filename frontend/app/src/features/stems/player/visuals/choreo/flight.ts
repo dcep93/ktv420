@@ -22,26 +22,19 @@ export function driftAt(track: Flight | undefined, time: number) {
   return { left: swing(true), right: swing(false) };
 }
 
-// The first three words have space to fall between impulses. Once the
-// second wing joins, overlap the lifts so both can glide across syllables.
-function heightAt({ words, layers, pair }: Flight, time: number) {
+// A soft attack on the word, then a longer exhale. Leave the lamps lit
+// between syllables and meet the normal level at both ends of the phrase.
+function wordDimmer({ words, layers }: Flight, time: number) {
   const next = words.findIndex(word => word.time > time);
   const index = (next === -1 ? words.length : next) - 1;
-  if (index < 0) return words[0].rest;
+  if (index < 0) return 1;
   const word = words[index];
-  const landing = words[index + 1] ?? { time: layers[0].time, rest: 96 };
-  const u = clamp((time - word.time) / (landing.time - word.time));
-  let lift = mix(word.rest, landing.rest, smooth(u));
-  for (let i = index; i >= 0; i--) {
-    const { time: on, lift: impulse } = words[i];
-    const gap = (words[i + 1]?.time ?? layers[0].time) - on;
-    const duration = on < pair ? gap : Math.min(layers[0].time - on, Math.max(gap, .82));
-    const age = (time - on) / duration;
-    if (age >= 1) break;
-    const arc = Math.sin(Math.PI * (age + .32 * age * (1 - age)));
-    lift += impulse * arc ** 2;
-  }
-  return lift;
+  const duration = (words[index + 1]?.time ?? layers[0].time) - word.time;
+  const age = time - word.time;
+  const attack = Math.min(.095, duration * .28);
+  const low = .68, peak = mix(1, 1.42, word.accent);
+  if (age < attack) return mix(index === 0 ? 1 : low, peak, ease(age / attack));
+  return mix(peak, next < 0 ? 1 : low, ease((age - attack) / (duration - attack)));
 }
 
 export function flightAt(track: Flight | undefined, time: number, voice: number, enabled: boolean) {
@@ -58,19 +51,20 @@ export function flightAt(track: Flight | undefined, time: number, voice: number,
   const amount = ease((approach - .48) / .46) * (1 - ease(exit));
   const level = (.32 + .023 * voice) * (1 - ease(exit / .72));
   if (time < layers[0].time) {
-    const lift = heightAt(track, time);
-    ribbons.push({ bank: -1, lift, level });
+    // Aim once across the whole phrase. The two tips meet and part in
+    // one continuous pass, independent of the dimmer accents.
+    const firstLift = layers[0].time;
+    const touch = mix(pair, firstLift, .30);
+    const approachTip = ease((time - words[0].time) / (touch - words[0].time));
+    const separate = ease((time - touch) / (firstLift - touch));
+    const lift = mix(mix(32, 220, approachTip), 96, separate);
+    const brightness = level * wordDimmer(track, time);
+    ribbons.push({ bank: -1, lift, level: brightness });
     if (time >= pair) {
-      // The other verse lamp picks up the same air a fraction later.
-      // Let the pair catch up, then separate on the last long vowel.
-      const progress = (time - pair) / (layers[0].time - pair);
-      const delay = .14 * (1 - ease((progress - .22) / .38));
-      // Brush the far tips together once, then let the higher wing sail
-      // clear. The fixtures stay on their separate suspension paths.
-      const skim = Math.sin(Math.PI * clamp((progress - .055) / .51)) ** 2;
-      const bank = 95 * ease((progress - .43) / .35) - 154 * skim;
-      const envelope = ease((time - pair) / .32) * ease((layers[0].time - time) / .48);
-      ribbons.push({ bank: 1, lift: heightAt(track, time - delay) + bank, level: level * envelope });
+      const follow = ease((time - pair) / (touch - pair));
+      const second = mix(mix(228, 53, follow), 248, separate);
+      const envelope = ease((time - pair) / .16) * ease((firstLift - time) / .43);
+      ribbons.push({ bank: 1, lift: second, level: brightness * envelope });
     }
   } else {
     // Add a bar per repetition. Old beams catch a smaller,

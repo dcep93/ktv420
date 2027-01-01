@@ -541,7 +541,7 @@ test('both verse bars float on small independent arcs before the lens takes the 
   for (const b of [-3, -2, 0, 2, 3]) assert.equal(x(111.3, b), .135 * b);
 });
 
-test('the lit left head turns from the verse, then lifts only on like, stood and chance', () => {
+test('the lit verse head glides through eight word accents on the dimmer', () => {
   const at = (t: number, vocals = 1) => lighting(cueAt(piece, t), { ...full, vocals });
   const head = (t: number, bank = -1) => fixture(at(t), bank, 0);
   const slope = (t: number, bank = -1) => {
@@ -559,8 +559,8 @@ test('the lit left head turns from the verse, then lifts only on like, stood and
   }
   assert.ok(head(112.42).aim > .55 && head(112.42).x < -.13);
   assert.equal(head(114.039, 1).strength, 0);
-  const marks = [112.42, 112.78, 113.22, 114.04];
-  assert.deepEqual(piece.flight!.words.map(word => word.time), [...marks, 114.37, 114.72, 115.04, 115.53]);
+  const marks = [112.42, 112.78, 113.22, 114.04, 114.37, 114.72, 115.04, 115.53, 115.99];
+  assert.deepEqual(piece.flight!.words.map(word => word.time), marks.slice(0, -1));
   for (let i = 1; i < marks.length; i++) {
     const start = marks[i - 1], end = marks[i], mid = (start + end) / 2;
     const b = head(mid);
@@ -568,11 +568,24 @@ test('the lit left head turns from the verse, then lifts only on like, stood and
     assert.equal(b.y, fixture(at(mid, 0), -1, 0).y);
     assert.ok(b.diffusion >= .65 && b.width > 1);
     assert.equal(fixture(at(mid, 0), -1, 0).diffusion, 0);
-    // The angle comes to rest at each new word, even while the bar moves.
-    assert.ok(Math.abs(slope(start - .001) - slope(start)) < .04);
-    assert.ok(Math.abs(slope(start + .001) - slope(start)) < .04);
-    assert.ok(slope(mid) < Math.min(slope(start), slope(end)) - 12, String(start));
+    for (const bank of start >= 114.04 ? [-1, 1] : [-1]) {
+      const strength = (t: number) => head(t, bank).strength;
+      const peak = strength(start + (start === 114.04 && bank === 1 ? .16 : .095));
+      assert.ok(peak > strength(start) + .06 && peak > strength(end) + .06, String(start));
+      assert.ok(Math.abs(strength(start - .001) - strength(start + .001)) < .002);
+    }
     for (const side of [-1, 1]) for (let j = 0; j < 5; j++) assert.equal(sideHead(at(mid), side, j).strength, 0);
+  }
+  // Each shaft changes direction just once, where the tips touch.
+  for (const bank of [-1, 1]) {
+    for (const direction of [-1, 1]) {
+      let last = slope(114.625, bank);
+      for (let t = 114.625 + direction * .01; t > (bank === -1 ? 112.42 : 114.04) && t < 115.99; t += direction * .01) {
+        const current = slope(t, bank);
+        assert.ok((last - current) * bank > 0, `unexpected reversal on bank ${bank} at ${t}`);
+        last = current;
+      }
+    }
   }
   assert.ok(head(112.42).y - head(114.55).y > 60);
   assert.ok(head(112.42).tilt - head(114.55).tilt > .22);
@@ -630,7 +643,7 @@ test('each flight adds a truss and the earlier beams rise again before the drum 
   assert.ok(at(118.96).strike > .1);
   assert.deepEqual(tiers(117.4), [-1, 0]);
   for (const edit of [{ pair: 114 }, { lifts: [] }, { pickup: 113 }, { end: 117 }, { release: 118.2 }, { release: 119 },
-    { gestures: [[114.04, -1, 21]] }, { gestures: [[114.04, 0, 0]] }]) {
+    { gestures: [[114.04, -1]] }, { gestures: [[114.04, 1.1]] }, { gestures: [[114.04, 0, 0]] }]) {
     assert.throws(() => compileScore({ ...directions, flight: { ...directions.flight, ...edit } }));
   }
 });
