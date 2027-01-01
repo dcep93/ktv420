@@ -79,6 +79,44 @@ function housing(c: Brush, x: number, y: number, angle: number, size: number) {
   c.restore();
 }
 
+// A folded fan of light through the same lens. One face opens as the
+// other turns edge-on. Fade both out in the haze, clear of the water.
+function wing(c: Brush, x: number, y: number, end: number, bottom: number, span: number,
+  color: string, edge: string, bank: number, power: number) {
+  const dx = Math.min(end - x, span * .82);
+  if (dx <= 0 || power < .003) return;
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  c.transform(dx, (bottom - y) * dx / (end - x), 0, 1, x, y);
+  const roll = bank * 24;
+  const width = 72 + 38 * (1 - bank * bank);
+  function face(a: number, b: number, tint: string, opacity: number) {
+    const light = c.createLinearGradient(0, 0, 1, 0);
+    light.addColorStop(0, tint + '30');
+    light.addColorStop(.16, tint + 'ac');
+    light.addColorStop(.37 + .12 * bank, tint);
+    light.addColorStop(.65, tint + '70');
+    light.addColorStop(1, tint + '00');
+    c.fillStyle = light;
+    c.globalAlpha = clamp(power * opacity);
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(1, a);
+    c.lineTo(1, b);
+    c.closePath();
+    c.fill();
+  }
+  for (const sign of [-1, 1]) {
+    const reach = sign * width * (1 - .54 * sign * bank);
+    const brightness = .38 - .24 * sign * bank;
+    face(roll, roll + reach, color, brightness * .5);
+    face(roll, roll + reach * .72, color, brightness * .35);
+    face(roll, roll + reach * .4, edge, brightness * .3);
+  }
+  face(roll - 5, roll + 5, edge, .67);
+  c.restore();
+}
+
 export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
   const { mid, span, unit, water } = layout(w, skin);
   const { phase, cue, pan, breath, bass, other, vocals, rig, climax } = s;
@@ -281,6 +319,11 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
       if (head.strength > .003) housing(c, origin, top, angle, unit * .011);
       const level = head.strength * (1 - .23 * wide);
       shaft(origin, top, end, waterline, spread * head.width * (1 - .28 * wide), channel, level, head.diffusion);
+      if (head.diffusion && s.flight) {
+        const bank = Math.sin(phase / 3.8 - b * .62);
+        const glow = level * s.flight.travel ** 4 * (.12 + 1.1 * s.flight.unfold);
+        wing(c, origin, top, end, waterline, span, tint, colors[b === 1 ? 0 : 2], bank, glow);
+      }
       landing(end, tint, level * .52, spread * head.width * .85);
       lens(c, origin, top, unit * .0085, tint, level * 1.06);
       if (i === 0) pool(c, origin, top, span * .11, 145, tint, level * .24);

@@ -1,5 +1,5 @@
 import { clamp, mix, smooth, tau, type Cue, type Figure, type Levels } from './score';
-import { flightAt } from './flight';
+import { driftAt, flightAt } from './flight';
 import { lasersAt } from './lasers';
 
 export type Articulation = { attack?: number; vocalsEnabled?: boolean; floor?: Levels };
@@ -75,6 +75,7 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
   const handoff = figure.overhead?.[0];
   const voiceOn = gain('vocals', 1) > 0 && (live?.vocalsEnabled ?? levels.vocals > 0);
   const flight = flightAt(cue.flight, cue.time, gain('vocals'), voiceOn);
+  const sway = driftAt(cue.flight, cue.time);
   const bar = Math.exp(-4 * (beat - 4 * Math.floor(beat / 4)));
   const strike = written === undefined
     ? (1 - pulsed) * mix(reactive, Math.min(.16, .32 * drums * bar), still)
@@ -118,7 +119,7 @@ export function lighting(cue: Cue, levels: Levels, live?: Articulation) {
     ? { bank: figure.bells.bank, age: beat - figure.bells.beat } : undefined;
   const amberSolo = cue.laserBeat !== undefined && cue.laserBeat >= 44 && cue.laserBeat < 64 ? cue.laserBeat - 44 : undefined;
   return { cue, power, rig, reach, regularReach, pairReach, wings, wash, pan, phase, breath, pulse, pulsed, step, strike, footlights, amberSolo,
-    vocals, bass, other, climax, still, drift, pairAim, pairLean, bells, flight, overhead, fan, lasers, floor };
+    vocals, bass, other, climax, still, drift, pairAim, pairLean, bells, sway, flight, overhead, fan, lasers, floor };
 }
 export type Lighting = ReturnType<typeof lighting>;
 
@@ -228,22 +229,28 @@ export function fixture(s: Lighting, bank: number, lamp: number, deckBelowLens =
     head.aim = mix(head.aim, target.aim, cue.split);
     head.width = mix(head.width, target.zoom * (.74 + .38 * note + .22 * breath), cue.split);
   }
+  if (s.sway && Math.abs(bank) === 1) {
+    const bar = bank < 0 ? s.sway.left : s.sway.right;
+    head.x += bar.x;
+    head.y += bar.y;
+    head.tilt += bar.roll;
+  }
   if (s.flight) {
-    const { amount, ribbons, carriage, travel, relight } = s.flight;
-    head.x += carriage;
+    const { amount, ribbons, travel, relight } = s.flight;
     const ribbon = lamp === 0 && ribbons.find(r => r.bank === bank);
     const normal = ribbon ? 1 - travel + relight : 1 - amount;
     head.strength *= normal;
     head.strip *= normal;
     if (ribbon && ribbon.level > 0) {
-      // Aim the same moving head past house right. Parallel shafts share
-      // a slope even when their winches hang at different heights.
-      const slope = Math.max(190, 655 - ribbon.lift);
+      // Aim across house right. Let the frost open and close as the
+      // shaft banks, catching a sharper edge at the top of each lift.
+      const slope = Math.max(190, 735 - ribbon.lift);
+      const rise = smooth(clamp(ribbon.lift / 350));
       const target = head.x + (deckBelowLens - head.y) / slope;
       head.aim = mix(head.aim, target, travel);
-      head.diffusion = .88 * travel;
-      head.width = mix(head.width, .98 + .28 * breath + .0006 * ribbon.lift, travel);
-      head.strength += ribbon.level * travel;
+      head.diffusion = (.94 - .28 * rise) * travel;
+      head.width = mix(head.width, 1.35 + .16 * breath - .25 * rise, travel);
+      head.strength += ribbon.level * travel * (1 + .21 * rise);
       head.strip += .075 * ribbon.level * travel;
     }
   }

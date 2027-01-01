@@ -473,7 +473,7 @@ test('the verse eases into crossing pairs and stays continuous through both chim
   const pair = at(81.14);
   assert.equal(pair.pulse + pair.strike + vocalHead(pair, 0).strength, 0);
   assert.ok(fixture(pair, -1, 0).strength > fixture(lighting(pair.cue, quiet), -1, 0).strength);
-  for (const t of [81, 85, 92, 97, 104, 110]) {
+  for (const t of [81, 85, 92, 97, 104, 108.95]) {
     const muted = lighting(cueAt(piece, t), { ...full, vocals: 0 });
     assert.equal(vocalHead(at(t), 0).strength, 0);
     assert.deepEqual(fixture(at(t), -1, 0), fixture(muted, -1, 0));
@@ -515,7 +515,33 @@ test('four neighbors fade away as the leading pair separates and return as the t
   assert.ok(fixture(at(94.3), -1, 1).strength < fixture(at(94.3), 1, 1).strength);
 });
 
-test('the lit left head travels from the verse, then lifts only on like, stood and chance', () => {
+test('both verse bars float on small independent arcs before the lens takes the lead', () => {
+  const at = (t: number, vocals = 1) => lighting(cueAt(piece, t), { ...full, vocals });
+  const x = (t: number, bank: number) => fixture(at(t), bank, 0).x;
+  assert.equal(piece.flight!.start, 108);
+  assert.equal(at(107.99).sway, undefined);
+  assert.equal(at(115.99).sway, undefined);
+  // The right bar has already turned while the left is still drifting.
+  assert.ok(x(109, -1) > x(108.7, -1) && x(109, 1) < x(108.7, 1));
+  for (const bank of [-1, 1]) {
+    assert.ok(Math.abs(x(109, bank) - x(108, bank)) > .002);
+    assert.ok(x(109, bank) > x(110.4, bank));
+    assert.ok(x(112.2, bank) > x(110.4, bank));
+    let last = x(108, bank);
+    for (let step = 0; step <= 480; step++) {
+      const t = 108 + step / 60;
+      const head = fixture(at(t), bank, 0), mute = fixture(at(t, 0), bank, 0);
+      assert.ok(Math.abs(head.x - bank * .135) < .042);
+      assert.ok(Math.abs(head.x - last) < .045 / 60);
+      assert.deepEqual([head.x, head.y, head.tilt], [mute.x, mute.y, mute.tilt]);
+      assert.ok(Math.abs(fixture(at(t), bank, 2).x - head.x - .048) < 1e-9);
+      last = head.x;
+    }
+  }
+  for (const b of [-3, -2, 0, 2, 3]) assert.equal(x(111.3, b), .135 * b);
+});
+
+test('the lit left head turns from the verse, then lifts only on like, stood and chance', () => {
   const at = (t: number, vocals = 1) => lighting(cueAt(piece, t), { ...full, vocals });
   const head = (t: number, bank = -1) => fixture(at(t), bank, 0);
   const slope = (t: number, bank = -1) => {
@@ -531,34 +557,50 @@ test('the lit left head travels from the verse, then lifts only on like, stood a
     assert.equal(at(t).cue.figure.color, 'lilac');
     last = h;
   }
-  assert.ok(head(112.42).x < head(109).x - .2);
-  assert.equal(head(114.039, 0).strength, 0);
-  const marks = [112.42, 112.78, 113.22, 114.04, 114.37, 114.72, 115.04, 115.53, 115.99];
-  assert.deepEqual(piece.flight!.words.map(word => word.time), marks.slice(0, -1));
+  assert.ok(head(112.42).aim > .55 && head(112.42).x < -.13);
+  assert.equal(head(114.039, 1).strength, 0);
+  const marks = [112.42, 112.78, 113.22, 114.04];
+  assert.deepEqual(piece.flight!.words.map(word => word.time), [...marks, 114.37, 114.72, 115.04, 115.53]);
   for (let i = 1; i < marks.length; i++) {
     const start = marks[i - 1], end = marks[i], mid = (start + end) / 2;
     const b = head(mid);
-    assert.ok(b.x < -.35 && b.y < 200 && b.aim > .45 && b.strength > .3);
+    assert.ok(b.x < -.13 && b.y < 200 && b.aim > .45 && b.strength > .3);
     assert.equal(b.y, fixture(at(mid, 0), -1, 0).y);
-    assert.ok(b.diffusion > .8 && b.width > 1);
+    assert.ok(b.diffusion >= .65 && b.width > 1);
     assert.equal(fixture(at(mid, 0), -1, 0).diffusion, 0);
     // The angle comes to rest at each new word, even while the bar moves.
     assert.ok(Math.abs(slope(start - .001) - slope(start)) < .04);
     assert.ok(Math.abs(slope(start + .001) - slope(start)) < .04);
     assert.ok(slope(mid) < Math.min(slope(start), slope(end)) - 12, String(start));
     for (const side of [-1, 1]) for (let j = 0; j < 5; j++) assert.equal(sideHead(at(mid), side, j).strength, 0);
-    if (start >= 114.04) {
-      const second = head(mid, 0);
-      assert.ok(second.strength > .1 && second.x > b.x);
-      assert.ok(Math.abs(slope(mid, 0) - slope(mid)) < .001);
-    }
   }
   assert.ok(head(112.42).y - head(114.55).y > 60);
   assert.ok(head(112.42).tilt - head(114.55).tilt > .22);
   assert.ok(head(117).y - head(114.55).y > 50);
   const rest = lighting(cueAt(piece, 114.5), quiet, { attack: 0, vocalsEnabled: true });
-  assert.ok(fixture(rest, 0, 0).strength > 0);
+  assert.ok(fixture(rest, 1, 0).strength > 0);
   assert.equal(at(114.5, 0).flight, undefined);
+});
+
+test('the other verse light catches the first at the far tips and banks away before the stack', () => {
+  const at = (time: number) => lighting(cueAt(piece, time), full);
+  // Sample inside the frame for both portrait and panoramic stage layouts.
+  for (const deck of [766, 780, 814]) {
+    const projection = (t: number, bank: number, x: number) => {
+      const head = fixture(at(t), bank, 0, deck);
+      assert.ok(head.strength > .1 && head.aim > .55);
+      return head.y + (deck - head.y) * (x - head.x) / (head.aim - head.x);
+    };
+    const gap = (t: number, x: number) => projection(t, -1, x) - projection(t, 1, x);
+    assert.ok(gap(114.22, .45) > 55);
+    assert.ok(Math.abs(gap(114.61, .45)) < 7);
+    assert.ok(gap(115.55, .45) > 100);
+    for (let t = 114.2; t < 115.75; t += .01) {
+      assert.ok(gap(t, .25) > 30);
+      assert.equal(fixture(at(t), 0, 0).strength, 0);
+    }
+  }
+  assert.equal(fixture(at(115.99), 1, 0).strength, 0);
 });
 
 test('each flight adds a truss and the earlier beams rise again before the drum return', () => {
@@ -577,7 +619,7 @@ test('each flight adds a truss and the earlier beams rise again before the drum 
   for (let t = 118.22; t <= 118.701; t += .01) {
     for (const bank of [-1, 0, 1]) {
       const h = fixture(at(t), bank, 0);
-      assert.ok(h.strength > .3 && h.diffusion > .8);
+      assert.ok(h.strength > .3 && h.diffusion >= .65);
     }
   }
   assert.deepEqual(tiers(118.7), [-1, 0, 1]);

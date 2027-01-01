@@ -4,11 +4,11 @@
   "laserBridge": 224,
   "relight": {"blackout": 8, "left": 11, "center": 9, "right": 13},
   "flight": {
-    "pickup": 110.15,
+    "pickup": 108,
     "gestures": [
-      [112.42, 22, 106], [112.78, 63, 131], [113.22, 107, 224],
-      [114.04, 57, 111], [114.37, 86, 119], [114.72, 127, 76],
-      [115.04, 133, 145], [115.53, 103, 82]
+      [112.42, 32, 111], [112.78, 70, 136], [113.22, 106, 276],
+      [114.04, 72, 93], [114.37, 103, 82], [114.72, 114, 26],
+      [115.04, 104, 133], [115.53, 136, 51]
     ],
     "pair": 114.04,
     "lifts": [[115.99, 116.37], [117.00, 117.35], [117.97, 118.34]],
@@ -84,9 +84,9 @@
     {"name": "The sound recedes", "duration": 2.609, "pattern": "drift", "color": "lilac", "power": 0.165, "reach": 0.15, "pan": 0.12, "shutters": []},
     {"name": "Reply from the right", "duration": 2.609, "pattern": "drift", "color": "lilac", "power": 0.185, "reach": 0.15, "pan": 0.12, "shutters": [], "bells": "right"},
     {"name": "Two shadows", "duration": 2.608, "pattern": "drift", "color": "lilac", "power": 0.17, "reach": 0.14, "pan": -0.12, "shutters": []},
-    {"name": "Toward the left truss", "duration": 2.609, "pattern": "drift", "color": "lilac", "power": 0.16, "reach": 0.055, "pan": -0.12, "shutters": []},
+    {"name": "In the air", "duration": 2.609, "pattern": "drift", "color": "lilac", "power": 0.16, "reach": 0.055, "pan": -0.12, "shutters": []},
     {"name": "A feather", "duration": 2.609, "pattern": "still", "color": "lilac", "power": 0.145, "reach": 0, "shutters": []},
-    {"name": "Parallel wings", "duration": 2.608, "pattern": "still", "color": "lilac", "power": 0.155, "reach": 0, "shutters": []},
+    {"name": "Slipstream", "duration": 2.608, "pattern": "still", "color": "lilac", "power": 0.155, "reach": 0, "shutters": []},
     {"name": "Third flight", "duration": 1.304652, "pattern": "still", "color": "lilac", "power": 0.175, "reach": 0.11, "shutters": []},
     {"name": "Five before the dawn", "duration": 1.304348, "pattern": "still", "color": "moon", "power": 0.19, "reach": 0.11, "shutters": [1, 1.25, 2, 2.5, 2.75]},
     {"name": "Second sunrise", "duration": 2.609, "pattern": "crown", "color": "prism", "power": 0.76, "reach": 0.76, "hit": true},
