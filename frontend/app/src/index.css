@@ -1146,7 +1146,7 @@
 .sample-night-city,.sample-resonance-plate {background:repeating-linear-gradient(90deg,transparent 0 3px,#19132a 3px 5px),repeating-linear-gradient(#47365a 0 3px,#fad684 3px 5px)}
 .sample-resonance-plate{filter:hue-rotate(142deg)}
 /* Notices reappear when returning to the mixer. */
-body:has(.iframe-page--player .combined-visualizer--expanded, .scene-bridge) .storage-notice { display:none }
+body:has(.iframe-page--player .combined-visualizer--expanded) .storage-notice { display:none }
 .iframe-page--player:has(.combined-visualizer--expanded) :is(.demo-header,.iframe-overlay-header,.player-main-controls,.player-track-list,.mix-tools,.iframe-player-exports) {visibility:hidden}
 @media (max-width: 560px) {
   .demo-header { width: calc(100% - 24px); gap:12px; }
@@ -1170,6 +1170,13 @@ body:has(.iframe-page--player .combined-visualizer--expanded, .scene-bridge) .st
 
 /* Keep the header and mixer at the same density, even in spotlight. */
 @media (min-width: 960px) {
+  /* A long title shouldn't take a row away from the next song's scene. */
+  .iframe-player-view .player-song-heading h3 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .iframe-page--player > header,
   .iframe-page--player > .iframe-content:not(:has(.combined-visualizer--expanded)) {
     --mixer-scale: .8;

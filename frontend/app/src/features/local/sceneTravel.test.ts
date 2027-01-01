@@ -3,74 +3,49 @@ import assert from 'node:assert/strict';
 import { SceneTravel } from '../stems/player/visuals/sceneTravel';
 import { copyStemChannels, playbackBudget, prepareStem } from '../stems/player/prepareStem';
 
-test('only the advancing next song can take over a traveling scene', (t) => {
-  let tick: FrameRequestCallback = () => assert.fail('missing frame');
-  let removed = 0;
-  const node = () => ({
-    style: {},
-    append() {},
-    remove() {
-      removed++;
-    },
-    getContext: () => null,
-    isConnected: true,
-    width: 2000,
-    height: 1000,
-    getBoundingClientRect: () => ({ width: 800, height: 400, top: 0, bottom: 400 }),
-  });
-  const globals = {
-    window: { innerHeight: 800 },
-    document: { body: node(), createElement: node },
-    getComputedStyle: () => ({ borderRadius: '0px' }),
-    requestAnimationFrame: (callback: FrameRequestCallback) => {
-      tick = callback;
-      return 1;
-    },
-    cancelAnimationFrame: () => {},
-  };
-  for (const [key, value] of Object.entries(globals)) {
-    const old = Object.getOwnPropertyDescriptor(globalThis, key);
-    Object.defineProperty(globalThis, key, { configurable: true, value });
-    t.after(() => {
-      if (old) Object.defineProperty(globalThis, key, old);
-      else Reflect.deleteProperty(globalThis, key);
-    });
-  }
-  t.mock.method(performance, 'now', () => 1000);
+const panel = { isConnected: true } as HTMLCanvasElement;
+
+test('Highway keeps time on the same canvas until the next song starts', () => {
   const travel = new SceneTravel();
-  const old = node() as unknown as HTMLCanvasElement,
-    next = node() as unknown as HTMLCanvasElement;
-  travel.frame('highway', old, 119, true, 1000, 0.5);
-  travel.bridge();
-  assert.equal(travel.frame('highway', old, 120, true, 1005), null);
-  tick(1020);
-  assert.equal(travel.frame('highway', next, 0, false, 1020), null);
-  tick(1040);
-  assert.equal(travel.frame('highway', next, 0, true, 1040), null);
-  assert.equal(removed, 0);
-  tick(1300); // Stalled decoder. Do not catch up on the next draw.
-  const expected = 119 + 0.5 * (0.04 + 1 / 30);
-  const first = travel.frame('highway', next, 0.01, true, 1300);
-  assert.ok(first !== null && Math.abs(first - expected) < 1e-9);
-  assert.equal(removed, 1);
-  assert.equal(travel.bridging, false);
-  assert.ok(Math.abs(travel.frame('highway', next, 0.51, true, 1800)! - expected - 0.5) < 1e-9);
-  travel.bridge();
-  travel.clear();
-  assert.equal(removed, 2);
-  assert.equal(travel.frame('highway', next, 7, false, 1900), 7);
-
-  // Returning to the top of a playlist is paused. Don't wait for playback.
-  travel.bridge(false);
-  assert.equal(travel.frame('highway', next, 0, false, 1910), null);
-  assert.equal(travel.frame('highway', old, 0, false, 1920), 0);
-  assert.equal(travel.bridging, false);
-
-  // A slow decode can freeze the transition but must not expose a blank frame.
-  travel.bridge();
-  tick(9100);
+  const old = {}, next = {};
+  travel.frame('highway', panel, 119, true, 1000, 0.5, old);
+  travel.bridge(true, 1000);
+  // The outgoing player can still report playback, and the incoming engine
+  // can be scheduled without having played its first sample yet.
+  assert.equal(travel.frame('highway', panel, 120, true, 1020, 1, old), 119.01);
+  travel.frame('highway', panel, 0, true, 1040, 1, next);
   assert.equal(travel.bridging, true);
-  assert.notEqual(travel.frame('highway', next, 0, false, 9110), null);
+  const expected = 119 + 0.5 * (0.04 + 1 / 30);
+  const first = travel.frame('highway', panel, 0.01, true, 1300, 1, next);
+  assert.ok(first !== null && Math.abs(first - expected) < 1e-9);
+  assert.equal(travel.bridging, false);
+  assert.ok(Math.abs(travel.frame('highway', panel, 0.51, true, 1800, 1, next)! - expected - 0.5) < 1e-9);
+  travel.bridge(true, 1800);
+  travel.clear();
+  assert.equal(travel.frame('highway', panel, 7, false, 1900, 1, next), 7);
+});
+
+test('Rock Show holds the existing frame and a paused rewind starts at zero', () => {
+  const travel = new SceneTravel();
+  const old = {}, next = {};
+  travel.frame('rock-show', panel, 60, true, 1000, 1, old);
+  travel.bridge(true, 1000);
+  assert.equal(travel.frame('rock-show', panel, 0, false, 1020, 1, next), null);
+  assert.ok(travel.frame('rock-show', panel, 0.01, true, 1030, 1, next)! >= 60);
+  travel.bridge(false, 1040);
+  assert.equal(travel.frame('rock-show', panel, 0, false, 1050, 1, next), null);
+  assert.equal(travel.frame('rock-show', panel, 0, false, 1060, 1, old), 0);
+  assert.equal(travel.bridging, false);
+});
+
+test('a slow switch holds the last frame until a replacement is available', () => {
+  const travel = new SceneTravel();
+  const old = {}, next = {};
+  travel.frame('highway', panel, 7, true, 1000, 1, old);
+  travel.bridge(true, 1000);
+  assert.equal(travel.frame('highway', panel, 0, false, 9100, 1, old), null);
+  assert.equal(travel.bridging, true);
+  assert.notEqual(travel.frame('highway', panel, 0, false, 9110, 1, next), null);
   assert.equal(travel.bridging, false);
 });
 

@@ -104,6 +104,7 @@ export default function Player({
   onRegisterRecordingFlush,
 }: PlayerProps) {
   const inheritedSettings = useRef(initialSettings);
+  useLayoutEffect(() => { inheritedSettings.current = initialSettings; }, [initialSettings]);
   const controlsCallback = useRef(onControls); controlsCallback.current=onControls;
   useEffect(() => () => controlsCallback.current?.(null), []);
   const playbackErrorRef = useRef(onPlaybackError);
@@ -114,7 +115,8 @@ export default function Player({
   const masterAudio = useRef<MasterAudio | null>(null);
   const engine = useRef<TempoEngine | null>(null);
   const playbackEnded = useRef<() => void>(() => {});
-  const [engineReady, setEngineReady] = useState(false);
+  // A new song can have the same track count, names and even the same ID.
+  const [preparedTracks, setPreparedTracks] = useState<Track[] | null>(null);
   const [tempo, setTempo] = useState(initialSettings?.tempo ?? 1);
   const [pitch, setPitch] = useState(initialSettings?.pitch ?? 0);
   const tempoRef = useRef(tempo), pitchRef = useRef(pitch);
@@ -277,7 +279,7 @@ export default function Player({
     );
   }, [inputTrack, spotlightState, tracks]);
   const spotlightTrackId = isCombinedVisualizer(visualizerType) ? null : spotlightTrack?.id ?? null;
-  const spotlightModeKey = spotlightTrackId ?? "default";
+  const spotlightModeKey = spotlightTrackId ? spotlightTrack?.name ?? "default" : "default";
   const primaryTrack = tracks.find((track) => track.isInput) ?? tracks[0];
   const playerTitle = title ?? primaryTrack?.name ?? "Playback";
   const harmonyReady = harmonyTracks.length > 0 && harmonyTracks.every(track => readyTrackIds.includes(track.id));
@@ -557,7 +559,7 @@ export default function Player({
     };
   }, [flushDebouncedRecordingEvents, stopAllSources, disposeStemNodes]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     flushDebouncedRecordingEvents();
 
     musicRef.current = captureMusic ?? fallbackMusic;
@@ -598,7 +600,10 @@ export default function Player({
     setDuration(0);
     setIsPlaying(false);
     setReadyTrackIds([]);
-    setEngineReady(false);
+    setPreparedTracks(null);
+    setLeadStatus({});
+    setTransportError('');
+    pausedAtPerformanceTimeRef.current = null;
     tempoRef.current = inherited.tempo ?? 1; pitchRef.current = inherited.pitch ?? 0;
     setTempo(tempoRef.current); setPitch(pitchRef.current);
     setSpotlightState(inherited.spotlight as SpotlightState | null);
@@ -772,7 +777,7 @@ export default function Player({
         }, () => playbackEnded.current(), masterAudio.current!.latencySeconds, yieldToPlayer);
         if (isCancelled) { next.dispose(); return; }
         next.bindEffects(tracks.map(t => effectNodesRef.current[t.id]));
-        engine.current = next; next.set(tempoRef.current, pitchRef.current); setEngineReady(true);
+        engine.current = next; next.set(tempoRef.current, pitchRef.current); setPreparedTracks(tracks);
         const duration = buffersRef.current[tracks[0].id]?.duration ?? 0;
         if (!captureMusic || (!captureMusic.keyChanges && duration >= minModulationDuration)) {
           void musicForBuffers(record.md5, tracks, buffersRef.current).then(estimate => {
@@ -816,7 +821,6 @@ export default function Player({
 
   useLayoutEffect(() => {
     const canvases = visualCanvases();
-    if (combinedCanvas.current) sceneTravel?.attach(combinedCanvas.current);
     const resize = () => {
       canvases.forEach(requestVisualizerResize);
       visualRevision.current++;
@@ -825,13 +829,18 @@ export default function Player({
     canvases.forEach(canvas => observer.observe(canvas));
     resize(); window.addEventListener('resize', resize);
     return () => { observer.disconnect(); window.removeEventListener('resize', resize); };
-  }, [spotlightTrackId, tracks, visualizerType, visualCanvases, lyricsVisible, sceneTravel]);
+  }, [spotlightTrackId, tracks, visualizerType, visualCanvases, lyricsVisible]);
 
   useEffect(() => {
     const canvases = visualCanvases();
-    canvases.forEach(canvas => { resetVisualizerState(canvas); resetSpectrogram(canvas); resetCombinedVisualizer(canvas); });
-    return () => canvases.forEach(canvas => { resetVisualizerState(canvas); resetSpectrogram(canvas); resetCombinedVisualizer(canvas); });
+    canvases.forEach(canvas => { resetVisualizerState(canvas); resetSpectrogram(canvas); });
+    return () => canvases.forEach(canvas => { resetVisualizerState(canvas); resetSpectrogram(canvas); });
   }, [tracks, visualizerType, visualCanvases]);
+
+  useEffect(() => {
+    const canvas = combinedCanvas.current;
+    return () => { if (canvas) resetCombinedVisualizer(canvas); };
+  }, [visualizerType]);
 
   const plateArtwork = useRef<PlateArtwork | undefined>(undefined);
   const artworkSrc = typeof trackMetadata?.trackArtworkSrc === 'string' ? trackMetadata.trackArtworkSrc : '';
@@ -885,7 +894,7 @@ export default function Player({
       if (visualRevision.current !== revision || playbackTime !== lastPosition) {
         revision = visualRevision.current; lastPosition = playbackTime; settleUntil = now + 1500;
       }
-      if (!isPlaying && now > settleUntil) return;
+      if (!isPlaying && !sceneTravel?.bridging && now > settleUntil) return;
       const canDraw = (canvas: HTMLCanvasElement) => visible.has(canvas) && canvas.checkVisibility();
       pitchTimelines.current?.setTime(playbackTime);
       const drawTrack = (track: Track, canvas: HTMLCanvasElement, analyser: AnalyserNode, type: VisualizerType) =>
@@ -905,7 +914,7 @@ export default function Player({
         if (!sceneImageReady(visualizerType)) { settleUntil = now + 1500; return; }
         // Scores follow the original recording, never the playlist travel clock.
         const sceneTime = visualizerType === 'choreo' ? playbackTime + captureOffset : sceneTravel
-          ? sceneTravel.frame(visualizerType, canvas, playbackTime, isPlaying, now, tempoRef.current)
+          ? sceneTravel.frame(visualizerType, canvas, playbackTime, isPlaying, now, tempoRef.current, tracks)
           : playbackTime;
         if(sceneTime===null){settleUntil=now+1500;return;}
         applyVisualizerResize(canvas);
@@ -914,7 +923,8 @@ export default function Player({
         if (visualizerType === 'choreo' && !venueArt(skinId, canvas.width / canvas.height).prepare()) {
           settleUntil = now + 1500;
         }
-        drawCombinedVisualizer(visualizerType, canvas, tracks.flatMap(track => {
+        const traveling = sceneTravel?.bridging === true;
+        drawCombinedVisualizer(visualizerType, canvas, traveling ? [] : tracks.flatMap(track => {
           const branch = analysisBranchesRef.current[track.id];
           if (!branch) return [];
           const recoverBass = (visualizerType === 'ink-tank' || visualizerType === 'stem-orbit') &&
@@ -922,7 +932,7 @@ export default function Player({
           const stereoRms = recoverBass || visualizerType === 'choreo'
             ? stereoEnvelopeAt(amplitudeEnvelopes[track.id], playbackTime) : 0;
           return [{name: track.name, input: track.isInput, analyser: branch.analyser, audible: branch.enabled, stereoRms}];
-        }), sceneTime, isPlaying, plateArtwork.current, choreo?.score, skinId);
+        }), sceneTime, traveling || isPlaying, plateArtwork.current, choreo?.score, skinId);
         return;
       }
       for (const track of tracks) {
@@ -1350,7 +1360,7 @@ export default function Player({
   };
 
   const areTracksReady =
-    engineReady && tracks.length > 0 && readyTrackIds.length === tracks.length;
+    preparedTracks === tracks && tracks.length > 0 && readyTrackIds.length === tracks.length;
   const previousTrack = () => {
     flushDebouncedRecordingEvents();
     onPreviousTrack?.();
@@ -1544,7 +1554,7 @@ export default function Player({
       setShowLyrics(event.target.checked);
     }} />Lyrics
   </label>;
-  const lyricOverlay = lyricsVisible && <LyricOverlay
+  const lyricOverlay = lyricsVisible && <LyricOverlay key={record.md5}
     lyrics={lyrics} title={playerTitle} currentTime={currentTime} duration={duration}
     tempo={tempo} pitch={pitch} captureOffset={captureOffset}
     onSave={replaying ? undefined : onSaveLyrics} seek={seekVisual}
@@ -1709,7 +1719,7 @@ export default function Player({
               </div>
               {transportError && <p role="status">{transportError}</p>}
               <div className="player-song-heading">
-                <h3>{playerTitle}</h3>
+                <h3 title={playerTitle}>{playerTitle}</h3>
                 {!watching && lyricsToggle}
               </div>
             </>
@@ -1738,7 +1748,7 @@ export default function Player({
           <div className="player-track-list" style={{ marginTop: "1rem" }}>
             {tracks.filter((track) => !track.isInput).map((track) => (
               <TrackRow
-                key={track.id}
+                key={track.name}
                 track={track}
                 hideCanvas={isCombinedVisualizer(visualizerType)}
                 seekable={visualizerType === "time-ribbon" || visualizerType === "super-time-ribbon" || visualizerType === "pitch-ribbon"}
@@ -1763,7 +1773,8 @@ export default function Player({
                 isSpotlighted={spotlightTrackId === track.id}
                 onToggleSpotlight={() => { if (!isCombinedVisualizer(visualizerType)) toggleTrackSpotlight(track); }}
                 registerCanvas={(ref) => {
-                  canvasRefs.current[track.id] = ref;
+                  if (ref) canvasRefs.current[track.id] = ref;
+                  else delete canvasRefs.current[track.id];
                 }}
                 onCanvasSeek={handleCanvasSeek}
               />

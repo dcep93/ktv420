@@ -617,7 +617,8 @@ export default function LibraryPage() {
     </ol>}
     <PlayerViewport contentKey={activeTrack && record && record.md5 === selected ? `${record.md5}/${selectedRowIndex}` : null} hidden={viewMode !== 'player'}>
     {activeTrack && record && record.md5 === selected && <>
-      <div className={replay.active ? "replay-mixer" : undefined} inert={!!pendingTrack || !!spotify.replay || mp3Export.busy}><Player sceneTravel={spotify.replay?undefined:sceneTravel} keyboardPlayback={false} mediaPlayback={mediaPlayback && !spotify.replay} key={`${record.md5}/${selectedRowIndex}/${spotify.replay ? 'replay' : 'manual'}`} record={record} title={activeTrack.title} artist={activeTrack.artist} replaying={replay.active || mp3Export.busy} onControls={onControls}
+      {/* The playlist keeps one mixer, including its scene, between songs. */}
+      <div className={replay.active ? "replay-mixer" : undefined} inert={!!pendingTrack || !!spotify.replay || mp3Export.busy}><Player sceneTravel={spotify.replay?undefined:sceneTravel} keyboardPlayback={false} mediaPlayback={mediaPlayback && !spotify.replay} key={spotify.replay ? `replay/${record.md5}/${selectedRowIndex}` : 'manual'} record={record} title={activeTrack.title} artist={activeTrack.artist} replaying={replay.active || mp3Export.busy} onControls={onControls}
         combinedVisualizerExpanded={combinedVisualizerExpanded} onCombinedVisualizerExpandedChange={setCombinedVisualizerExpanded}
         initialSettings={spotify.replay ? undefined : mixerSettings.current} onSettingsChange={spotify.replay ? undefined : rememberMixerSettings}
         lyrics={activeTrack.lyrics} onSaveLyrics={async lyrics => {

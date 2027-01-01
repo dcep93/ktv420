@@ -90,7 +90,6 @@ export function TrackRow({
 
   return (
     <div
-      key={track.id}
       className={`player-track-row${isSpotlighted ? " player-track-row--spotlight" : ""}`}
       style={{
         background: "var(--ww-panel-strong)",
@@ -227,8 +226,8 @@ export function TrackRow({
           <span className="stem-effect-value">{amountLabel}</span>
         </div>
       </div>
-      {effectType === 'lead-harmonizer' && leadStatus &&
-        <small role="status" style={{color:'var(--ww-text-soft)'}}>{leadStatus}</small>}
+      {effectType === 'lead-harmonizer' &&
+        <small role="status" style={{color:'var(--ww-text-soft)', display:'block', minHeight:'1lh'}}>{leadStatus}</small>}
       {!hideCanvas && <div className="player-track-row__canvas" style={{ marginTop: "0.34rem" }}>
         <canvas
           ref={registerCanvas}
