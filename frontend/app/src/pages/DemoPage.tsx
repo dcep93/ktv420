@@ -16,7 +16,7 @@ const metadata = {
   // Measured from the bundled drums and accompaniment at 48 kHz.
   separation: { music: { bpm: 122.5, tonic: 0, minor: false, keyChanges: [] } },
 };
-const defaults = { visualizer: 'beach', stems: [], spotlight: null };
+const defaults = { visualizer: 'choreo', stems: [], spotlight: null };
 
 export default function DemoPage() {
   const [record, setRecord] = useState<PlaybackRecord>();
