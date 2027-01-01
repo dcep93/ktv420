@@ -111,7 +111,7 @@ test('every cue keeps the same beam paths and cone widths across stem solos and 
     const path = [s.pan, s.breath, s.floor.power, s.floor.reach, s.climax];
     for (let b = -3; b <= 3; b++) for (let i = -2; i <= 2; i++) {
       const h = fixture(s, b, i);
-      path.push(h.x, h.y, h.tilt, h.aim, h.width, h.diffusion);
+      path.push(h.x, h.y, h.tilt, h.aim, h.width, h.diffusion, h.fold);
     }
     for (let i = -6; i <= 6; i++) {
       const h = vocalHead(s, i);
@@ -636,7 +636,7 @@ test('the lit verse head glides through eight word accents on the dimmer', () =>
   }
   assert.ok(head(112.42).y - head(114.55).y > 60);
   assert.ok(head(112.42).tilt - head(114.55).tilt > .22);
-  assert.ok(head(117).y - head(114.55).y > 50);
+  assert.ok(head(115.99).y - head(114.55).y > 35);
   const rest = lighting(cueAt(piece, 114.5), quiet, { attack: 0, vocalsEnabled: true });
   assert.ok(fixture(rest, 1, 0).strength > 0);
   assert.equal(fixture(at(114.5, 0), 1, 0).strength, 0);
@@ -664,16 +664,27 @@ test('the other verse light catches the first at the far tips and banks away bef
   assert.equal(fixture(at(115.99), 1, 0).strength, 0);
 });
 
-test('each flight adds a truss and the earlier beams rise again before the drum return', () => {
+test('each “flying” swells the fixed beams together until the drums return', () => {
   const at = (t: number, vocals = 1) => lighting(cueAt(piece, t), { ...full, vocals });
   const tiers = (t: number) => at(t).flight?.ribbons.map(r => r.bank);
-  for (const [i, time] of [115.99, 117, 117.97].entries()) {
+  const swells = [[115.99, 116.37, 117], [117, 117.35, 117.97], [117.97, 118.34, 118.70]];
+  for (const [i, [time, peak, end]] of swells.entries()) {
     assert.deepEqual(tiers(time), [-1, 0, 1].slice(0, i + 1));
     for (let bank = -1; bank <= -1 + i; bank++) {
-      const head = (t: number) => fixture(at(t), bank, 0);
-      const peak = head(time + .36);
-      assert.ok(peak.aim - peak.x > head(time).aim - head(time).x + .12);
-      assert.ok(peak.strength > .3 && peak.aim > .45);
+      const strength = (t: number) => fixture(at(t), bank, 0).strength;
+      assert.ok(strength(peak) > strength(time) + .1 && strength(peak) > strength(end) + .1);
+      assert.ok(strength(end) > .24);
+      if (i && bank === i - 1) assert.equal(strength(time), 0);
+    }
+    // Check the physical truss, the whole cone and its folded edge
+    // from the first frame of each entrance until the lamps go dark.
+    const start = fixture(at(time), i - 1, 0);
+    assert.ok(start.aim > .45 && start.diffusion >= .65);
+    for (let t = time; t < 118.88; t += .01) {
+      const head = fixture(at(t), i - 1, 0);
+      for (const key of ['x', 'y', 'tilt', 'aim', 'width', 'diffusion', 'fold'] as const) {
+        assert.ok(Math.abs(head[key] - start[key]) < 1e-10, `${key} moved at ${t}`);
+      }
     }
     const muted = at(time + .3, 0);
     assert.equal(muted.flightLevel, 0);
@@ -692,7 +703,7 @@ test('each flight adds a truss and the earlier beams rise again before the drum 
   assert.equal(at(118.9).strike, 0);
   assert.ok(at(118.96).strike > .1);
   assert.deepEqual(tiers(117.4), [-1, 0]);
-  for (const edit of [{ pair: 114 }, { lifts: [] }, { pickup: 113 }, { end: 117 }, { release: 118.2 }, { release: 119 },
+  for (const edit of [{ pair: 114 }, { swells: [] }, { pickup: 113 }, { end: 117 }, { release: 118.2 }, { release: 119 },
     { gestures: [[114.04, -1]] }, { gestures: [[114.04, 1.1]] }, { gestures: [[114.04, 0, 0]] }]) {
     assert.throws(() => compileScore({ ...directions, flight: { ...directions.flight, ...edit } }));
   }

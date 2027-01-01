@@ -320,9 +320,8 @@ export function lights(c: Brush, w: number, s: Lighting, skin: SkinId) {
       const level = head.strength * (1 - .23 * wide);
       shaft(origin, top, end, waterline, spread * head.width * (1 - .28 * wide), channel, level, head.diffusion);
       if (head.diffusion && s.flight && s.flightLevel) {
-        const bank = Math.sin(phase / 3.8 - b * .62);
         const glow = level * s.flight.travel ** 4 * (.12 + 1.1 * s.flight.unfold);
-        wing(c, origin, top, end, waterline, span, tint, colors[b === 1 ? 0 : 2], bank, glow);
+        wing(c, origin, top, end, waterline, span, tint, colors[b === 1 ? 0 : 2], head.fold, glow);
       }
       landing(end, tint, level * .52, spread * head.width * .85);
       lens(c, origin, top, unit * .0085, tint, level * 1.06);

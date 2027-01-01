@@ -56,9 +56,9 @@ function number(value: unknown, min: number, max: number): number {
 
 // Word attacks live in source seconds, between the beats of the main score.
 function compileFlight(value: unknown, duration: number) {
-  const { pickup, gestures, pair, lifts, release, end } = object(value);
-  if (!Array.isArray(gestures) || !gestures.length || !Array.isArray(lifts) || lifts.length !== 3) {
-    throw Error('Expected flight gestures and three lifts');
+  const { pickup, gestures, pair, swells, release, end } = object(value);
+  if (!Array.isArray(gestures) || !gestures.length || !Array.isArray(swells) || swells.length !== 3) {
+    throw Error('Expected flight gestures and three swells');
   }
   let last = -1;
   function mark(t: unknown) {
@@ -73,9 +73,9 @@ function compileFlight(value: unknown, duration: number) {
     return { time: mark(row[0]), accent: number(row[1], 0, 1) };
   });
   if (!words.some(word => word.time === pair)) throw Error('Expected a paired gesture');
-  const layers = lifts.map(row => {
-    if (!Array.isArray(row) || row.length !== 2) throw Error('Expected lift and turn');
-    return { time: mark(row[0]), turn: mark(row[1]) };
+  const layers = swells.map(row => {
+    if (!Array.isArray(row) || row.length !== 2) throw Error('Expected swell onset and peak');
+    return { time: mark(row[0]), peak: mark(row[1]) };
   });
   return { start, words, pair: Number(pair), layers, release: mark(release), end: mark(end) };
 }

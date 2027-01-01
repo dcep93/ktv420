@@ -221,6 +221,7 @@ export function fixture(s: Lighting, bank: number, lamp: number, deckBelowLens =
     aim: mix(aim, lamp * .034 + .022 * Math.sin(phase / 16), focus),
     width: bell ? .34 : mix(a.zoom, b.zoom, travel) * (zoom + .45 * focus),
     diffusion: 0,
+    fold: 0,
     strength: rig * (active * lampGain * (mix(beam, held, still) + s.pulse) + (other > 0 ? .38 * bell : 0)),
     strip: active * rig * (mix(strip, .025 * lampGain + .72 * strike, still) + .84 * s.pulse + (bank === 0 ? .24 * s.overhead : 0)),
   };
@@ -236,22 +237,23 @@ export function fixture(s: Lighting, bank: number, lamp: number, deckBelowLens =
     head.tilt += bar.roll;
   }
   if (s.flight) {
-    const { amount, ribbons, travel, relight } = s.flight;
+    const { amount, ribbons, travel, relight, settle } = s.flight;
     const ribbon = lamp === 0 && ribbons.find(r => r.bank === bank);
     if (s.flightLevel) {
       const normal = ribbon ? 1 - travel + relight : 1 - amount;
       head.strength *= normal;
       head.strip *= normal;
     }
-    if (ribbon && ribbon.level > 0) {
-      // Aim across house right. Let the frost open and close as the
-      // shaft banks, catching a sharper edge at the top of each lift.
+    if (ribbon && !relight) {
+      // Finish the zoom and roll with the glide. The crease stays
+      // still even as each new shaft fades in from darkness.
       const slope = Math.max(190, 735 - ribbon.lift);
       const rise = smooth(clamp(ribbon.lift / 350));
       const target = head.x + (deckBelowLens - head.y) / slope;
       head.aim = mix(head.aim, target, travel);
       head.diffusion = (.94 - .28 * rise) * travel;
-      head.width = mix(head.width, 1.35 + .16 * breath - .25 * rise, travel);
+      head.width = mix(head.width, 1.35 + .16 * mix(breath, .5, settle) - .25 * rise, travel);
+      head.fold = Math.sin(phase / 3.8 - bank * .62) * (1 - settle);
       const light = s.flightLevel * ribbon.level * travel;
       head.strength += light * (1 + .21 * rise);
       head.strip += .075 * light;
