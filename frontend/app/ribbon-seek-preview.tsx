@@ -234,6 +234,7 @@ async function run(setMissing: (missing: boolean) => void) {
     await settle();
     await controls.seek(10); await settle(); await paint();
     const original = document.querySelector(scene);
+    const compactHeight = original?.getBoundingClientRect().height;
     await toggle('Lyrics', true);
     checkHarmonyControls(false);
     if (!original || document.querySelector(scene) !== original || controls.snapshot().visualizer !== 'ink-tank') {
@@ -243,6 +244,14 @@ async function run(setMissing: (missing: boolean) => void) {
     if (!overlay?.querySelector(pitch) || overlay.querySelectorAll('canvas').length !== 1) {
       throw Error('Lyrics must include just the vocal Pitch Ribbon');
     }
+    const checkCompactScene = () => {
+      const canvas = original.getBoundingClientRect();
+      const sheet = overlay.getBoundingClientRect();
+      if (canvas.height !== compactHeight || sheet.top < canvas.top || sheet.bottom > canvas.bottom) {
+        throw Error('Lyrics must fit inside the compact scene without resizing it');
+      }
+    };
+    checkCompactScene();
     overlay.querySelector(pitch)!.scrollIntoView({ block: 'nearest' }); await settle(); await paint();
     await click(.5, 15, pitch);
     await click(.5, 15, pitch);
@@ -259,6 +268,7 @@ async function run(setMissing: (missing: boolean) => void) {
     const annotation = '.lyric[aria-current="true"] .lyric-chord';
     for (let i = 0; i < 250 && !document.querySelector(annotation); i++) await settle();
     if (document.querySelector(annotation)?.textContent?.trim() !== 'Am') throw Error('Missing analyzed chord over active lyric');
+    checkCompactScene();
     checkHarmonyControls(true);
     const enterWatch = async () => {
       const watch = [...document.querySelectorAll<HTMLButtonElement>('.scene-nav button')].find(b => b.textContent === 'Watch');

@@ -31,14 +31,15 @@
   font-family: system-ui, sans-serif;
   cursor: default;
 }
-.combined-visualizer.has-lyrics:not(.combined-visualizer--expanded) > canvas {
-  height: clamp(335px, 47dvh / var(--mixer-scale, 1), 500px);
-}
 .combined-visualizer .lyric-overlay {
   position: absolute;
   top: 50%; left: 50%; transform: translate(-50%, -50%);
   width: min(calc(100% - 24px), max(68%, 34rem), 56rem);
-  height: 88%; margin: 0;
+  margin: 0;
+}
+.combined-visualizer:not(.combined-visualizer--expanded) .lyric-overlay {
+  max-height: 88%;
+  container: compact-lyrics / size;
 }
 .combined-visualizer--expanded .lyric-overlay {
   width: min(calc(100% - 32px), max(57%, 41rem), 64rem);
@@ -114,6 +115,12 @@
   position: absolute; left: 8px; top: 6px; pointer-events: none;
   background: #110e1de3; border-radius: 5px; padding: 3px 6px; color: #a5e5ec;
   font: 700 10px system-ui; text-transform: uppercase; letter-spacing: .12em;
+}
+@container compact-lyrics (max-height: 240px) {
+  .lyric-meta { padding-block: 2px; row-gap: 0; }
+  .lyric-pitch { height: max(44px, 22%); }
+  .lyric-sheet .lyric, .lyric-sheet.with-chords .lyric { padding-block: .15em; }
+  .lyric-empty { padding: .25rem; overflow: auto; }
 }
 @media (max-height: 640px) {
   .combined-visualizer--expanded .lyric-overlay { top: 44%; height: 70dvh; }

@@ -62,7 +62,7 @@ export function CombinedVisualizerPanel({
     <section ref={panel}
       onPointerMove={expanded ? show : undefined}
       className={
-        'combined-visualizer' + (children ? ' has-lyrics' : '') +
+        'combined-visualizer' +
         (expanded ? ' combined-visualizer--expanded' : '') +
         (hidden && playing ? ' is-idle' : '')
       }
